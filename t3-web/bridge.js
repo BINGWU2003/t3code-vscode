@@ -105,6 +105,7 @@ window.addEventListener('message', async (e) => {
     token: token ?? null,
     local,
     canDesktopCli: Boolean(canDesktopCli),
+    primaryFolder: folders[0] ?? '',
     ws: origin.replace(/^http/, 'ws'),
     matches: (path) => matchPathScore(path, folders) > 0,
     matchScore: (path) => matchPathScore(path, folders),

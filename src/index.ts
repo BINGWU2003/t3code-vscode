@@ -238,6 +238,8 @@ export function activate(ctx: vscode.ExtensionContext) {
           const uri = m.path.startsWith('file://') ? Uri.parse(m.path) : null
           const raw = uri ? uri.fsPath + (uri.fragment ? `#${uri.fragment}` : '') : m.path
           const [, name, line, col] = raw.match(/^(.*?)(?:[:#]L?(\d+)(?::(\d+))?)?$/)!
+          if (!isAbsolute(name) && typeof m.root !== 'string')
+            return
           const file = Uri.file(isAbsolute(name) ? name : resolve(m.root, name))
           if (
             !workspace.getWorkspaceFolder(file)
@@ -245,14 +247,20 @@ export function activate(ctx: vscode.ExtensionContext) {
           ) {
             return
           }
+          const viewColumn = owner === panel ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active
           const pos = new vscode.Position(
             Math.max(0, Number(line || 1) - 1),
             Math.max(0, Number(col || 1) - 1),
           )
-          await window.showTextDocument(file, {
-            selection: new vscode.Range(pos, pos),
-            viewColumn: owner === panel ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active,
-          })
+          try {
+            await window.showTextDocument(file, {
+              selection: new vscode.Range(pos, pos),
+              viewColumn,
+            })
+          }
+          catch {
+            await commands.executeCommand('vscode.open', file, { viewColumn })
+          }
         }
         catch {
           void window.showWarningMessage('无法打开该文件。')

@@ -259,6 +259,59 @@ patch(
     const editor = resolveAndPersistPreferredEditor(availableEditors);`,
 )
 patch(
+  'rightPanelStore.ts',
+  `import {
+  parseScopedThreadKey,
+  scopedThreadKey,
+  scopeThreadRef,
+} from "t3-sdk/client-runtime/environment";`,
+  `import {
+  parseScopedThreadKey,
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "t3-sdk/client-runtime/environment";
+import { readProject, readThreadShell } from "./state/entities";`,
+)
+patch(
+  'rightPanelStore.ts',
+  `      openFile: (ref, requestedPath, line, tabMode = "kept") =>
+        set((state) =>`,
+  `      openFile: (ref, requestedPath, line, tabMode = "kept") => {
+        if (
+          window.t3Host?.local &&
+          requestedPath !== "." &&
+          !/\\.(?:png|jpe?g|gif|webp|avif|bmp|ico|heic|mp4|webm|mov|m4v|mp3|wav|ogg|m4a|flac|pdf)$/i.test(
+            requestedPath,
+          )
+        ) {
+          const shell = readThreadShell(ref);
+          const project = shell ? readProject(scopeProjectRef(ref.environmentId, shell.projectId)) : null;
+          const root = shell?.worktreePath ?? project?.workspaceRoot ?? window.t3Host.primaryFolder;
+          const target = line ? \`\${requestedPath}:\${line}\` : requestedPath;
+          if (window.t3Host.open(target, root)) return;
+        }
+        set((state) =>`,
+)
+patch(
+  'rightPanelStore.ts',
+  `                  : withoutStandaloneExplorer.map((entry, index) =>
+                      index === previewIndex ? surface : entry,
+                    ),
+            };
+          }),
+        ),
+      keepFile:`,
+  `                  : withoutStandaloneExplorer.map((entry, index) =>
+                      index === previewIndex ? surface : entry,
+                    ),
+            };
+          }),
+        );
+      },
+      keepFile:`,
+)
+patch(
   'components/T3AppIcon.tsx',
   'import appIconUrl from "../../../../assets/prod/t3-black-web-apple-touch-180.png";',
   'const appIconUrl = new URL("../../public/apple-touch-icon.png",import.meta.url).href;',
