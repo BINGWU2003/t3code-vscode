@@ -3,8 +3,10 @@ shellEmulator: true
 trustPolicy: no-downgrade
 
 packages:
-  - playground
+  - webview
   - examples/*
+overrides:
+  parse-semver>semver: ^7.7.3
 onlyBuiltDependencies:
   - '@vscode/vsce-sign'
   - esbuild

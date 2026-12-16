@@ -10,9 +10,12 @@
         "--extensionDevelopmentPath=${workspaceFolder}"
       ],
       "outFiles": [
-        "${workspaceFolder}/dist/**/*.js"
+        "${workspaceFolder}/dist/**/*.cjs"
       ],
-      "preLaunchTask": "npm: dev"
+      "preLaunchTask": "npm: dev",
+      "env": {
+        "AGENT_HMR": "1"
+      }
     }
   ]
 }

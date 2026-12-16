@@ -16,7 +16,7 @@
           "background": {
             "activeOnStart": true,
             "beginsPattern": "Build start",
-            "endsPattern": "(B|Reb)uild complete|Rebuilt in"
+            "endsPattern": "127.0.0.1:5174"
           }
         }
       ],

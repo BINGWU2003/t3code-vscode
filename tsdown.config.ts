@@ -7,6 +7,8 @@ export default defineConfig({
   ],
   format: ['cjs'],
   shims: false,
+  // Extension hosts do not need Zod browser runtime detection.
+  define: { navigator: 'undefined' },
   dts: false,
   external: [
     'vscode',

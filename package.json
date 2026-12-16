@@ -1,61 +1,70 @@
 {
-  "publisher": "antfu",
-  "name": "ext-name",
-  "displayName": "ext-name",
+  "publisher": "local-starter",
+  "name": "vscode-agent-starter",
+  "displayName": "Agent Starter",
   "version": "0.0.0",
   "private": true,
   "packageManager": "pnpm@10.27.0",
-  "description": "",
-  "author": "Anthony Fu <anthonyfu117@hotmail.com>",
+  "description": "Offline mock agent playground for VS Code",
   "license": "MIT",
-  "funding": "https://github.com/sponsors/antfu",
-  "homepage": "https://github.com/antfu/ext-name#readme",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/antfu/ext-name"
-  },
-  "bugs": {
-    "url": "https://github.com/antfu/ext-name/issues"
-  },
-  "sponsor": {
-    "url": "https://github.com/sponsors/antfu"
-  },
   "categories": [
     "Other"
   ],
   "main": "./dist/index.cjs",
-  "icon": "res/icon.png",
   "files": [
     "LICENSE.md",
-    "dist/*",
-    "res/*"
+    "dist/**",
+    "res/agent.svg"
   ],
   "engines": {
     "vscode": "^1.97.0"
   },
-  "activationEvents": [
-    "onStartupFinished"
-  ],
+  "activationEvents": [],
   "contributes": {
-    "commands": [],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "agent-starter",
+          "title": "Agent",
+          "icon": "res/agent.svg"
+        }
+      ]
+    },
+    "views": {
+      "agent-starter": [
+        {
+          "id": "agent-starter.chat",
+          "name": "Agent",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "agent-starter.open",
+        "title": "Agent Starter: Open Chat"
+      }
+    ],
     "configuration": {
+      "title": "Agent Starter",
       "type": "object",
-      "title": "ext-name",
       "properties": {}
     }
   },
   "scripts": {
-    "build": "tsdown src/index.ts --external vscode",
-    "dev": "nr build --watch --sourcemap",
+    "build": "tsdown && pnpm --dir webview build",
+    "dev": "pnpm build && concurrently \"tsdown --watch --sourcemap --no-clean\" \"pnpm --dir webview dev --port 5174\"",
     "prepare": "nr update",
     "update": "vscode-ext-gen --output src/generated/meta.ts",
     "lint": "eslint .",
-    "test": "vitest",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "vscode:prepublish": "nr build",
     "release": "bumpp",
-    "ext:package": "vsce package --no-dependencies",
-    "ext:publish": "vsxpub --no-dependencies"
+    "ext:package": "vsce package --no-dependencies --allow-missing-repository",
+    "ext:publish": "vsxpub --no-dependencies",
+    "dev:web": "pnpm --dir webview dev",
+    "format": "eslint . --fix"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^6.7.3",
@@ -64,6 +73,7 @@
     "@types/vscode": "^1.97.0",
     "@vscode/vsce": "^3.7.1",
     "bumpp": "^10.3.2",
+    "concurrently": "^9",
     "eslint": "^9.39.2",
     "ovsx": "^0.10.7",
     "reactive-vscode": "^1.0.0-beta.2",
@@ -73,6 +83,7 @@
     "vite": "^7.3.0",
     "vitest": "^4.0.16",
     "vscode-ext-gen": "^1.5.1",
-    "vsxpub": "^0.1.2"
+    "vsxpub": "^0.1.2",
+    "zod": "^4"
   }
 }
