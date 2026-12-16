@@ -12,10 +12,7 @@
       "outFiles": [
         "${workspaceFolder}/dist/**/*.cjs"
       ],
-      "preLaunchTask": "npm: dev",
-      "env": {
-        "AGENT_HMR": "1"
-      }
+      "preLaunchTask": "npm: dev"
     }
   ]
 }

@@ -16,7 +16,7 @@
           "background": {
             "activeOnStart": true,
             "beginsPattern": "Build start",
-            "endsPattern": "127.0.0.1:5174"
+            "endsPattern": "Build complete"
           }
         }
       ],

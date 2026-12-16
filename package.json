@@ -1,11 +1,11 @@
 {
   "publisher": "local-starter",
-  "name": "vscode-agent-starter",
-  "displayName": "Agent Starter",
-  "version": "0.0.0",
+  "name": "t3code-vscode",
+  "displayName": "T3 Code for VSCode",
+  "version": "0.1.1",
   "private": true,
   "packageManager": "pnpm@10.27.0",
-  "description": "Offline mock agent playground for VS Code",
+  "description": "Unofficial T3 Code client for VS Code",
   "license": "MIT",
   "categories": [
     "Other"
@@ -13,6 +13,7 @@
   "main": "./dist/index.cjs",
   "files": [
     "LICENSE.md",
+    "t3-web/LICENSE.t3code",
     "dist/**",
     "res/agent.svg"
   ],
@@ -24,47 +25,104 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "agent-starter",
-          "title": "Agent",
+          "id": "t3code",
+          "title": "T3 Code",
           "icon": "res/agent.svg"
         }
       ]
     },
     "views": {
-      "agent-starter": [
+      "t3code": [
         {
-          "id": "agent-starter.chat",
-          "name": "Agent",
+          "id": "t3code.chat",
+          "name": "T3 Code",
           "type": "webview"
         }
       ]
     },
     "commands": [
       {
-        "command": "agent-starter.open",
-        "title": "Agent Starter: Open Chat"
+        "command": "t3code.open",
+        "title": "Open Sidebar",
+        "category": "T3 Code"
+      },
+      {
+        "command": "t3code.editor",
+        "title": "Open in Editor",
+        "category": "T3 Code",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "t3code.pair",
+        "title": "Pair Server",
+        "category": "T3 Code",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "t3code.insert",
+        "title": "Reference File or Selection",
+        "category": "T3 Code",
+        "icon": "$(mention)"
+      },
+      {
+        "command": "t3code.disconnect",
+        "title": "Forget Pairing",
+        "category": "T3 Code"
       }
     ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "t3code.insert",
+          "when": "view == t3code.chat",
+          "group": "navigation@0"
+        },
+        {
+          "command": "t3code.pair",
+          "when": "view == t3code.chat",
+          "group": "navigation@1"
+        },
+        {
+          "command": "t3code.editor",
+          "when": "view == t3code.chat",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "t3code.insert",
+          "when": "resourceScheme == file",
+          "group": "navigation"
+        }
+      ]
+    },
     "configuration": {
-      "title": "Agent Starter",
-      "type": "object",
-      "properties": {}
+      "title": "T3 Code",
+      "properties": {
+        "t3code.serverUrl": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "HTTPS or local HTTP server origin. Leave empty to detect T3 Desktop."
+        }
+      }
     }
   },
   "scripts": {
-    "build": "tsdown && pnpm --dir webview build",
-    "dev": "pnpm build && concurrently \"tsdown --watch --sourcemap --no-clean\" \"pnpm --dir webview dev --port 5174\"",
+    "build": "tsdown && npm --prefix t3-web run build",
+    "dev": "pnpm build && tsdown --watch --no-clean",
     "prepare": "nr update",
     "update": "vscode-ext-gen --output src/generated/meta.ts",
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "vscode:prepublish": "nr build",
+    "vscode:prepublish": "pnpm build",
     "release": "bumpp",
     "ext:package": "vsce package --no-dependencies --allow-missing-repository",
     "ext:publish": "vsxpub --no-dependencies",
-    "dev:web": "pnpm --dir webview dev",
-    "format": "eslint . --fix"
+    "dev:web": "npm --prefix t3-web run build",
+    "format": "eslint . --fix",
+    "sync": "node scripts/sync.mjs"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^6.7.3",
@@ -84,6 +142,15 @@
     "vitest": "^4.0.16",
     "vscode-ext-gen": "^1.5.1",
     "vsxpub": "^0.1.2",
+    "yaml": "2.8.2",
     "zod": "^4"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
   }
 }

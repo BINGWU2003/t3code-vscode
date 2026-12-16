@@ -45,5 +45,8 @@
     "json",
     "jsonc",
     "yaml"
+  ],
+  "i18n-ally.localesPaths": [
+    "t3-web/src/i18n"
   ]
 }
