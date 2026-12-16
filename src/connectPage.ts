@@ -24,7 +24,7 @@ export function renderConnectPage(options: {
     `style-src ${src} 'unsafe-inline'`,
     `font-src ${src} data:`,
     `img-src ${src} blob: data: https:${origin ? ` ${origin}` : ''}`,
-    `connect-src ${src} blob: data:${origin ? ` ${origin} ${wsOrigin}` : ''}`,
+    `connect-src ${src} blob: data: https://open-vsx.org https://openvsx.eclipsecontent.org${origin ? ` ${origin} ${wsOrigin}` : ''}`,
     `worker-src ${src} blob:`,
     `media-src ${src} blob: data:${origin ? ` ${origin}` : ''}`,
     'frame-src blob:',
