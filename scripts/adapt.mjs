@@ -1,9 +1,12 @@
 import fs from 'node:fs'
+
 function patch(file, from, to) {
-  const path = 't3-web/src/' + file
+  const path = `t3-web/src/${file}`
   const src = fs.readFileSync(path, 'utf8')
-  if (src.includes(to)) return
-  if (!src.includes(from)) throw Error('Review upstream change in ' + file)
+  if (src.includes(to))
+    return
+  if (!src.includes(from))
+    throw new Error(`Review upstream change in ${file}`)
   fs.writeFileSync(
     path,
     src.replace(from, () => to),

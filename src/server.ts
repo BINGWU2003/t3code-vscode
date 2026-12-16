@@ -1,46 +1,53 @@
 import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
+import { promisify } from 'node:util'
 
 export function originOf(value: string) {
   const u = new URL(value)
   if (
-    u.username ||
-    u.password ||
-    u.search ||
-    u.hash ||
-    u.pathname !== '/' ||
-    !(
-      u.protocol === 'https:' ||
-      (u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname))
+    u.username
+    || u.password
+    || u.search
+    || u.hash
+    || u.pathname !== '/'
+    || !(
+      u.protocol === 'https:'
+      || (u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname))
     )
-  )
-    throw Error('请输入 HTTPS 服务地址或本机 HTTP 地址')
+  ) {
+    throw new Error('请输入 HTTPS 服务地址或本机 HTTP 地址')
+  }
   return u.origin
 }
 export async function discover(custom: string) {
-  if (custom.trim()) return originOf(custom)
+  if (custom.trim())
+    return originOf(custom)
   const home = process.env.T3CODE_HOME || join(homedir(), '.t3')
   const { port, pid } = JSON.parse(await readFile(join(home, 'userdata', 'server-runtime.json'), 'utf8'))
   if (!Number.isInteger(port) || port < 1 || port > 65535 || !Number.isInteger(pid) || pid <= 0)
-    throw Error('Invalid runtime')
+    throw new Error('Invalid runtime')
   process.kill(pid, 0)
-  return originOf('http://127.0.0.1:' + port)
+  return originOf(`http://127.0.0.1:${port}`)
 }
 export function credential(value: string) {
-  let raw = value.trim()
-  if (!raw.includes('://')) return raw
+  const raw = value.trim()
+  if (!raw.includes('://'))
+    return raw
   let u = new URL(raw)
-  if (u.protocol === 't3code:') u = new URL(u.searchParams.get('pairingUrl') || '')
+  if (u.protocol === 't3code:')
+    u = new URL(u.searchParams.get('pairingUrl') || '')
   const token = new URLSearchParams(u.hash.slice(1)).get('token') || u.searchParams.get('token')
-  if (!token) throw Error('无效的配对链接')
+  if (!token)
+    throw new Error('无效的配对链接')
   return token
 }
 export async function request(origin: string, path: string, init: RequestInit = {}) {
   const res = await fetch(origin + path, { ...init, redirect: 'error', signal: AbortSignal.timeout(6000) })
-  if (!res.ok) throw Error('HTTP ' + res.status)
+  if (!res.ok)
+    throw new Error(`HTTP ${res.status}`)
   return res.json() as Promise<Record<string, any>>
 }
 export async function pair(origin: string, raw: string) {
@@ -53,7 +60,8 @@ export async function pair(origin: string, raw: string) {
       requested_token_type: 'urn:ietf:params:oauth:token-type:access_token',
     }),
   })
-  if (typeof response.access_token !== 'string' || !response.access_token) throw Error('未返回凭据')
+  if (typeof response.access_token !== 'string' || !response.access_token)
+    throw new Error('未返回凭据')
   return response.access_token as string
 }
 
@@ -70,7 +78,8 @@ export async function desktopLink() {
       encoding: 'utf8',
     },
   )
-  const link = stdout.match(/https?:\/\/[^\s]+token=[\w.-]+/)?.[0]
-  if (!link) throw Error('无法获取配对链接')
+  const link = stdout.match(/https?:\/\/\S+token=[\w.-]+/)?.[0]
+  if (!link)
+    throw new Error('无法获取配对链接')
   return link
 }

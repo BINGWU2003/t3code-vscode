@@ -13,9 +13,9 @@
   "main": "./dist/index.cjs",
   "files": [
     "LICENSE.md",
-    "t3-web/LICENSE.t3code",
     "dist/**",
-    "res/agent.svg"
+    "res/agent.svg",
+    "t3-web/LICENSE.t3code"
   ],
   "engines": {
     "vscode": "^1.97.0"
