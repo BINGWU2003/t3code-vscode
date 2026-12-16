@@ -125,9 +125,39 @@ export function PairingRouteSurface({
           <Button disabled={isSubmitting} size="sm" type="submit">
             {isSubmitting ? gt`Pairing...` : gt`Continue`}
           </Button>
+          {window.t3Host?.canDesktopCli ? (
+            <Button
+              disabled={isSubmitting}
+              onClick={() => {
+                setIsSubmitting(true);
+                setErrorMessage("");
+                void window.t3Host.pairWithCli().then(
+                  (token: string) => {
+                    window.t3Host.token = token;
+                    setIsSubmitting(false);
+                    startTransition(() => {
+                      onAuthenticated();
+                    });
+                  },
+                  (error: unknown) => {
+                    setIsSubmitting(false);
+                    setErrorMessage(
+                      error instanceof Error && error.message
+                        ? error.message
+                        : errorMessageFromUnknown(error, messages),
+                    );
+                  },
+                );
+              }}
+              size="sm"
+              variant="outline"
+            >
+              <T>Pair with local CLI</T>
+            </Button>
+          ) : null}
           <Button
             disabled={isSubmitting}
-            onClick={() => window.location.reload()}
+            onClick={() => (window.t3Host ? window.t3Host.reload() : window.location.reload())}
             size="sm"
             variant="outline"
           >

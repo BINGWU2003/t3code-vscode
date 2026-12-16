@@ -1105,8 +1105,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   const environmentMachineById = useEnvironmentMachines();
   const projectGroupsRef = useRef(projectGroups);
-  const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
-  const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
+  const storeProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
+  const setStoreProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
+  const [vscodeScopeKeys, setVscodeScopeKeys] = useState<readonly string[] | null>(null);
+  const persistedProjectScopeKeys = window.t3Host
+    ? (vscodeScopeKeys ?? window.t3Host.matchProjectGroups(pickableProjectGroups(projectGroups)))
+    : storeProjectScopeKeys;
+  const setPersistedProjectScopeKeys = window.t3Host ? setVscodeScopeKeys : setStoreProjectScopeKeys;
   const allProjectSnapshotsReady = useAllEnvironmentProjectSnapshotsReady();
   const allProjectConfigsReady = useAtomValue(environmentProjects.projectConfigsReadyAtom);
   // Hold dropped rows until server placement is confirmed; block another pickup from replacing the hold.

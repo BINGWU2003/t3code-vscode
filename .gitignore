@@ -14,4 +14,3 @@ src/generated
 .env
 
 t3-web/.tanstack/
-!t3-web/deps/*.tgz

@@ -369,7 +369,11 @@ export async function submitServerAuthCredential(credential: string): Promise<vo
   }
 
   resolvedAuthenticatedGateState = null;
-  await exchangeBootstrapCredential(trimmedCredential);
+  if (window.t3Host?.pair) {
+    window.t3Host.token = await window.t3Host.pair(trimmedCredential);
+  } else {
+    await exchangeBootstrapCredential(trimmedCredential);
+  }
   await waitForAuthenticatedSessionAfterBootstrap();
   resolvedAuthenticatedGateState = { status: "authenticated" };
   bootstrapPromise = null;

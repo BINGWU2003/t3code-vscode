@@ -345,7 +345,7 @@ import {
   useEnvironmentScope,
   usePreparedConnection,
 } from "../../state/session";
-import type { ReviewCommentContext } from "../../reviewCommentContext";
+import { buildFileReviewComment, type ReviewCommentContext } from "../../reviewCommentContext";
 import { useComposerRestingTransition } from "./useComposerRestingTransition";
 import {
   ComposerCommandMenuLayer,
@@ -4523,6 +4523,53 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       isComposerCollapsedMobile,
     ],
   );
+
+  const handleVscodeComposerInsert = useEffectEvent((payload: {
+    readonly kind: "file";
+    readonly files: ReadonlyArray<{ readonly fsPath: string; readonly relativePath: string }>;
+  } | {
+    readonly kind: "quote";
+    readonly fsPath: string;
+    readonly relativePath: string;
+    readonly startLine: number;
+    readonly endLine: number;
+    readonly code: string;
+  }): boolean => {
+    if (!composerMountedRef.current) return false;
+    if (composerFormRef.current?.closest("[inert]")) return false;
+    const resolvePath = (item: { readonly fsPath: string; readonly relativePath: string }) => {
+      const norm = (value: string) => value.replaceAll("\\", "/").replace(/\/+$/, "");
+      const root = gitCwd ? norm(gitCwd) : "";
+      const full = norm(item.fsPath);
+      if (root && full.toLowerCase().startsWith(`${root.toLowerCase()}/`)) {
+        return full.slice(root.length + 1);
+      }
+      return item.relativePath || full;
+    };
+    if (payload.kind === "quote") {
+      const filePath = resolvePath(payload);
+      const comment = buildFileReviewComment({
+        id: crypto.randomUUID(),
+        filePath,
+        startLine: payload.startLine,
+        endLine: payload.endLine,
+        text: "",
+        contents: `${"\n".repeat(Math.max(0, payload.startLine - 1))}${payload.code}`,
+      });
+      addComposerDraftReviewComment(composerDraftTarget, comment);
+      if (isComposerCollapsedMobile) expandMobileComposer();
+      focusComposer();
+      return true;
+    }
+    if (payload.kind === "file" && payload.files.length > 0) {
+      const mentions = payload.files
+        .map((item) => serializeComposerFileLink(resolvePath(item)))
+        .join(" ");
+      return insertComposerTextAtEndStable(`${mentions} `, { ensureLeadingBoundary: true });
+    }
+    return false;
+  });
+  useEffect(() => window.t3Host?.registerComposerInsert(handleVscodeComposerInsert), []);
 
   // Built outside the form's JSX so typing, which rebuilds that JSX, leaves them cached.
   const composerAttachmentMediaRow =

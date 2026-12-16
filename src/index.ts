@@ -1,8 +1,12 @@
+import type { ConnectState } from './connectPage'
+import type { ComposerReferencePayload, InsertReferenceOptions } from './editorReference'
 import { randomUUID } from 'node:crypto'
 import { readdirSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import process from 'node:process'
 import * as vscode from 'vscode'
+import { renderConnectPage } from './connectPage'
+import { buildEditorReferencePayload, buildFileUriPayload } from './editorReference'
 import { desktopLink, discover, pair, request } from './server'
 
 const { window, workspace, commands, Uri } = vscode
@@ -12,6 +16,7 @@ interface Endpoint {
   key: string
   token?: string
   local: boolean
+  canDesktopCli: boolean
 }
 export function activate(ctx: vscode.ExtensionContext) {
   const web = Uri.joinPath(ctx.extensionUri, 'dist', 'web')
@@ -26,25 +31,26 @@ export function activate(ctx: vscode.ExtensionContext) {
   let endpoint: Endpoint | undefined
   let busy = false
   let pairing = false
-  const command = (id: string, fn: () => unknown) =>
+  let connectState: ConnectState = { mode: 'searching' }
+
+  const command = (id: string, fn: (...args: any[]) => unknown) =>
     ctx.subscriptions.push(commands.registerCommand(`t3code.${id}`, fn))
+
   function render(view: vscode.Webview, origin: string) {
-    const src = view.cspSource
     const asset = (name: string) => view.asWebviewUri(Uri.joinPath(assets, name)).toString()
     const state = views.get(view)!
     state.ready = false
     state.id = origin
     state.channel = randomUUID()
-    view.html = `<!doctype html><html><head><meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${src} 'wasm-unsafe-eval'; style-src ${src} 'unsafe-inline'; font-src ${src} data:; img-src ${src} blob: data: https: ${origin}; connect-src ${src} blob: data: ${origin} ${origin.replace(/^http/, 'ws')}; worker-src ${src} blob:; media-src ${src} blob: data: ${origin}; frame-src blob:;">
-    <meta name="t3-channel" content="${state.channel}"><meta name="viewport" content="width=device-width,initial-scale=1">
-    ${css.map(f => `<link rel="stylesheet" href="${asset(f)}">`).join('')}
-    <style>body{padding:0;margin:0}#notice{position:fixed;z-index:2147483646;top:0;left:0;right:0;background:var(--vscode-sideBar-background);color:var(--vscode-foreground);padding:18px;font:13px/1.6 var(--vscode-font-family)}
-    #notice:has([hidden]){display:none}#pair{display:block;margin-top:12px;border:0;padding:5px 14px;color:var(--vscode-button-foreground);background:var(--vscode-button-background);cursor:pointer}</style></head>
-    <body><div id="root"></div><div id="notice"><strong>T3 Code</strong><div id="status">正在连接…</div><button id="pair">配对服务器</button></div>
-    <script type="module" src="${asset('main.js')}"></script></body></html>`
+    view.html = renderConnectPage({
+      cspSource: view.cspSource,
+      origin,
+      channel: state.channel,
+      cssLinks: css.map(asset),
+      mainScript: asset('main.js'),
+    })
   }
-  let message = '正在查找 T3 服务…'
+
   function sync(view: vscode.Webview) {
     const state = views.get(view)!
     const origin = endpoint?.origin
@@ -54,24 +60,37 @@ export function activate(ctx: vscode.ExtensionContext) {
     }
     if (!state.ready)
       return
-    if (endpoint?.token) {
+    if (endpoint) {
+      // Boot T3 Web as soon as an origin is discovered so T3's native /pair page handles authentication.
       void view.postMessage({
         channel: state.channel,
         type: 'start',
-        origin,
-        token: endpoint.token,
+        origin: endpoint.origin,
+        token: endpoint.token ?? null,
         local: endpoint.local,
+        canDesktopCli: endpoint.canDesktopCli,
         folders: workspace.workspaceFolders?.map(f => f.uri.fsPath) ?? [],
       })
+      return
     }
-    void view.postMessage({ channel: state.channel, type: 'status', text: message })
+    void view.postMessage({ channel: state.channel, type: 'status', state: connectState })
   }
+
+  function syncAll() {
+    for (const view of views.keys()) sync(view)
+  }
+
+  function setConnectState(next: ConnectState) {
+    connectState = next
+    syncAll()
+  }
+
   async function refresh() {
-    if (busy || !views.size)
+    if (busy || pairing || !views.size)
       return
     busy = true
+    const custom = workspace.getConfiguration('t3code').get('serverUrl', '').trim()
     try {
-      const custom = workspace.getConfiguration('t3code').get('serverUrl', '')
       const origin = await discover(custom)
       const descriptor = await request(origin, '/.well-known/t3/environment')
       if (typeof descriptor.environmentId !== 'string')
@@ -83,40 +102,66 @@ export function activate(ctx: vscode.ExtensionContext) {
         '/api/auth/session',
         token ? { headers: { Authorization: `Bearer ${token}` } } : {},
       )
+      const local = !custom || ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)
       endpoint = {
         origin,
         key,
-        local: !custom || ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname),
+        local,
+        canDesktopCli: process.platform === 'win32' && key.startsWith('t3code:desktop:'),
         token: info.authenticated ? token : undefined,
       }
-      message = endpoint.token
-        ? ''
-        : info.auth?.bootstrapMethods?.includes('one-time-token')
-          ? `已发现 ${origin}。请使用 T3 的一次性配对链接。`
-          : `已发现 ${origin}。点击配对，使用本机 T3 CLI 授权或粘贴一次性链接。`
+      connectState = { mode: 'searching', customUrl: custom || undefined }
     }
     catch {
       endpoint = undefined
-      message = 'T3 服务不可用，正在自动重连。请启动桌面端或检查 t3code.serverUrl。'
+      connectState = {
+        mode: 'offline',
+        customUrl: custom || undefined,
+      }
     }
     finally {
       busy = false
-      for (const view of views.keys()) sync(view)
+      syncAll()
     }
   }
+
+  async function exchangeAndStore(raw: string): Promise<string> {
+    const server = endpoint
+    if (!server)
+      throw new Error('T3 服务不可用，请启动桌面端或检查 t3code.serverUrl。')
+    if (pairing)
+      throw new Error('正在配对中，请稍候。')
+    pairing = true
+    try {
+      const token = await pair(server.origin, raw)
+      if (server.origin !== endpoint?.origin || server.key !== endpoint?.key)
+        throw new Error('服务地址已变更，请重新配对。')
+      await ctx.secrets.store(server.key, token)
+      endpoint = { ...server, token }
+      return token
+    }
+    finally {
+      pairing = false
+    }
+  }
+
+  async function reloadViews() {
+    for (const view of views.keys()) render(view, endpoint?.origin ?? '')
+    await refresh()
+  }
+
   async function connect() {
     await refresh()
     const server = endpoint
     if (!server) {
-      void window.showWarningMessage(message)
+      void window.showWarningMessage('T3 服务不可用，请启动桌面端或检查 t3code.serverUrl。')
       return
     }
     if (pairing)
       return
-    pairing = true
     try {
       let raw: string | undefined
-      if (process.platform === 'win32' && server.key.startsWith('t3code:desktop:')) {
+      if (server.canDesktopCli) {
         const mode = await window.showQuickPick(['使用本机 T3 CLI 配对', '粘贴一次性链接'], {
           title: `配对 ${server.origin} · CLI 将授予 T3 默认客户端权限`,
         })
@@ -139,20 +184,18 @@ export function activate(ctx: vscode.ExtensionContext) {
       })
       if (!raw)
         return
-      if (server.origin !== endpoint?.origin || server.key !== endpoint?.key)
-        throw new Error('Server endpoint changed during pairing')
-      const token = await pair(server.origin, raw)
-      await ctx.secrets.store(server.key, token)
-      for (const view of views.keys()) render(view, server.origin)
-      await refresh()
+      await exchangeAndStore(raw)
+      await reloadViews()
     }
-    catch {
-      void window.showErrorMessage('配对失败，请检查服务器及链接是否有效或已过期。')
-    }
-    finally {
-      pairing = false
+    catch (error) {
+      void window.showErrorMessage(
+        error instanceof Error && error.message
+          ? `配对失败：${error.message}`
+          : '配对失败，请检查服务器及链接是否有效或已过期。',
+      )
     }
   }
+
   function attach(owner: vscode.WebviewPanel | vscode.WebviewView) {
     const v = owner.webview
     v.options = { enableScripts: true, localResourceRoots: [web] }
@@ -164,6 +207,30 @@ export function activate(ctx: vscode.ExtensionContext) {
       }
       if (m?.type === 'pair')
         await connect()
+      if (m?.type === 'pairRequest' && typeof m.id === 'string') {
+        const channel = views.get(v)?.channel
+        try {
+          const raw = m.cli === true ? await desktopLink() : String(m.raw ?? '')
+          const token = await exchangeAndStore(raw)
+          void v.postMessage({ channel, type: 'pairResult', id: m.id, token })
+        }
+        catch (error) {
+          void v.postMessage({
+            channel,
+            type: 'pairResult',
+            id: m.id,
+            error: error instanceof Error && error.message ? error.message : '配对失败，请检查凭据后重试。',
+          })
+        }
+      }
+      if (m?.type === 'reload')
+        await reloadViews()
+      if (m?.type === 'retry') {
+        setConnectState({ mode: 'searching', customUrl: connectState.customUrl })
+        await refresh()
+      }
+      if (m?.type === 'openSettings')
+        void commands.executeCommand('workbench.action.openSettings', 't3code.serverUrl')
       if (m?.type === 'noComposer')
         void window.showInformationMessage('请先打开一个 T3 会话。')
       if (m?.type === 'file' && endpoint?.local && typeof m.path === 'string') {
@@ -237,26 +304,43 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (endpoint)
       await ctx.secrets.delete(endpoint.key)
     endpoint = undefined
-    for (const view of views.keys()) render(view, '')
-    await refresh()
+    connectState = { mode: 'searching' }
+    await reloadViews()
   })
-  command('insert', async () => {
-    const editor = window.activeTextEditor
-    if (!editor || editor.document.uri.scheme !== 'file') {
-      void window.showInformationMessage('请先选择本地文件。')
+  command('insert', async (arg?: unknown, selectedUris?: unknown[]) => {
+    let payload: ComposerReferencePayload
+    try {
+      const uris = Array.isArray(selectedUris) && selectedUris.length > 0
+        ? selectedUris.filter((item): item is vscode.Uri => item instanceof Uri && item.scheme === 'file')
+        : arg instanceof Uri && arg.scheme === 'file'
+          ? [arg]
+          : []
+      if (uris.length > 0) {
+        payload = buildFileUriPayload(uris, uri => workspace.getWorkspaceFolder(uri as vscode.Uri)?.uri.fsPath)
+      }
+      else {
+        const editor = window.activeTextEditor
+        if (!editor || editor.document.uri.scheme !== 'file') {
+          void window.showInformationMessage('请先选择本地文件。')
+          return
+        }
+        const options: InsertReferenceOptions | undefined = typeof arg === 'object' && arg !== null
+          ? arg as InsertReferenceOptions
+          : undefined
+        const root = workspace.getWorkspaceFolder(editor.document.uri)?.uri.fsPath
+        payload = buildEditorReferencePayload(editor, root, options)
+      }
+    }
+    catch (error) {
+      void window.showInformationMessage(error instanceof Error ? error.message : '请先选择本地文件。')
       return
     }
-    const selection = editor.document.getText(editor.selection)
-    const text
-      = `@${
-        editor.document.fileName
-      }${selection ? `#L${editor.selection.start.line + 1}\n${selection}\n` : ' '}`
     if (!views.size)
       await open()
     const target
       = active && views.get(active)?.visible() ? active : [...views].find(([, s]) => s.visible())?.[0]
     if (target && endpoint?.token)
-      await target.postMessage({ channel: views.get(target)?.channel, type: 'insert', text })
+      await target.postMessage({ channel: views.get(target)?.channel, type: 'insert', payload })
     else void window.showInformationMessage('请先打开已配对的 T3 会话。')
   })
   const timer = setInterval(refresh, 6000)
@@ -265,8 +349,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('t3code.serverUrl')) {
         endpoint = undefined
-        for (const v of views.keys()) render(v, '')
-        void refresh()
+        connectState = { mode: 'searching' }
+        void reloadViews()
       }
     }),
   )

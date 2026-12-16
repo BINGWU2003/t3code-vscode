@@ -7,6 +7,10 @@
   "packageManager": "pnpm@10.27.0",
   "description": "Unofficial T3 Code client for VS Code",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BINGWU2003/t3code-vscode.git"
+  },
   "categories": [
     "Other"
   ],
@@ -70,6 +74,16 @@
         "category": "T3 Code"
       }
     ],
+    "keybindings": [
+      {
+        "key": "ctrl+alt+l",
+        "command": "t3code.insert",
+        "when": "editorTextFocus && resourceScheme == file",
+        "args": {
+          "omitCursorLine": true
+        }
+      }
+    ],
     "menus": {
       "view/title": [
         {
@@ -91,7 +105,14 @@
       "editor/context": [
         {
           "command": "t3code.insert",
-          "when": "resourceScheme == file",
+          "when": "editorTextFocus && resourceScheme == file",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "t3code.insert",
+          "when": "explorerResourceScheme == file && !explorerResourceIsFolder",
           "group": "navigation"
         }
       ]

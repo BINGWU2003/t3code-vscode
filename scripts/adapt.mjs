@@ -28,9 +28,227 @@ patch(
   'window.t3Host || window.desktopBridge !== undefined ||',
 )
 patch(
+  'environments/primary/auth.ts',
+  `  resolvedAuthenticatedGateState = null;
+  await exchangeBootstrapCredential(trimmedCredential);
+  await waitForAuthenticatedSessionAfterBootstrap();`,
+  `  resolvedAuthenticatedGateState = null;
+  if (window.t3Host?.pair) {
+    window.t3Host.token = await window.t3Host.pair(trimmedCredential);
+  } else {
+    await exchangeBootstrapCredential(trimmedCredential);
+  }
+  await waitForAuthenticatedSessionAfterBootstrap();`,
+)
+patch(
+  'routes/pair.tsx',
+  '        window.location.reload();',
+  '        if (window.t3Host) window.t3Host.reload();\n        else window.location.reload();',
+)
+patch(
+  'components/auth/PairingRouteSurface.tsx',
+  `          <Button
+            disabled={isSubmitting}
+            onClick={() => window.location.reload()}
+            size="sm"
+            variant="outline"
+          >
+            <T>Reload app</T>
+          </Button>`,
+  `          {window.t3Host?.canDesktopCli ? (
+            <Button
+              disabled={isSubmitting}
+              onClick={() => {
+                setIsSubmitting(true);
+                setErrorMessage("");
+                void window.t3Host.pairWithCli().then(
+                  (token: string) => {
+                    window.t3Host.token = token;
+                    setIsSubmitting(false);
+                    startTransition(() => {
+                      onAuthenticated();
+                    });
+                  },
+                  (error: unknown) => {
+                    setIsSubmitting(false);
+                    setErrorMessage(
+                      error instanceof Error && error.message
+                        ? error.message
+                        : errorMessageFromUnknown(error, messages),
+                    );
+                  },
+                );
+              }}
+              size="sm"
+              variant="outline"
+            >
+              <T>Pair with local CLI</T>
+            </Button>
+          ) : null}
+          <Button
+            disabled={isSubmitting}
+            onClick={() => (window.t3Host ? window.t3Host.reload() : window.location.reload())}
+            size="sm"
+            variant="outline"
+          >
+            <T>Reload app</T>
+          </Button>`,
+)
+patch(
   'routes/_chat.index.tsx',
-  'availableProject ?? recentProjects[0]',
-  'recentProjects.find(p => window.t3Host.matches(p.workspaceRoot) && connected.includes(p.environmentId)) ?? availableProject ?? recentProjects[0]',
+  'import { scopeProjectRef } from "t3-sdk/client-runtime/environment";',
+  'import { scopeProjectRef } from "t3-sdk/client-runtime/environment";\nimport { sortThreads } from "t3-sdk/client-runtime/state/thread-sort";',
+)
+patch(
+  'routes/_chat.index.tsx',
+  `  const mostRecentProject =
+    waitingForPrimary && !timedOut ? null : (availableProject ?? recentProjects[0] ?? null);
+  const attempt = startState.retryRequest;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
+  useEffect(() => {
+    // Starting a draft after the user has left would replace the page they picked.
+    if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
+      return;
+    }
+    const projectRef = scopeProjectRef(mostRecentProject.environmentId, mostRecentProject.id);
+    if (readProject(projectRef) === null) {
+      return;
+    }
+    startedAttemptRef.current = attempt;
+    void handleNewThread(projectRef, { replace: true })
+      .then((opened) => {
+        if (opened === null) {
+          setStartState((state) => ({ ...state, retryRequest: state.retryRequest + 1 }));
+        }
+      })
+      .catch(() => {
+        setStartState((state) => ({ ...state, failed: true }));
+      });
+  }, [attempt, handleNewThread, mostRecentProject]);`,
+  `  const workspaceProject = window.t3Host?.pickProject(recentProjects, connected) ?? null;
+  const mostRecentProject =
+    waitingForPrimary && !timedOut ? null : (workspaceProject ?? availableProject ?? recentProjects[0] ?? null);
+  const workspaceProjectThreads = workspaceProject
+    ? threads.filter(
+        (thread) =>
+          thread.environmentId === workspaceProject.environmentId &&
+          thread.projectId === workspaceProject.id &&
+          thread.archivedAt == null &&
+          thread.lineage?.parentThreadId == null,
+      )
+    : [];
+  const activeWorkspaceThreads = workspaceProjectThreads.filter(
+    (thread) => thread.settledOverride !== "settled" && thread.settledAt == null,
+  );
+  const latestWorkspaceThread =
+    sortThreads(
+      activeWorkspaceThreads.length > 0 ? activeWorkspaceThreads : workspaceProjectThreads,
+      "updated_at",
+    )[0] ?? null;
+  const attempt = startState.retryRequest;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the workspace project's latest thread or starts a draft while still on the index
+  useEffect(() => {
+    // Starting a draft after the user has left would replace the page they picked.
+    if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
+      return;
+    }
+    const projectRef = scopeProjectRef(mostRecentProject.environmentId, mostRecentProject.id);
+    if (readProject(projectRef) === null) {
+      return;
+    }
+    startedAttemptRef.current = attempt;
+    if (workspaceProject && mostRecentProject.id === workspaceProject.id && latestWorkspaceThread) {
+      void router.navigate({
+        to: "/$environmentId/$threadId",
+        params: {
+          environmentId: latestWorkspaceThread.environmentId,
+          threadId: latestWorkspaceThread.id,
+        },
+        replace: true,
+      });
+      return;
+    }
+    void handleNewThread(projectRef, { replace: true })
+      .then((opened) => {
+        if (opened === null) {
+          setStartState((state) => ({ ...state, retryRequest: state.retryRequest + 1 }));
+        }
+      })
+      .catch(() => {
+        setStartState((state) => ({ ...state, failed: true }));
+      });
+  }, [attempt, handleNewThread, latestWorkspaceThread, mostRecentProject, router, workspaceProject]);`,
+)
+patch(
+  'components/Sidebar.tsx',
+  `  const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
+  const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);`,
+  `  const storeProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
+  const setStoreProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
+  const [vscodeScopeKeys, setVscodeScopeKeys] = useState<readonly string[] | null>(null);
+  const persistedProjectScopeKeys = window.t3Host
+    ? (vscodeScopeKeys ?? window.t3Host.matchProjectGroups(pickableProjectGroups(projectGroups)))
+    : storeProjectScopeKeys;
+  const setPersistedProjectScopeKeys = window.t3Host ? setVscodeScopeKeys : setStoreProjectScopeKeys;`,
+)
+patch(
+  'components/chat/ChatComposer.tsx',
+  'import type { ReviewCommentContext } from "../../reviewCommentContext";',
+  'import { buildFileReviewComment, type ReviewCommentContext } from "../../reviewCommentContext";',
+)
+patch(
+  'components/chat/ChatComposer.tsx',
+  '  // Built outside the form\'s JSX so typing, which rebuilds that JSX, leaves them cached.',
+  `  const handleVscodeComposerInsert = useEffectEvent((payload: {
+    readonly kind: "file";
+    readonly files: ReadonlyArray<{ readonly fsPath: string; readonly relativePath: string }>;
+  } | {
+    readonly kind: "quote";
+    readonly fsPath: string;
+    readonly relativePath: string;
+    readonly startLine: number;
+    readonly endLine: number;
+    readonly code: string;
+  }): boolean => {
+    if (!composerMountedRef.current) return false;
+    if (composerFormRef.current?.closest("[inert]")) return false;
+    const resolvePath = (item: { readonly fsPath: string; readonly relativePath: string }) => {
+      const norm = (value: string) => value.replaceAll("\\\\", "/").replace(/\\/+$/, "");
+      const root = gitCwd ? norm(gitCwd) : "";
+      const full = norm(item.fsPath);
+      if (root && full.toLowerCase().startsWith(\`\${root.toLowerCase()}/\`)) {
+        return full.slice(root.length + 1);
+      }
+      return item.relativePath || full;
+    };
+    if (payload.kind === "quote") {
+      const filePath = resolvePath(payload);
+      const comment = buildFileReviewComment({
+        id: crypto.randomUUID(),
+        filePath,
+        startLine: payload.startLine,
+        endLine: payload.endLine,
+        text: "",
+        contents: \`\${"\\n".repeat(Math.max(0, payload.startLine - 1))}\${payload.code}\`,
+      });
+      addComposerDraftReviewComment(composerDraftTarget, comment);
+      if (isComposerCollapsedMobile) expandMobileComposer();
+      focusComposer();
+      return true;
+    }
+    if (payload.kind === "file" && payload.files.length > 0) {
+      const mentions = payload.files
+        .map((item) => serializeComposerFileLink(resolvePath(item)))
+        .join(" ");
+      return insertComposerTextAtEndStable(\`\${mentions} \`, { ensureLeadingBoundary: true });
+    }
+    return false;
+  });
+  useEffect(() => window.t3Host?.registerComposerInsert(handleVscodeComposerInsert), []);
+
+  // Built outside the form's JSX so typing, which rebuilds that JSX, leaves them cached.`,
 )
 patch(
   'editorPreferences.ts',

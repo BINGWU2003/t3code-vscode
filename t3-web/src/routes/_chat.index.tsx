@@ -2,6 +2,7 @@ import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { deadlineAfter } from "t3-sdk/client-runtime/clock";
 import { scopeProjectRef } from "t3-sdk/client-runtime/environment";
+import { sortThreads } from "t3-sdk/client-runtime/state/thread-sort";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -81,11 +82,29 @@ function IndexDraftLanding() {
       connected.includes(project.environmentId) ||
       (starting && project.environmentId === primary?.environmentId),
   );
+  const workspaceProject = window.t3Host?.pickProject(recentProjects, connected) ?? null;
   const mostRecentProject =
-    waitingForPrimary && !timedOut ? null : (recentProjects.find(p => window.t3Host.matches(p.workspaceRoot) && connected.includes(p.environmentId)) ?? availableProject ?? recentProjects[0] ?? null);
+    waitingForPrimary && !timedOut ? null : (workspaceProject ?? availableProject ?? recentProjects[0] ?? null);
+  const workspaceProjectThreads = workspaceProject
+    ? threads.filter(
+        (thread) =>
+          thread.environmentId === workspaceProject.environmentId &&
+          thread.projectId === workspaceProject.id &&
+          thread.archivedAt == null &&
+          thread.lineage?.parentThreadId == null,
+      )
+    : [];
+  const activeWorkspaceThreads = workspaceProjectThreads.filter(
+    (thread) => thread.settledOverride !== "settled" && thread.settledAt == null,
+  );
+  const latestWorkspaceThread =
+    sortThreads(
+      activeWorkspaceThreads.length > 0 ? activeWorkspaceThreads : workspaceProjectThreads,
+      "updated_at",
+    )[0] ?? null;
   const attempt = startState.retryRequest;
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the workspace project's latest thread or starts a draft while still on the index
   useEffect(() => {
     // Starting a draft after the user has left would replace the page they picked.
     if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
@@ -96,6 +115,17 @@ function IndexDraftLanding() {
       return;
     }
     startedAttemptRef.current = attempt;
+    if (workspaceProject && mostRecentProject.id === workspaceProject.id && latestWorkspaceThread) {
+      void router.navigate({
+        to: "/$environmentId/$threadId",
+        params: {
+          environmentId: latestWorkspaceThread.environmentId,
+          threadId: latestWorkspaceThread.id,
+        },
+        replace: true,
+      });
+      return;
+    }
     void handleNewThread(projectRef, { replace: true })
       .then((opened) => {
         if (opened === null) {
@@ -105,7 +135,7 @@ function IndexDraftLanding() {
       .catch(() => {
         setStartState((state) => ({ ...state, failed: true }));
       });
-  }, [attempt, handleNewThread, mostRecentProject]);
+  }, [attempt, handleNewThread, latestWorkspaceThread, mostRecentProject, router, workspaceProject]);
 
   if (mostRecentProject !== null) {
     return startState.failed ? (

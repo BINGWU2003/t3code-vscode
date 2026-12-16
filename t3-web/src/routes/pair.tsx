@@ -49,7 +49,8 @@ function PairRouteView() {
         // Recreate the connection so WebSocket and cached scopes use the new pairing cookie.
         router.history.replace("/");
         router.history.flush();
-        window.location.reload();
+        if (window.t3Host) window.t3Host.reload();
+        else window.location.reload();
       }}
       {...(authGateState.errorMessage ? { initialErrorMessage: authGateState.errorMessage } : {})}
     />
