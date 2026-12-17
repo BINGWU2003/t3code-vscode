@@ -6,7 +6,7 @@ import { useOpenLocalWorkspace } from "../../hooks/useOpenLocalWorkspace";
 export function DesktopAppActivationCoordinator() {
   const openLocalWorkspace = useOpenLocalWorkspace();
   const queueRef = useRef(Promise.resolve());
-  const activation = window.desktopBridge?.appActivation;
+  const activation = window.t3Host?.appActivation ?? window.desktopBridge?.appActivation;
   const ready = activation !== undefined && openLocalWorkspace.ready;
 
   const processRequest = useEffectEvent(async (request: DesktopAppActivationRequest) =>
