@@ -2,7 +2,7 @@
   "publisher": "local-starter",
   "name": "t3code-vscode",
   "displayName": "T3 Code for VSCode",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "packageManager": "pnpm@10.27.0",
   "description": "Unofficial T3 Code client for VS Code",

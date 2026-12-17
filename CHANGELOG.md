@@ -1,5 +1,11 @@
 # t3code-vscode
 
+## 0.1.6
+
+### Patch Changes
+
+- 8183456: 内置 SDK 与 Web 改为从同一份 T3 Code 源码构建，关于页面统一显示上游版本和提交。
+
 ## 0.1.5
 
 ### Patch Changes
