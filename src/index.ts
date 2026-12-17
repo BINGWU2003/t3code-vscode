@@ -9,7 +9,7 @@ import { renderConnectPage } from './connectPage'
 import { buildEditorReferencePayload, buildFileUriPayload } from './editorReference'
 import { openExternalLink } from './externalLink'
 import { resolveInsertTarget } from './insertTarget'
-import { desktopLink, discover, pair, request } from './server'
+import { discover, pair, request, sessionToken } from './server'
 
 const { window, workspace, commands, Uri } = vscode
 
@@ -30,7 +30,6 @@ interface Endpoint {
   key: string
   token?: string
   local: boolean
-  canDesktopCli: boolean
 }
 
 async function confirmFile(file: vscode.Uri) {
@@ -45,7 +44,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   const css = readdirSync(assets.fsPath).filter(name => name.startsWith('main-') && name.endsWith('.css'))
   const views = new Map<
     vscode.Webview,
-    { id: string, channel: string, ready: boolean, composerReady: boolean, visible: () => boolean }
+    { server?: Endpoint, channel: string, ready: boolean, composerReady: boolean, visible: () => boolean }
   >()
   let panel: vscode.WebviewPanel | undefined
   let sidebar: vscode.Webview | undefined
@@ -58,16 +57,16 @@ export function activate(ctx: vscode.ExtensionContext) {
   const command = (id: string, fn: (...args: any[]) => unknown) =>
     ctx.subscriptions.push(commands.registerCommand(`t3code.${id}`, fn))
 
-  function render(view: vscode.Webview, origin: string) {
+  function render(view: vscode.Webview) {
     const asset = (name: string) => view.asWebviewUri(Uri.joinPath(assets, name)).toString()
     const state = views.get(view)!
     state.ready = false
     state.composerReady = false
-    state.id = origin
+    state.server = endpoint
     state.channel = randomUUID()
     view.html = renderConnectPage({
       cspSource: view.cspSource,
-      origin,
+      origin: endpoint?.origin ?? '',
       channel: state.channel,
       cssLinks: css.map(asset),
       mainScript: asset('main.js'),
@@ -76,10 +75,19 @@ export function activate(ctx: vscode.ExtensionContext) {
 
   function sync(view: vscode.Webview) {
     const state = views.get(view)!
-    const origin = endpoint?.origin
-    if (origin && state.id !== origin) {
-      render(view, origin)
+    // A running Webview only handles its first start message.
+    const previous = state.server
+    if (endpoint && (
+      previous?.origin !== endpoint.origin
+      || previous.key !== endpoint.key
+      || previous.token !== endpoint.token
+    )) {
+      render(view)
       return
+    }
+    if (!endpoint) {
+      state.server = undefined
+      state.composerReady = false
     }
     if (!state.ready)
       return
@@ -91,7 +99,6 @@ export function activate(ctx: vscode.ExtensionContext) {
         origin: endpoint.origin,
         token: endpoint.token ?? null,
         local: endpoint.local,
-        canDesktopCli: endpoint.canDesktopCli,
         folders: workspace.workspaceFolders?.map(f => f.uri.fsPath) ?? [],
       })
       return
@@ -119,19 +126,13 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (typeof descriptor.environmentId !== 'string')
         throw new Error('Missing environmentId')
       const key = `t3code:${custom ? origin : 'desktop'}:${descriptor.environmentId}`
-      const token = await ctx.secrets.get(key)
-      const info = await request(
-        origin,
-        '/api/auth/session',
-        token ? { headers: { Authorization: `Bearer ${token}` } } : {},
-      )
+      const token = await sessionToken(origin, await ctx.secrets.get(key))
       const local = !custom || ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)
       endpoint = {
         origin,
         key,
         local,
-        canDesktopCli: process.platform === 'win32' && key.startsWith('t3code:desktop:'),
-        token: info.authenticated ? token : undefined,
+        token,
       }
       connectState = { mode: 'searching', customUrl: custom || undefined }
     }
@@ -169,7 +170,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   }
 
   async function reloadViews() {
-    for (const view of views.keys()) render(view, endpoint?.origin ?? '')
+    for (const view of views.keys()) render(view)
     await refresh()
   }
 
@@ -183,30 +184,16 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (pairing)
       return
     try {
-      let raw: string | undefined
-      if (server.canDesktopCli) {
-        const mode = await window.showQuickPick(['使用本机 T3 CLI 配对', '粘贴一次性链接'], {
-          title: `配对 ${server.origin} · CLI 将授予 T3 默认客户端权限`,
-        })
-        if (!mode)
-          return
-        if (mode.startsWith('使用')) {
-          try {
-            raw = await desktopLink()
-          }
-          catch {
-            void window.showWarningMessage('本机 CLI 不可用，请用 t3 pair 生成链接。')
-          }
-        }
-      }
-      raw ??= await window.showInputBox({
+      const raw = await window.showInputBox({
         password: true,
         title: `配对 ${server.origin}`,
-        prompt: '输入该服务器的一次性配对链接或令牌',
+        prompt: '输入该服务器的一次性配对 Token',
         ignoreFocusOut: true,
       })
       if (!raw)
         return
+      if (server.origin !== endpoint?.origin || server.key !== endpoint?.key)
+        throw new Error('服务地址已变更，请重新配对。')
       await exchangeAndStore(raw)
       await reloadViews()
     }
@@ -214,7 +201,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       void window.showErrorMessage(
         error instanceof Error && error.message
           ? `配对失败：${error.message}`
-          : '配对失败，请检查服务器及链接是否有效或已过期。',
+          : '配对失败，请检查服务器及 Token 是否有效或已过期。',
       )
     }
   }
@@ -224,7 +211,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (owner !== panel)
       sidebar = v
     v.options = { enableScripts: true, localResourceRoots: [web] }
-    views.set(v, { id: '', channel: '', ready: false, composerReady: false, visible: () => owner.visible })
+    views.set(v, { channel: '', ready: false, composerReady: false, visible: () => owner.visible })
     const sub = v.onDidReceiveMessage(async (m) => {
       const state = views.get(v)
       if (m?.type === 'openExternal') {
@@ -243,11 +230,10 @@ export function activate(ctx: vscode.ExtensionContext) {
       }
       if (m?.type === 'pair')
         await connect()
-      if (m?.type === 'pairRequest' && typeof m.id === 'string') {
-        const channel = views.get(v)?.channel
+      if (m?.type === 'pairRequest' && state?.ready && m.channel === state.channel && typeof m.id === 'string') {
+        const channel = state.channel
         try {
-          const raw = m.cli === true ? await desktopLink() : String(m.raw ?? '')
-          const token = await exchangeAndStore(raw)
+          const token = await exchangeAndStore(String(m.raw ?? ''))
           void v.postMessage({ channel, type: 'pairResult', id: m.id, token })
         }
         catch (error) {
@@ -338,7 +324,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (active === v)
         active = undefined
     })
-    render(v, endpoint?.origin ?? '')
+    render(v)
     void refresh()
   }
   ctx.subscriptions.push(

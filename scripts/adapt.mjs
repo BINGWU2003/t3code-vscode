@@ -106,53 +106,55 @@ patch(
   '        if (window.t3Host) window.t3Host.reload();\n        else window.location.reload();',
 )
 patch(
-  'components/auth/PairingRouteSurface.tsx',
-  `          <Button
-            disabled={isSubmitting}
-            onClick={() => window.location.reload()}
-            size="sm"
-            variant="outline"
-          >
-            <T>Reload app</T>
-          </Button>`,
-  `          {window.t3Host?.canDesktopCli ? (
-            <Button
-              disabled={isSubmitting}
-              onClick={() => {
-                setIsSubmitting(true);
-                setErrorMessage("");
-                void window.t3Host.pairWithCli().then(
-                  (token: string) => {
-                    window.t3Host.token = token;
-                    setIsSubmitting(false);
-                    startTransition(() => {
-                      onAuthenticated();
-                    });
-                  },
-                  (error: unknown) => {
-                    setIsSubmitting(false);
-                    setErrorMessage(
-                      error instanceof Error && error.message
-                        ? error.message
-                        : errorMessageFromUnknown(error, messages),
-                    );
-                  },
-                );
-              }}
-              size="sm"
-              variant="outline"
-            >
-              <T>Pair with local CLI</T>
-            </Button>
-          ) : null}
-          <Button
-            disabled={isSubmitting}
-            onClick={() => (window.t3Host ? window.t3Host.reload() : window.location.reload())}
-            size="sm"
-            variant="outline"
-          >
-            <T>Reload app</T>
-          </Button>`,
+  'environments/primary/auth.ts',
+  '  return getPairingTokenFromUrl(new URL(window.location.href));',
+  '  if (window.t3Host) return null;\n  return getPairingTokenFromUrl(new URL(window.location.href));',
+)
+patch(
+  'hostedPairing.ts',
+  '  const host = url.searchParams.get("host")?.trim() ?? "";',
+  '  if (window.t3Host) return null;\n  const host = url.searchParams.get("host")?.trim() ?? "";',
+)
+const pairingSurface = 'components/auth/PairingRouteSurface.tsx'
+patch(
+  pairingSurface,
+  'onClick={() => window.location.reload()}',
+  'onClick={() => (window.t3Host ? window.t3Host.reload() : window.location.reload())}',
+)
+patch(
+  pairingSurface,
+  'id="pairing-token"',
+  'id="pairing-token"\n            type="password"',
+)
+patch(
+  pairingSurface,
+  'Paste a one-time token or pairing secret',
+  'Paste a one-time pairing token',
+)
+patch(
+  pairingSurface,
+  'Validating the pairing link and preparing your session.',
+  'Validating the pairing token and preparing your session.',
+)
+patch(
+  pairingSurface,
+  '{describeSupportedMethods(auth.bootstrapMethods, messages)}',
+  '<T>Copy the one-time token from Settings → Sharing &amp; access on the server.</T>',
+)
+patch(
+  'components/settings/ConnectionsSettings.logic.ts',
+  '  const trimmed = input.trim();\n  if (!trimmed) return null;\n\n  try {\n    const urlLikeInput =',
+  '  if (window.t3Host) return null;\n  const trimmed = input.trim();\n  if (!trimmed) return null;\n\n  try {\n    const urlLikeInput =',
+)
+patch(
+  'components/settings/ConnectionsSettings.logic.ts',
+  '  const pairingCode = input.pairingCode.trim();',
+  '  const pairingCode = input.pairingCode.trim();\n  if (window.t3Host && (/[?#]/.test(host) || pairingCode.includes("://"))) {\n    throw new Error(resolve(msg("Enter the server address and one-time pairing token separately.")));\n  }',
+)
+patch(
+  'components/settings/AddEnvironmentDialog.tsx',
+  'Paste a full pairing URL here to fill both fields automatically.',
+  'Enter the server address and one-time pairing token separately.',
 )
 patch(
   'routes/_chat.index.tsx',

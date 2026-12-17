@@ -454,7 +454,7 @@ export function AddEnvironmentDialog({
       </div>
       <div>
         <span className="mt-1 block text-2xs text-muted-foreground">
-          <T>Paste a full pairing URL here to fill both fields automatically.</T>
+          <T>Enter the server address and one-time pairing token separately.</T>
         </span>
       </div>
     </div>

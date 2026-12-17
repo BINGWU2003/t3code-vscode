@@ -1,0 +1,82 @@
+import process from 'node:process'
+import { afterEach, expect, it, vi } from 'vitest'
+import { activate } from '../src/index'
+
+const { register, getConfig, runtime } = vi.hoisted(() => ({
+  register: vi.fn(),
+  runtime: { port: 3773 },
+  getConfig: vi.fn(() => 'https://server.example'),
+}))
+
+vi.mock('node:fs/promises', () => ({
+  readFile: async () => JSON.stringify({ pid: process.pid, port: runtime.port }),
+}))
+
+vi.mock('vscode', () => ({
+  window: { registerWebviewViewProvider: register },
+  workspace: {
+    getConfiguration: () => ({ get: getConfig }),
+    onDidChangeConfiguration: vi.fn(),
+  },
+  commands: { registerCommand: vi.fn() },
+  Uri: { joinPath: () => ({ fsPath: '.', toString: () => 'asset' }) },
+}))
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+it.each([
+  { custom: 'https://server.example', port: 3773, status: 200 },
+  { custom: '', port: 3773, status: 200 },
+  { custom: '', port: 3774, status: 200 },
+  { custom: '', port: 3773, status: 401 },
+])('recovers once with custom=$custom, port=$port, session=$status', async ({ custom, port, status }) => {
+  runtime.port = 3773
+  getConfig.mockReturnValue(custom)
+  let expired = false
+  vi.useFakeTimers()
+  let online = true
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (!online)
+      throw new TypeError('offline')
+    if (expired && url.endsWith('/session') && init.headers)
+      return new Response(null, { status: 401 })
+    return Response.json(url.endsWith('/session')
+      ? { authenticated: new Headers(init.headers).get('Authorization') === 'Bearer saved' }
+      : { environmentId: 'env' })
+  })
+  const get = vi.fn(async () => 'saved')
+  activate({ workspaceState: { get: () => [] }, secrets: { get }, subscriptions: [] } as any)
+  const receive = vi.fn()
+  const view = { html: '', onDidReceiveMessage: receive, postMessage: vi.fn(), asWebviewUri: String }
+  register.mock.calls[0][1].resolveWebviewView({ webview: view, onDidDispose: vi.fn() })
+  const ready = () => receive.mock.calls[0][0]({ type: 'ready', channel: view.html.match(/t3-channel" content="([^"]+)/)?.[1] })
+  await vi.advanceTimersByTimeAsync(0)
+  await ready()
+  expect(get).toHaveBeenCalledWith(`t3code:${custom || 'desktop'}:env`)
+  expect(view.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'start', token: 'saved' }))
+  const initial = view.html
+  online = false
+  await vi.advanceTimersByTimeAsync(6000)
+  expect(view.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'status', state: expect.objectContaining({ mode: 'offline' }) }))
+  online = true
+  runtime.port = port
+  expired = status === 401
+  await vi.advanceTimersByTimeAsync(6000)
+  expect(view.html).not.toBe(initial)
+  await ready()
+  expect(view.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'start', token: expired ? null : 'saved', origin: custom || `http://127.0.0.1:${port}` }))
+  const recovered = view.html
+  await vi.advanceTimersByTimeAsync(6000)
+  expect(view.html).toBe(recovered)
+  if (!expired) {
+    expired = true
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(view.html).not.toBe(recovered)
+    await ready()
+    expect(view.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'start', token: null }))
+  }
+})

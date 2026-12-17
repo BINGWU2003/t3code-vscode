@@ -58,11 +58,11 @@ function renderState(state) {
   footnoteEl.innerHTML = '如果问题持续出现，请检查服务版本是否兼容，或重新加载窗口。'
 }
 
-function requestPair(payload) {
+function requestPair(raw) {
   const id = String(++pairSeq)
   return new Promise((resolve, reject) => {
     pendingPairs.set(id, { resolve, reject })
-    api.postMessage({ type: 'pairRequest', id, ...payload })
+    api.postMessage({ type: 'pairRequest', id, channel, raw })
   })
 }
 
@@ -112,20 +112,18 @@ window.addEventListener('message', async (e) => {
     return
   }
   if (data.type !== 'start' || window.t3Host) return
-  const { origin, token, folders, local, canDesktopCli } = data
+  const { origin, token, folders, local } = data
   window.t3Host = {
     origin,
     token: token ?? null,
     local,
-    canDesktopCli: Boolean(canDesktopCli),
     primaryFolder: folders[0] ?? '',
     ws: origin.replace(/^http/, 'ws'),
     matches: (path) => matchPathScore(path, folders) > 0,
     matchScore: (path) => matchPathScore(path, folders),
     pickProject: (projects, connectedIds) => pickWorkspaceProject(projects, folders, connectedIds),
     matchProjectGroups: (groups) => matchWorkspaceProjectGroups(groups, folders),
-    pair: (raw) => requestPair({ raw }),
-    pairWithCli: () => requestPair({ cli: true }),
+    pair: requestPair,
     reload: () => api.postMessage({ type: 'reload' }),
     openExternal: (url, event) => {
       event?.preventDefault()

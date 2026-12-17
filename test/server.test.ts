@@ -14,14 +14,14 @@ describe('t3 server', () => {
     ])
       expect(() => originOf(value)).toThrow()
   })
-  it('reads plain codes, fragment, query and app links', () => {
+  it('accepts only plain pairing tokens', () => {
     for (const value of [
-      'code',
+      '  ',
       'http://localhost/pair#token=code',
       'https://test/pair?token=code',
       `t3code://pair?pairingUrl=${encodeURIComponent('http://localhost/pair#token=code')}`,
     ])
-      expect(credential(value)).toBe('code')
-    expect(() => credential('http://localhost/pair')).toThrow()
+      expect(() => credential(value)).toThrow()
+    expect(credential('  code  ')).toBe('code')
   })
 })
