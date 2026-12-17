@@ -7,6 +7,7 @@ import process from 'node:process'
 import * as vscode from 'vscode'
 import { renderConnectPage } from './connectPage'
 import { buildEditorReferencePayload, buildFileUriPayload } from './editorReference'
+import { resolveInsertTarget } from './insertTarget'
 import { desktopLink, discover, pair, request } from './server'
 
 const { window, workspace, commands, Uri } = vscode
@@ -43,7 +44,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   const css = readdirSync(assets.fsPath).filter(name => name.startsWith('main-') && name.endsWith('.css'))
   const views = new Map<
     vscode.Webview,
-    { id: string, channel: string, ready: boolean, visible: () => boolean }
+    { id: string, channel: string, ready: boolean, composerReady: boolean, visible: () => boolean }
   >()
   let panel: vscode.WebviewPanel | undefined
   let sidebar: vscode.Webview | undefined
@@ -60,6 +61,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     const asset = (name: string) => view.asWebviewUri(Uri.joinPath(assets, name)).toString()
     const state = views.get(view)!
     state.ready = false
+    state.composerReady = false
     state.id = origin
     state.channel = randomUUID()
     view.html = renderConnectPage({
@@ -221,10 +223,13 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (owner !== panel)
       sidebar = v
     v.options = { enableScripts: true, localResourceRoots: [web] }
-    views.set(v, { id: '', channel: '', ready: false, visible: () => owner.visible })
+    views.set(v, { id: '', channel: '', ready: false, composerReady: false, visible: () => owner.visible })
     const sub = v.onDidReceiveMessage(async (m) => {
-      if (m?.type === 'ready' && views.has(v)) {
-        views.get(v)!.ready = true
+      const state = views.get(v)
+      if (m?.type === 'composerReady' && state && m.channel === state.channel)
+        state.composerReady = m.ready === true
+      if (m?.type === 'ready' && state && m.channel === state.channel) {
+        state.ready = true
         sync(v)
       }
       if (m?.type === 'pair')
@@ -432,12 +437,18 @@ export function activate(ctx: vscode.ExtensionContext) {
       void window.showInformationMessage(error instanceof Error ? error.message : '请先选择本地文件。')
       return
     }
-    if (!views.size)
-      await open()
-    const target
-      = active && views.get(active)?.visible() ? active : [...views].find(([, s]) => s.visible())?.[0]
-    if (!target || !endpoint?.token) {
-      void window.showInformationMessage('请先打开已配对的 T3 会话。')
+    const target = await resolveInsertTarget(views, active, open, () => sidebar, () => {
+      if (endpoint)
+        return endpoint.token ? 'paired' : 'unpaired'
+      return !busy && connectState.mode === 'offline' ? 'offline' : 'connecting'
+    })
+    const state = target && views.get(target)
+    if (!endpoint?.token) {
+      void window.showInformationMessage(endpoint ? '请先完成 T3 配对。' : '无法连接到 T3 服务，请检查连接后重试。')
+      return
+    }
+    if (!target || !state?.visible() || !state.composerReady) {
+      void window.showInformationMessage('请等待 T3 输入框加载完成或打开一个会话后重试。')
       return
     }
     let id: string | undefined
@@ -447,7 +458,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       quotes.splice(256)
       void ctx.workspaceState.update('quoteTargets', quotes)
     }
-    await target.postMessage({ channel: views.get(target)?.channel, type: 'insert', payload: { ...payload, id } })
+    if (!await target.postMessage({ channel: state.channel, type: 'insert', payload: { ...payload, id } }))
+      void window.showWarningMessage('无法插入引用，请重新打开 T3 会话后重试。')
   })
   const timer = setInterval(refresh, 6000)
   ctx.subscriptions.push(
