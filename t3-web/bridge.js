@@ -16,6 +16,7 @@ const footnoteEl = document.getElementById('t3c-footnote')
 
 const composerInsertHandlers = new Set()
 const pendingPairs = new Map()
+const pendingQuotes = new Map()
 let pairSeq = 0
 
 function renderState(state) {
@@ -80,6 +81,10 @@ settingsBtn.addEventListener('click', () => api.postMessage({ type: 'openSetting
 window.addEventListener('message', async (e) => {
   if (e.data?.channel !== document.querySelector('meta[name=t3-channel]').content) return
   const data = e.data
+  if (data.type === 'quoteResult') {
+    pendingQuotes.get(data.id)?.(data.opened === true)
+    return
+  }
   if (data.type === 'pairResult' && typeof data.id === 'string') {
     const entry = pendingPairs.get(data.id)
     if (entry) {
@@ -117,6 +122,20 @@ window.addEventListener('message', async (e) => {
     registerComposerInsert: (handler) => {
       composerInsertHandlers.add(handler)
       return () => composerInsertHandlers.delete(handler)
+    },
+    openQuote: (id) => {
+      if (!local || !id.startsWith('vscode-')) return Promise.resolve(false)
+      if (pendingQuotes.has(id)) return Promise.resolve(true)
+      return new Promise((resolve) => {
+        const finish = (opened) => {
+          clearTimeout(timer)
+          pendingQuotes.delete(id)
+          resolve(opened)
+        }
+        const timer = setTimeout(() => finish(false), 60000)
+        pendingQuotes.set(id, finish)
+        api.postMessage({ type: 'openQuote', id })
+      })
     },
     open: (path, root) => {
       if (!path || (!root && !/^(file:|[a-z]:[\\/]|\/)/i.test(path))) return false

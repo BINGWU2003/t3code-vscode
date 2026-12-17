@@ -220,6 +220,7 @@ patch(
     readonly files: ReadonlyArray<{ readonly fsPath: string; readonly relativePath: string }>;
   } | {
     readonly kind: "quote";
+    readonly id?: string;
     readonly fsPath: string;
     readonly relativePath: string;
     readonly startLine: number;
@@ -240,7 +241,7 @@ patch(
     if (payload.kind === "quote") {
       const filePath = resolvePath(payload);
       const comment = buildFileReviewComment({
-        id: crypto.randomUUID(),
+        id: payload.id ?? crypto.randomUUID(),
         filePath,
         startLine: payload.startLine,
         endLine: payload.endLine,
@@ -263,6 +264,61 @@ patch(
   useEffect(() => window.t3Host?.registerComposerInsert(handleVscodeComposerInsert), []);
 
   // Built outside the form's JSX so typing, which rebuilds that JSX, leaves them cached.`,
+)
+// Only composer quotes inserted by this extension opt into editor navigation.
+const registry = 't3-web/src/components/contextPresentationRegistry.ts'
+if (!/kind:\s*"review-comment",\s*capabilities:\s*\{\s*details:\s*"popover"/.test(fs.readFileSync(registry, 'utf8')))
+  throw new Error(`Review upstream quote preview in ${registry}`)
+const presentation = 'components/composerContextPresentation.tsx'
+patch(
+  presentation,
+  '  details: ReactNode;\n  detailsMode:',
+  '  details: ReactNode;\n  editorQuoteId?: string | undefined;\n  detailsMode:',
+)
+patch(
+  presentation,
+  '        accessibleLabel={kindLabel + ", " + props.label}',
+  '        editorQuoteId={props.editorQuoteId}\n        accessibleLabel={kindLabel + ", " + props.label}',
+)
+patch(
+  presentation,
+  '      details={<ComposerReviewCommentDetails comment={props.record} />}',
+  `      editorQuoteId={
+        isFileQuote && props.record.id.startsWith("vscode-") && window.t3Host?.local
+          ? props.record.id
+          : undefined
+      }
+      details={<ComposerReviewCommentDetails comment={props.record} />}`,
+)
+const chipParts = 'components/contextChipParts.tsx'
+patch(chipParts, 'import { useGT } from "gt-react";', 'import { useState } from "react";\nimport { useGT } from "gt-react";')
+patch(
+  chipParts,
+  'export function ContextChipPopover(props: {',
+  'export function ContextChipPopover(props: {\n  editorQuoteId?: string | undefined;',
+)
+patch(
+  chipParts,
+  `  const gt = useGT();
+  return (
+    <Popover>
+      <PopoverTrigger`,
+  `  const gt = useGT();
+  const [showPreview, setShowPreview] = useState(false);
+  const quoteId = props.editorQuoteId;
+  const navigation = quoteId ? {
+    open: showPreview,
+    onOpenChange: (open: boolean) => {
+      if (!open) {
+        setShowPreview(false);
+        return;
+      }
+      void window.t3Host.openQuote(quoteId).then((opened: boolean) => setShowPreview(!opened));
+    },
+  } : {};
+  return (
+    <Popover {...navigation}>
+      <PopoverTrigger`,
 )
 patch(
   'editorPreferences.ts',

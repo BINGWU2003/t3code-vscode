@@ -204,6 +204,7 @@ function ContextChip(props: {
   label: string;
   kindLabel: string;
   details: ReactNode;
+  editorQuoteId?: string | undefined;
   detailsMode: ContextPresentationCapability["details"];
   kind: ContextChipKind;
 }) {
@@ -215,6 +216,7 @@ function ContextChip(props: {
         kind={props.kind}
         icon={props.icon}
         label={props.label}
+        editorQuoteId={props.editorQuoteId}
         accessibleLabel={kindLabel + ", " + props.label}
       >
         {props.details}
@@ -368,6 +370,11 @@ function ReviewCommentContextChip(props: {
           : isFileQuote
             ? msg("File excerpt")
             : msg("Review comment")
+      }
+      editorQuoteId={
+        isFileQuote && props.record.id.startsWith("vscode-") && window.t3Host?.local
+          ? props.record.id
+          : undefined
       }
       details={<ComposerReviewCommentDetails comment={props.record} />}
       detailsMode={props.detailsMode}

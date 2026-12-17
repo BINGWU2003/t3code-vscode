@@ -1,6 +1,6 @@
 import type { ConnectState } from './connectPage'
 import type { ComposerReferencePayload, InsertReferenceOptions } from './editorReference'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { readdirSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import process from 'node:process'
@@ -11,6 +11,18 @@ import { desktopLink, discover, pair, request } from './server'
 
 const { window, workspace, commands, Uri } = vscode
 
+type Quote = Extract<ComposerReferencePayload, { kind: 'quote' }>
+interface QuoteTarget {
+  id: string
+  path: string
+  range: Quote['range']
+  hash: string
+}
+
+function quoteHash(code: string) {
+  return createHash('sha256').update(code.replaceAll('\r\n', '\n')).digest('hex')
+}
+
 interface Endpoint {
   origin: string
   key: string
@@ -18,8 +30,15 @@ interface Endpoint {
   local: boolean
   canDesktopCli: boolean
 }
+
+async function confirmFile(file: vscode.Uri) {
+  return !!workspace.getWorkspaceFolder(file)
+    || (await window.showWarningMessage(`打开工作区外文件 ${file.fsPath}？`, '打开')) === '打开'
+}
+
 export function activate(ctx: vscode.ExtensionContext) {
   const web = Uri.joinPath(ctx.extensionUri, 'dist', 'web')
+  const quotes = ctx.workspaceState.get<QuoteTarget[]>('quoteTargets', [])
   const assets = Uri.joinPath(web, 'assets')
   const css = readdirSync(assets.fsPath).filter(name => name.startsWith('main-') && name.endsWith('.css'))
   const views = new Map<
@@ -233,6 +252,34 @@ export function activate(ctx: vscode.ExtensionContext) {
         void commands.executeCommand('workbench.action.openSettings', 't3code.serverUrl')
       if (m?.type === 'noComposer')
         void window.showInformationMessage('请先打开一个 T3 会话。')
+      if (m?.type === 'openQuote' && typeof m.id === 'string') {
+        const channel = views.get(v)?.channel
+        const target = quotes.find(item => item.id === m.id)
+        let opened = false
+        try {
+          if (!endpoint?.local || !target)
+            return
+          const file = Uri.file(target.path)
+          if (!await confirmFile(file))
+            return
+          const document = await workspace.openTextDocument(file)
+          const { start, end } = target.range
+          const selection = new vscode.Range(start.line, start.character, end.line, end.character)
+          if (!document.validateRange(selection).isEqual(selection) || quoteHash(document.getText(selection)) !== target.hash)
+            return
+          const existing = window.visibleTextEditors.find(editor => editor.document === document)
+          const viewColumn = existing?.viewColumn ?? (owner === panel ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active)
+          await window.showTextDocument(document, { selection, viewColumn })
+          opened = true
+        }
+        catch {
+          // The composer can still show the captured excerpt.
+        }
+        finally {
+          void v.postMessage({ channel, type: 'quoteResult', id: m.id, opened })
+        }
+        return
+      }
       if (m?.type === 'file' && endpoint?.local && typeof m.path === 'string') {
         try {
           const uri = m.path.startsWith('file://') ? Uri.parse(m.path) : null
@@ -241,10 +288,7 @@ export function activate(ctx: vscode.ExtensionContext) {
           if (!isAbsolute(name) && typeof m.root !== 'string')
             return
           const file = Uri.file(isAbsolute(name) ? name : resolve(m.root, name))
-          if (
-            !workspace.getWorkspaceFolder(file)
-            && (await window.showWarningMessage(`打开工作区外文件 ${file.fsPath}？`, '打开')) !== '打开'
-          ) {
+          if (!await confirmFile(file)) {
             return
           }
           const viewColumn = owner === panel ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active
@@ -348,9 +392,18 @@ export function activate(ctx: vscode.ExtensionContext) {
       await open()
     const target
       = active && views.get(active)?.visible() ? active : [...views].find(([, s]) => s.visible())?.[0]
-    if (target && endpoint?.token)
-      await target.postMessage({ channel: views.get(target)?.channel, type: 'insert', payload })
-    else void window.showInformationMessage('请先打开已配对的 T3 会话。')
+    if (!target || !endpoint?.token) {
+      void window.showInformationMessage('请先打开已配对的 T3 会话。')
+      return
+    }
+    let id: string | undefined
+    if (payload.kind === 'quote' && endpoint.local) {
+      id = `vscode-${randomUUID()}`
+      quotes.unshift({ id, path: payload.fsPath, range: payload.range, hash: quoteHash(payload.code) })
+      quotes.splice(256)
+      void ctx.workspaceState.update('quoteTargets', quotes)
+    }
+    await target.postMessage({ channel: views.get(target)?.channel, type: 'insert', payload: { ...payload, id } })
   })
   const timer = setInterval(refresh, 6000)
   ctx.subscriptions.push(
