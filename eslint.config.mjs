@@ -6,7 +6,8 @@ export default antfu(
     ignores: [
       'temp/**',
       't3-web/**',
-      'src/generated/**',
+      '.changeset/**',
+      'CHANGELOG.md',
     ],
   },
   {

@@ -1,7 +1,7 @@
 # `t3-web` 与上游 T3 Code Web 源码差异总结
 
 - **对比基线（上游）**：`D:\Download\t3code-main\apps\web`（对应 `pingdotgg/t3code@87fb78b5`）
-- **当前目录（本地）**：`D:\code\starter-vscode\t3-web`
+- **当前目录（本地）**：`./t3-web`
 - **自动化脚本**：[scripts/sync.mjs](../scripts/sync.mjs)（同步与依赖/导入重写）+ [scripts/adapt.mjs](../scripts/adapt.mjs)（声明式行为补丁）
 
 ---

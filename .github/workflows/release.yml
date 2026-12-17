@@ -1,45 +1,76 @@
-name: Publish Extension
+name: GitHub Release
 
 on:
   push:
-    tags:
-      - v*
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  publish-extension:
-    permissions:
-      id-token: write
-      contents: write
-      actions: write
-
+  version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency: changesets-main
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Set node
-        uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: lts/*
+          node-version: 24
           cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: changesets/action@v2
+        with:
+          version-script: pnpm version:packages
+          pr-title: 'chore: release VS Code extension'
+          commit-message: 'chore: version VS Code extension'
+          create-github-releases: false
+          push-git-tags: false
 
-      - run: npx changelogithub
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Detect version bump
+        id: bump
         env:
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
-
-      - run: pnpm install
-
-      - name: Generate .vsix file
-        run: pnpm ext:package
-
-      - name: Publish Extension
-        run: npx vsxpub --no-dependencies
+          BEFORE: ${{ github.event.before }}
+        run: |
+          previous=$(git show "$BEFORE:package.json" | jq -r .version)
+          version=$(jq -r .version package.json)
+          if [[ "$version" != "$previous" ]]; then
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.bump.outputs.version
+      - uses: actions/setup-node@v5
+        if: steps.bump.outputs.version
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Verify and package VSIX
+        if: steps.bump.outputs.version
+        run: |
+          pnpm install --frozen-lockfile
+          npm --prefix t3-web ci --legacy-peer-deps
+          pnpm typecheck
+          pnpm test
+          pnpm ext:package
+      - name: Publish VSIX to GitHub Releases
+        if: steps.bump.outputs.version
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VSCE_PAT: ${{secrets.VSCE_PAT}}
-          OVSX_PAT: ${{secrets.OVSX_PAT}}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          awk -v heading="## $VERSION" '/^## / { show = ($0 == heading) } show' CHANGELOG.md > notes.md
+          test -s notes.md
+          gh release create "v$VERSION" "t3code-vscode-$VERSION.vsix" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md
