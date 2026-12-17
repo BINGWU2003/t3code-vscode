@@ -14,10 +14,10 @@ import { EyeIcon, type LucideIcon } from "lucide-react";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { getMessages, msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
-import { useEffectEvent, type ReactNode, useEffect, useState } from "react";
+import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
+import { type ReactNode, useEffect, useState } from "react";
 
-import type { MessageResolver } from "../../i18n/messages";
+import { m, type MessageResolver } from "../../i18n/messages";
 
 import { PrimaryEnvironmentHttpClient } from "~/environments/primary/httpClient";
 import { runPrimaryHttp } from "~/lib/runtime";
@@ -84,12 +84,11 @@ export interface McpApprovalTransport {
   ) => Promise<McpApprovalAnswer<unknown>>;
 }
 
-async function runApproval<A>(
+function runApproval<A>(
   call: (
     client: Context.Service.Shape<typeof PrimaryEnvironmentHttpClient>,
   ) => Effect.Effect<A | { readonly redirectTo: string }, unknown>,
 ): Promise<McpApprovalAnswer<A>> {
-  const m = await getMessages();
   return runPrimaryHttp(
     PrimaryEnvironmentHttpClient.pipe(
       Effect.flatMap(call),
@@ -151,7 +150,6 @@ export function McpConsent({
 }) {
   const gt = useGT();
   const messages = useMessages();
-  const readMessages = useEffectEvent(() => messages);
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
   const [requestedAccess, setAccess] = useState<AuthMcpClientAccess | null>(null);
   const [pairingCode, setPairingCode] = useState("");
@@ -174,7 +172,7 @@ export function McpConsent({
       if (cancelled) return;
       if (answer.kind === "redirect") {
         if (!followRedirect(answer.url)) {
-          setLoaded({ status: "invalid", message: readMessages()(UNSAFE_REDIRECT) });
+          setLoaded({ status: "invalid", message: m(UNSAFE_REDIRECT) });
         }
         return;
       }

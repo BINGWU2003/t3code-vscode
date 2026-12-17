@@ -2,10 +2,10 @@ import { MessageId, ProjectId, ThreadId } from "t3-sdk/contracts";
 import { isMacPlatform } from "t3-sdk/shared/keybindings";
 import { type CxOptions, cx } from "class-variance-authority";
 import * as Hex from "effect/encoding/Hex";
-import { mSource, msg } from "gt-react";
+import { msg } from "gt-react";
 import { extendTailwindMerge } from "tailwind-merge";
 import { DraftId } from "../composerDraftStore";
-import type { MessageResolver } from "../i18n/messages";
+import { m, type MessageResolver } from "../i18n/messages";
 
 // Register extra font sizes and background images so tailwind-merge does not
 // treat text-2xs or bg-composer-seam-below as colors.
@@ -36,10 +36,7 @@ export function normalizeSearchText(value: string): string {
     .trim();
 }
 
-export function getLocalFileManagerName(
-  platform: string,
-  resolve: MessageResolver = mSource,
-): string {
+export function getLocalFileManagerName(platform: string, resolve: MessageResolver = m): string {
   if (isMacPlatform(platform)) {
     return "Finder";
   }

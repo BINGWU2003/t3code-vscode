@@ -1,9 +1,9 @@
 import type { AssetResource, ProjectReadFileError, ScopedThreadRef } from "t3-sdk/contracts";
 import { mediaFileReference } from "t3-sdk/client-runtime/media-reference";
 import { isHostPath, workspaceRelativeFilePath } from "t3-sdk/shared/path";
-import { mSource, msg } from "gt-react";
+import { msg } from "gt-react";
 
-import type { MessageResolver } from "~/i18n/messages";
+import { m, type MessageResolver } from "~/i18n/messages";
 
 export function resolveFilePreviewPath(path: string | null, cwd: string): string | null {
   if (path === null) return null;
@@ -15,7 +15,7 @@ export const isMarkdownPreviewFile = (path: string): boolean =>
 
 export function filePreviewReadErrorMessage(
   error: ProjectReadFileError,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string {
   switch (error.failure) {
     case "path_not_file":

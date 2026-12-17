@@ -15,9 +15,9 @@ import { safeDecodeURIComponent } from "t3-sdk/shared/markdownLinks";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
-import { useMessages, msg } from "gt-react";
+import { msg } from "gt-react";
 import { getLocalStorageItem, setLocalStorageItem, useLocalStorage } from "./hooks/useLocalStorage";
-import { markedTextEnglish, type MarkedText } from "t3-sdk/client-runtime/errors";
+import { m } from "./i18n/messages";
 import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
 import { readEnvironmentScope } from "./state/session";
@@ -31,13 +31,9 @@ export class PreferredEditorEnvironmentRequiredError extends Schema.TaggedError<
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
+    return m(
       msg`Cannot open ${{ targetPath: this.targetPath }} because no environment is selected.`,
-    ];
+    );
   }
 }
 
@@ -50,13 +46,9 @@ export class PreferredEditorUnavailableError extends Schema.TaggedError<Preferre
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
+    return m(
       msg`No available editor can open ${{ targetPath: this.targetPath }} in environment ${{ environmentId: this.environmentId }}.`,
-    ];
+    );
   }
 }
 
@@ -96,7 +88,6 @@ export function useOpenInPreferredEditor(
   availableEditors: readonly EditorId[],
   projectRoot?: string,
 ) {
-  const m = useMessages();
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {
     reportFailure: false,
   });

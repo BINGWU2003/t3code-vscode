@@ -1,5 +1,5 @@
 import type { LinkedPrompt } from "t3-sdk/shared/promptLinks";
-import { type M, mSource, msg, plural, part } from "gt-react";
+import { msg, plural, part } from "gt-react";
 
 import {
   composerDraftHasUserContent,
@@ -8,12 +8,13 @@ import {
   resolveComposerDraftKey,
   useComposerDraftStore,
 } from "~/composerDraftStore";
+import { m } from "~/i18n/messages";
 import { discardComposerDraftContent } from "~/lib/discardComposerDraft";
 
 import { countPreparingComposerImages } from "../chat/preparingComposerImages";
 import { toastManager } from "../ui/toast";
 
-export function warnAboutHiddenCharacters(prompt: LinkedPrompt, m: M): void {
+export function warnAboutHiddenCharacters(prompt: LinkedPrompt): void {
   if (prompt.hiddenCharacters === 0) return;
   toastManager.add({
     type: "warning",
@@ -35,9 +36,8 @@ export function placeLinkedPrompt(
   target: ComposerThreadTarget,
   prompt: LinkedPrompt,
   notes: ReadonlyArray<string> = [],
-  m: M = mSource,
 ): void {
-  warnAboutHiddenCharacters(prompt, m);
+  warnAboutHiddenCharacters(prompt);
   const place = () => {
     useComposerDraftStore.getState().setPrompt(target, prompt.text);
     toastManager.add({

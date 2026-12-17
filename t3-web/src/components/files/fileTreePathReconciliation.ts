@@ -37,10 +37,8 @@ export function shouldRebuildFileTree(
   return batchWork > REBUILD_COST_IN_FOLDER_OPERATIONS * rebuildWork;
 }
 
-function byDepth(paths: string[]) {
-  return paths
-    .map((path) => ({ path, depth: path.split("/").filter(Boolean).length }))
-    .sort((a, b) => a.depth - b.depth);
+function pathDepth(path: string): number {
+  return path.split("/").filter(Boolean).length;
 }
 
 function isInsideRemovedDirectory(path: string, removedRoots: ReadonlySet<string>): boolean {
@@ -59,16 +57,20 @@ export function buildFileTreePathUpdates(
   const removedDirectoryRoots = new Set<string>();
   const updates: FileTreeBatchOperation[] = [];
 
-  const removedPaths = byDepth(previousPaths.filter((path) => !next.has(path)));
-  for (const { path } of removedPaths) {
+  const removedPaths = previousPaths
+    .filter((path) => !next.has(path))
+    .toSorted((left, right) => pathDepth(left) - pathDepth(right));
+  for (const path of removedPaths) {
     if (isInsideRemovedDirectory(path, removedDirectoryRoots)) continue;
     const recursive = path.endsWith("/");
     updates.push({ type: "remove", path, ...(recursive ? { recursive: true } : {}) });
     if (recursive) removedDirectoryRoots.add(path);
   }
 
-  const addedPaths = byDepth(nextPaths.filter((path) => !previous.has(path)));
-  for (const { path } of addedPaths) updates.push({ type: "add", path });
+  const addedPaths = nextPaths
+    .filter((path) => !previous.has(path))
+    .toSorted((left, right) => pathDepth(left) - pathDepth(right));
+  for (const path of addedPaths) updates.push({ type: "add", path });
 
   return updates;
 }

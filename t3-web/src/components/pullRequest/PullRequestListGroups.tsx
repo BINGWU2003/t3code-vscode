@@ -1,7 +1,7 @@
 import type { EnvironmentId, PullRequestAction } from "t3-sdk/contracts";
 import { EyeIcon, LayersIcon, PenLineIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import { useMessages } from "gt-react";
-import { Fragment, useDeferredValue, type RefCallback } from "react";
+import { useDeferredValue, type RefCallback } from "react";
 
 import { cn } from "~/lib/utils";
 import { Separator } from "../ui/separator";
@@ -99,45 +99,43 @@ export function PullRequestListGroups({
     <PullRequestSpeedModeProvider>
       <div className={cn("space-y-3", sweepingKeys.size > 0 && "**:pointer-events-none")}>
         {shownGroups.map((group) => (
-          <div key={group.key}>
+          <div key={group.key} className="space-y-0.5">
             {group.label ? (
               <PullRequestGroupHeader
                 group={group}
                 count={counts.get(group.key) ?? group.entries.length}
               />
             ) : null}
-            {group.entries.map((entry, index) => {
+            {group.entries.map((entry) => {
               const entryKey = pullRequestEntryKey(entry);
               const environmentLabel = environmentLabels?.get(entry.environmentId);
               return (
-                <Fragment key={entryKey}>
-                  {index > 0 ? <Separator /> : null}
-                  <PullRequestRow
-                    statsKey={entryKey}
-                    statsRef={statsRef}
-                    entry={entry}
-                    showProjectTitle
-                    showProvider={showProvider}
-                    {...(environmentLabel !== undefined ? { environmentLabel } : {})}
-                    matchedElsewhere={
-                      query.length > 0 &&
-                      scorePullRequestMatch(entry, query) <= MATCHED_ELSEWHERE_SCORE
-                    }
-                    selected={
-                      selected?.environmentId === entry.environmentId &&
-                      selected.repository === entry.repository &&
-                      selected.host?.toLowerCase() === entry.host.toLowerCase() &&
-                      selected.number === entry.number
-                    }
-                    onSelect={onSelect}
-                    onIntent={onIntent}
-                    hostActions={hostActionsOf(entry)}
-                    onActed={onActed}
-                    closing={closingKeys.has(entryKey)}
-                    sweeping={sweepingKeys.has(entryKey)}
-                    onCloseSweepStart={onCloseSweepStart}
-                  />
-                </Fragment>
+                <PullRequestRow
+                  key={entryKey}
+                  statsKey={entryKey}
+                  statsRef={statsRef}
+                  entry={entry}
+                  showProjectTitle
+                  showProvider={showProvider}
+                  {...(environmentLabel !== undefined ? { environmentLabel } : {})}
+                  matchedElsewhere={
+                    query.length > 0 &&
+                    scorePullRequestMatch(entry, query) <= MATCHED_ELSEWHERE_SCORE
+                  }
+                  selected={
+                    selected?.environmentId === entry.environmentId &&
+                    selected.repository === entry.repository &&
+                    selected.host?.toLowerCase() === entry.host.toLowerCase() &&
+                    selected.number === entry.number
+                  }
+                  onSelect={onSelect}
+                  onIntent={onIntent}
+                  hostActions={hostActionsOf(entry)}
+                  onActed={onActed}
+                  closing={closingKeys.has(entryKey)}
+                  sweeping={sweepingKeys.has(entryKey)}
+                  onCloseSweepStart={onCloseSweepStart}
+                />
               );
             })}
           </div>

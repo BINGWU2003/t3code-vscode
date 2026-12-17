@@ -1,20 +1,19 @@
 import type { VoiceInputState } from "t3-sdk/client-runtime/voice-input";
 import { speechModelDownloadPercent } from "t3-sdk/shared/speech";
-import { mSource, msg, useGT, useMessages } from "gt-react";
+import { msg, useGT, useMessages } from "gt-react";
 import { MicIcon, XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, type PointerEvent } from "react";
 
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { VoiceLevelLine } from "./VoiceLevelLine";
 import { VoiceInputPill } from "./VoiceInputPill";
-import type { MessageResolver } from "~/i18n/messages";
+import { m, type MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { useVoiceTranscriptionDestination } from "~/speech/useEnvironmentSpeechInput";
 import {
-  IDLE_VOICE_STATE,
   SILENT_LEVEL_HISTORY,
   useRetainedVoiceInputSession,
-  useVoiceInputSessionSnapshot,
+  useVoiceInputSessionActivity,
 } from "~/speech/voiceInputSession";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
@@ -28,7 +27,7 @@ const keepFocus = (event: PointerEvent) => event.preventDefault();
 export function resolveSpeechPresentation(
   state: VoiceInputState,
   progress: DownloadProgress,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): { status: string | null; active: boolean } {
   switch (state.phase) {
     case "idle":
@@ -79,7 +78,6 @@ export function StopGlyph() {
 
 type SpeechControlsProps = {
   state: VoiceInputState;
-  rawAudio?: boolean | undefined;
   shortcutLabel?: string | null | undefined;
   disabled?: boolean | undefined;
   /** Compact matches the `xs` buttons beside text-field editors. */
@@ -106,28 +104,23 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
   const m = useMessages();
   const { phase } = props.state;
   if (phase === "error" && !props.floatingStatus) return null;
-  const download = props.rawAudio ? null : (props.download ?? null);
+  const download = props.download ?? null;
   const recording = phase === "recording";
   // With its notice floating, a failed dictation leaves the mic ready to record again.
   const idle = (phase === "idle" || phase === "error") && download === null;
   // A failed transcription keeps its audio, so the next press retries it instead of recording.
-  const retries =
-    !props.rawAudio && phase === "error" && props.state.errorCode === "transcription-failed";
+  const retries = phase === "error" && props.state.errorCode === "transcription-failed";
   const label = idle
     ? retries
       ? gt`Retry transcription`
-      : props.rawAudio
-        ? gt`Record audio`
-        : gt`Start voice input`
+      : gt`Start voice input`
     : recording
       ? gt`Stop voice input`
-      : phase === "transcribing" && props.rawAudio
-        ? gt`Saving…`
-        : (resolveSpeechPresentation(
-            download ? { ...props.state, phase: "preparing" } : props.state,
-            download,
-            m,
-          ).status ?? "");
+      : (resolveSpeechPresentation(
+          download ? { ...props.state, phase: "preparing" } : props.state,
+          download,
+          m,
+        ).status ?? "");
   const showsShortcut = (idle || recording) && props.shortcutLabel;
   const onClick = () => {
     if (recording) props.onStop();
@@ -172,21 +165,7 @@ export function ComposerSpeechControls(
   props: SpeechControlsProps & { onCancel(): void; onSkipPostProcessing(): void },
 ) {
   const gt = useGT();
-  // With a floating status, ComposerSpeechNotice shows (and clears) the note instead.
-  const heardNothing = useQuietNoSpeech(
-    props.floatingStatus ? IDLE_VOICE_STATE : props.state,
-    props.onCancel,
-  );
   if (props.floatingStatus) return <ComposerSpeechButton {...props} />;
-  if (heardNothing) {
-    return (
-      <VoiceInputPill size={props.size}>
-        <span role="status" className="px-3 text-sm text-muted-foreground">
-          {gt`No speech heard`}
-        </span>
-      </VoiceInputPill>
-    );
-  }
   if (props.state.phase === "error") {
     return (
       <VoiceInputErrorPill
@@ -258,20 +237,22 @@ function ComposerSpeechDownload(props: {
   );
 }
 
-/** Subscribe here so microphone levels never re-render the editor. */
+/**
+ * While a draft records, a full row of level bars stands in for its text. It subscribes to the
+ * level itself, so the editor around it does not re-render many times a second.
+ */
 export function ComposerDictationLevel(props: {
   ownerKey: string;
   live: boolean;
-  /** `row` fills an empty draft; `pill` is the short meter that floats above the editor. `compact` shares the controls row. */
+  /** `row` fills an empty draft; `pill` is the short meter that floats above a draft with text. `compact` shares the controls row. */
   size?: "row" | "pill" | "compact";
 }) {
-  const { session } = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
-  const { target } = useVoiceInputSessionSnapshot(session);
-  const owns = session !== null && target?.ownerKey === props.ownerKey;
+  const session = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
+  const { levels } = useVoiceInputSessionActivity(session, props.ownerKey);
   // After Stop the bars hold their last shape, dimmed, until the transcript takes their place.
   return (
     <VoiceLevelLine
-      subscribe={owns ? session.subscribeLevel : undefined}
+      revision={levels}
       history={session?.getLevelHistory() ?? SILENT_LEVEL_HISTORY}
       fadeEdges
       className={cn(
@@ -287,6 +268,10 @@ export function ComposerDictationLevel(props: {
   );
 }
 
+/**
+ * The level meter for a draft that already had text when dictation began. It floats above the
+ * composer, so the text stays readable while its transcript is on the way.
+ */
 export function ComposerDictationLevelPill(props: { ownerKey: string; live: boolean }) {
   return (
     // The capsule is translucent; this backs it so the conversation under it does not show through.

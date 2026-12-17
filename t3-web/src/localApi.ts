@@ -4,12 +4,13 @@ import type {
   ContextMenuSource,
   LocalApi,
 } from "t3-sdk/contracts";
-import { getMessages, msg } from "gt-react";
+import { msg } from "gt-react";
 
 import { isWebUrl } from "./browser/webUrl";
 import { requestConfirmDialog } from "./confirmDialog";
 import { dismissContextMenu, showContextMenuFallback } from "./contextMenuFallback";
 import { readBrowserClientSettings, writeBrowserClientSettings } from "./clientPersistenceStorage";
+import { m } from "./i18n/messages";
 
 let cachedApi: LocalApi | undefined;
 
@@ -26,7 +27,6 @@ export function createLocalApi(): LocalApi {
     },
     shell: {
       openExternal: async (url) => {
-        const m = await getMessages();
         if (window.desktopBridge) {
           const opened = await window.desktopBridge.openExternal(url);
           if (!opened) {
@@ -48,7 +48,6 @@ export function createLocalApi(): LocalApi {
         link.click();
       },
       openSystemSettings: async (pane) => {
-        const m = await getMessages();
         if (!window.desktopBridge) {
           throw new Error(m(msg("Unable to open System Settings.")));
         }
@@ -64,14 +63,16 @@ export function createLocalApi(): LocalApi {
         position?: { x: number; y: number },
         source?: ContextMenuSource,
       ): Promise<T | null> => {
-        const m = await getMessages();
-        if (window.desktopBridge && window.desktopBridge.getClientPlatform() !== "darwin") {
+        if (window.desktopBridge) {
           return window.desktopBridge.showContextMenu(items, position, source) as Promise<T | null>;
         }
-        return showContextMenuFallback(items, position, source, m);
+        return showContextMenuFallback(items, position, source);
       },
+      // Unlike native menus, the DOM fallback needs dismissal when underlying state disappears.
       close: async () => {
-        dismissContextMenu();
+        if (!window.desktopBridge) {
+          dismissContextMenu();
+        }
       },
     },
     persistence: {

@@ -32,7 +32,7 @@ import type {
   ThreadContextRecord,
   ThreadId,
 } from "t3-sdk/contracts";
-import { mSource, msg, plural as gtPlural, part, select } from "gt-react";
+import { mFallback, msg, plural as gtPlural, part, select } from "gt-react";
 import { upgradeLegacyContextMessage } from "t3-sdk/shared/composerContextLegacy";
 import { graphemeCutIndex, trimCutPrefix } from "t3-sdk/shared/String";
 import { encodeComposerContextFragment } from "t3-sdk/shared/composerContextClipboard";
@@ -68,7 +68,6 @@ import {
 } from "./terminalContext";
 import type { ReviewCommentContext } from "~/reviewCommentContext";
 import type { MessageResolver } from "~/i18n/messages";
-import { voiceMessageDuration } from "t3-sdk/shared/speech";
 import { changeRequestTermKind } from "~/components/pullRequest/changeRequestTerm";
 
 const PREVIEW_LABEL_MAX_CHARS = 48;
@@ -341,7 +340,7 @@ export function previewAnnotationContextLabel(
     return `${trimCutPrefix(characters.slice(0, end).join(""), characters[end] ?? "")}…`;
   }
   const fallback = msg("Preview annotation");
-  return annotation.pageTitle?.trim() || (resolve ?? mSource)(fallback);
+  return annotation.pageTitle?.trim() || (resolve ?? mFallback)(fallback);
 }
 
 export function terminalContextReference(context: TerminalContextDraft): ComposerContextReference {
@@ -569,7 +568,7 @@ export function fileContextReference(file: ComposerFileAttachment): ComposerCont
   return {
     kind: "file",
     contextId: toKindScopedComposerContextId("file", file.id),
-    label: voiceMessageDuration(file) === null ? file.name : mSource(msg("Voice")),
+    label: file.name,
   };
 }
 

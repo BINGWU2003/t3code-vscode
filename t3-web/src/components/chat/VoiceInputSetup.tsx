@@ -1,5 +1,5 @@
-import { useMessages, T, Var, msg, useGT, useLocale } from "gt-react";
-
+import { T, Var, msg, useGT, useLocale } from "gt-react";
+import { m } from "~/i18n/messages";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import {
   listBrowserMicrophones,
@@ -48,7 +48,6 @@ export function VoiceInputSetup(props: {
   onCancelDownload(): void;
   onStartRecording(): void;
 }) {
-  const m = useMessages();
   const gt = useGT();
   const locale = useLocale();
   const navigate = useNavigate();

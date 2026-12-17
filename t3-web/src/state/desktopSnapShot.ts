@@ -2,8 +2,9 @@ import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 import type { DesktopSnapShotState } from "t3-sdk/contracts";
 import * as Option from "effect/Option";
 import { Atom, type AtomRegistry } from "effect/reactivity";
-import { msg, type M } from "gt-react";
+import { msg } from "gt-react";
 
+import { m } from "../i18n/messages";
 import { getDesktopSnapShotBridge } from "../lib/desktopSnapShot";
 
 export interface SnapShotSetupError {
@@ -11,14 +12,14 @@ export interface SnapShotSetupError {
   readonly message: string;
 }
 
-export function snapShotSetupError(title: string, error: unknown, m: M): SnapShotSetupError {
+export function snapShotSetupError(title: string, error: unknown): SnapShotSetupError {
   return { title, message: thrownErrorMessage(error, m) ?? m(msg("Try again.")) };
 }
 
 export interface DesktopSnapShotLoad {
   readonly state: DesktopSnapShotState | null;
   /** Why the last background read (load, focus, shortcut change) failed; a later success clears it. */
-  readonly refreshError: { readonly cause: unknown } | null;
+  readonly refreshError: SnapShotSetupError | null;
 }
 
 const EMPTY_LOAD: DesktopSnapShotLoad = { state: null, refreshError: null };
@@ -42,7 +43,7 @@ export const desktopSnapShotAtom = Atom.writable(
       void refreshDesktopSnapShotState(get.registry, (error) => {
         get.setSelf({
           ...Option.getOrElse(get.self<DesktopSnapShotLoad>(), () => EMPTY_LOAD),
-          refreshError: { cause: error },
+          refreshError: snapShotSetupError(m(msg("Couldn't check capture setup")), error),
         });
       });
     window.addEventListener("focus", refresh);

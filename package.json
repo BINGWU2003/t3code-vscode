@@ -133,10 +133,10 @@
     }
   },
   "scripts": {
-    "build": "tsdown && npm --prefix t3-web run build",
+    "build": "node scripts/check-sdk.mjs && tsdown && npm --prefix t3-web run build",
     "dev": "pnpm build && tsdown --watch --no-clean",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run test/ --exclude \"upstream/**\" && node --test scripts/upstream-test.mjs",
     "typecheck": "tsc --noEmit",
     "vscode:prepublish": "pnpm build",
     "ext:package": "vsce package --no-dependencies",
@@ -144,11 +144,13 @@
     "format": "eslint . --fix",
     "sync": "node scripts/sync.mjs",
     "changeset": "changeset",
-    "version:packages": "changeset version"
+    "version:packages": "changeset version",
+    "update:upstream": "node scripts/update-upstream.mjs"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^6.7.3",
     "@changesets/cli": "^3.2.0",
+    "@clack/prompts": "1.9.0",
     "@types/node": "^25.0.3",
     "@types/vscode": "^1.97.0",
     "@vscode/vsce": "^3.7.1",

@@ -5,8 +5,10 @@ import type {
   PullRequestConversationThread,
 } from "t3-sdk/contracts";
 import { canResolvePullRequestThread } from "t3-sdk/client-runtime/pull-request-editing";
-import { useMessages, msg, useGT } from "gt-react";
+import { msg, useGT } from "gt-react";
 import { useState } from "react";
+
+import { m } from "~/i18n/messages";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -31,7 +33,6 @@ export function PullRequestResolveThreadButton({
   thread: Pick<PullRequestConversationThread, "id" | "isResolved" | "canResolve">;
   onRefresh: () => void;
 }) {
-  const m = useMessages();
   const gt = useGT();
   const [pending, setPending] = useState(false);
   const setThreadResolution = useAtomCommand(pullRequestEnvironment.setThreadResolution, {

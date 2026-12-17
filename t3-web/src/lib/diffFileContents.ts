@@ -1,4 +1,4 @@
-import { getMessages, msg } from "gt-react";
+import { msg } from "gt-react";
 import type { FileDiffContentsLoader, FileDiffMetadata } from "@pierre/diffs";
 import {
   squashAtomCommandFailure,
@@ -14,6 +14,7 @@ import type {
   ReviewDiffPreviewSourceKind,
 } from "t3-sdk/contracts";
 
+import { m } from "../i18n/messages";
 import { resolveFileDiffPath } from "./diffRendering";
 
 interface GitDiffFileContentsSource {
@@ -44,14 +45,7 @@ type GetPullRequestDiffFileContents<E> = (request: {
 
 // Mirrors Pierre's splitFileContents so line counts match its hydration.
 function splitLines(contents: string): ReadonlyArray<string> {
-  const lines: string[] = [];
-  let start = 0;
-  for (let end = contents.indexOf("\n"); end !== -1; end = contents.indexOf("\n", start)) {
-    lines.push(contents.slice(start, end + 1));
-    start = end + 1;
-  }
-  if (start < contents.length) lines.push(contents.slice(start));
-  return lines;
+  return contents === "" ? [] : contents.split(/(?<=\n)/);
 }
 
 // Whitespace-insensitive: `git diff -w` prints context lines from only one side.
@@ -59,7 +53,7 @@ function sameLine(patchLine: string | undefined, fileLine: string | undefined): 
   return (
     patchLine !== undefined &&
     fileLine !== undefined &&
-    (patchLine === fileLine || patchLine.replace(/\s/g, "") === fileLine.replace(/\s/g, ""))
+    patchLine.replace(/\s/g, "") === fileLine.replace(/\s/g, "")
   );
 }
 
@@ -136,9 +130,7 @@ function createDiffFileContentsLoader(
     }
     if (!reproducesPatch(fileDiff, contents.oldContents, contents.newContents)) {
       throw new Error(
-        (await getMessages())(
-          msg("This file changed since the diff was loaded. Refresh the diff to expand it."),
-        ),
+        m(msg("This file changed since the diff was loaded. Refresh the diff to expand it.")),
       );
     }
     return {

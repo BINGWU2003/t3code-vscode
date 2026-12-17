@@ -6,8 +6,6 @@ import {
 } from "t3-sdk/contracts";
 import * as Schema from "effect/Schema";
 
-import { isWebUrl } from "../../browser/webUrl";
-
 /** An environment variable or header being edited. */
 export interface McpVariableDraft {
   readonly id: number;
@@ -117,7 +115,7 @@ function isHttpUrl(url: string) {
   const filled = url.replace(ENVIRONMENT_REFERENCE, (_, offset: number) =>
     /:\d*$/.test(url.slice(0, offset)) ? "0" : "x",
   );
-  return isWebUrl(filled);
+  return URL.canParse(filled) && /^https?:$/.test(new URL(filled).protocol);
 }
 
 /** The first thing stopping a save, if any. `taken` holds the other servers' names. */
@@ -141,7 +139,9 @@ export function draftProblem(
       for (const field of ["issuer", "tokenEndpoint"] as const) {
         const value = oauth[field].trim();
         if (value.length === 0) continue;
-        if (!isWebUrl(value)) return { field, reason: "invalid" };
+        if (!URL.canParse(value) || !/^https?:$/.test(new URL(value).protocol)) {
+          return { field, reason: "invalid" };
+        }
       }
     }
   }

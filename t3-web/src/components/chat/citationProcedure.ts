@@ -3,7 +3,8 @@ import { runAtomCommand } from "t3-sdk/client-runtime/state/runtime";
 import { sentMessageFromToolItem } from "t3-sdk/shared/toolOutput";
 import type * as Effect from "effect/Effect";
 import { Atom, type AtomRegistry } from "effect/reactivity";
-import { getMessages, msg } from "gt-react";
+import { msg } from "gt-react";
+import { m } from "../../i18n/messages";
 import type { TimelineEntry } from "../../session-logic";
 import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
 import { toastManager } from "../ui/toast";
@@ -244,11 +245,9 @@ const citedHistoryAtom = Atom.family(
             ? result.value
             : { _tag: "error", message: HISTORY_LOAD_ERROR };
         },
-      }).then(async (outcome) => {
+      }).then((outcome) => {
         if (outcome._tag === "aborted") return;
         if (outcome._tag === "failed") {
-          const m = await getMessages();
-          if (controller.signal.aborted) return;
           toastManager.add({
             type: "warning",
             title: m(outcome.title),

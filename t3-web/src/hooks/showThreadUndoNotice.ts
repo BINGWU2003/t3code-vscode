@@ -4,11 +4,11 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "t3-sdk/client-runtime/state/runtime";
-import { getMessages, mSource, msg, plural, part, type Msg } from "gt-react";
+import { msg, plural, part, type Msg } from "gt-react";
 import { create } from "zustand";
 
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
-import type { MessageResolver } from "../i18n/messages";
+import { m, type MessageResolver } from "../i18n/messages";
 import { shortcutLabelForCommand } from "../keybindings";
 import { announce, cancelAnnouncement } from "../lib/announce";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -117,17 +117,14 @@ const UNDONE = {
     )}`,
 } satisfies Record<UndoOptions["action"], (values: { count: number }) => string | Msg>;
 
-function threadUndoNoticeSummary(
-  notice: Pick<UndoNotice, "action" | "count">,
-  m: MessageResolver,
-): string {
+function threadUndoNoticeSummary(notice: Pick<UndoNotice, "action" | "count">): string {
   return m(SUMMARY[notice.action]({ count: notice.count }));
 }
 
 /** Components pass `useMessages()` so the label follows a language switch. */
 export function threadUndoLabel(
   keybindings: Parameters<typeof shortcutLabelForCommand>[0],
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ) {
   const shortcut = shortcutLabelForCommand(keybindings, "thread.undo");
   return shortcut ? resolve(msg`${{ shortcut }} to undo`) : resolve(msg("Undo"));
@@ -140,19 +137,15 @@ let announcedSummary: string | null = null;
 // separately from the alert that shows it.
 function setNotice(notice: UndoNotice | null) {
   useThreadUndoNotice.setState({ notice });
-  if (!notice) {
-    announcedSummary = null;
-    cancelAnnouncement("thread-undo-notice");
-    return;
-  }
-  void getMessages().then((m) => {
-    if (useThreadUndoNotice.getState().notice !== notice) return;
-    const summary = threadUndoNoticeSummary(notice, m);
-    if (summary === announcedSummary) return;
-    announcedSummary = summary;
-    const label = threadUndoLabel(appAtomRegistry.get(primaryServerKeybindingsAtom), m);
+  const summary = notice ? threadUndoNoticeSummary(notice) : null;
+  if (summary === announcedSummary) return;
+  announcedSummary = summary;
+  if (summary) {
+    const label = threadUndoLabel(appAtomRegistry.get(primaryServerKeybindingsAtom));
     announce(m(msg`${{ summary }}, ${{ label }}`), "thread-undo-notice");
-  });
+  } else {
+    cancelAnnouncement("thread-undo-notice");
+  }
 }
 
 let liveUndos: UndoOptions[] = [];
@@ -189,12 +182,11 @@ function refreshNotice() {
       let undone = 0;
       await Promise.all(
         current.map(async ({ undo, failureTitle }) => {
-          const m = await getMessages();
           const reportFailure = (error: unknown) => {
             toastManager.add(
               stackedThreadToast({
                 type: "error",
-                title: m(failureTitle),
+                title: failureTitle,
                 description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
               }),
             );
@@ -212,7 +204,7 @@ function refreshNotice() {
       );
       // Failures already raise a toast, so only what was actually restored is spoken.
       if (undone > 0) {
-        announce((await getMessages())(UNDONE[latest.action]({ count: undone })));
+        announce(m(UNDONE[latest.action]({ count: undone })));
       }
     },
   });

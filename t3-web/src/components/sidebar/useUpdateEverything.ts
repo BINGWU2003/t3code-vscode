@@ -1,4 +1,4 @@
-import { getMessages, msg, useMessages } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { connectionErrorText } from "t3-sdk/client-runtime/connection";
 import { cliReleaseChannelOf, desktopUpdateChannelOf } from "t3-sdk/shared/cliRelease";
@@ -129,12 +129,10 @@ export function useUpdateEverything(
     restarts,
     run: async ({
       downloadLocal,
-      resolveInstallVersion,
       installLocal,
     }: {
-      downloadLocal?: (reportError: ReportLocalUpdateError) => Promise<string | null>;
-      resolveInstallVersion?: (reportError: ReportLocalUpdateError) => Promise<string | null>;
-      installLocal?: (reportError: ReportLocalUpdateError, version: string) => Promise<boolean>;
+      downloadLocal?: (reportError: ReportLocalUpdateError) => Promise<boolean>;
+      installLocal?: (reportError: ReportLocalUpdateError) => Promise<boolean>;
     }) => {
       const localFailures: Array<string> = [];
       const reportLocalError: ReportLocalUpdateError = (title, description) => {
@@ -181,12 +179,11 @@ export function useUpdateEverything(
       const finishedServers: Array<{ label: string; outcome: ServerUpdateOutcome }> = [];
       try {
         const outcome = await runUpdateEverything({
-          prepareLocal: () =>
-            downloadLocal ? downloadLocal(reportLocalError) : Promise.resolve(localVersion),
+          ...(downloadLocal ? { downloadLocal: () => downloadLocal(reportLocalError) } : {}),
           updateProviders: async () => {
             const runs = await providers.updateAll({ quiet: true });
             const outcomes = runs.map((run) => {
-              const runOutcome = getProviderUpdateRunOutcome(run, resolve);
+              const runOutcome = getProviderUpdateRunOutcome(run);
               if (runOutcome.status !== "updated") {
                 providerFailures.set(
                   run.environmentId,
@@ -265,27 +262,19 @@ export function useUpdateEverything(
           },
         });
         const result = (finished: ReadonlyArray<{ label: string; outcome: ServerUpdateOutcome }>) =>
-          collectUpdateEverythingResult(
-            {
-              localVersion: null,
-              localFailures,
-              servers: finished,
-              providers: outcome.providers,
-            },
-            resolve,
-          );
-        if (
-          outcome.localVersion !== null &&
-          installLocal &&
-          (await waitForUpdateRestart(UPDATE_RESTART_DELAY_MS))
-        ) {
-          setUpdateEverythingRun((run) => run && { ...run, phase: "installing", restartAt: null });
-          const version = resolveInstallVersion
-            ? await resolveInstallVersion(reportLocalError)
-            : outcome.localVersion;
-          if (version !== null) {
-            saveUpdateEverythingResult({ ...result(finishedServers), localVersion: version });
-            if (await installLocal(reportLocalError, version)) return;
+          collectUpdateEverythingResult({
+            localVersion: null,
+            localFailures,
+            servers: finished,
+            providers: outcome.providers,
+          });
+        if (outcome.localReady && installLocal) {
+          if (await waitForUpdateRestart(UPDATE_RESTART_DELAY_MS)) {
+            setUpdateEverythingRun(
+              (run) => run && { ...run, phase: "installing", restartAt: null },
+            );
+            saveUpdateEverythingResult({ ...result(finishedServers), localVersion });
+            if (await installLocal(reportLocalError)) return;
             clearSavedUpdateEverythingResult();
           }
         }
@@ -299,7 +288,7 @@ export function useUpdateEverything(
               localVersion: null,
             }),
         );
-        showUpdateEverythingResult(result(await Promise.all(outcome.servers)), await getMessages());
+        showUpdateEverythingResult(result(await Promise.all(outcome.servers)));
       } catch (error) {
         setUpdateEverythingRun(() => null);
         throw error;

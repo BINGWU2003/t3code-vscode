@@ -1,4 +1,3 @@
-import "./i18n/initializeI18n";
 import { epubPreviewRequest } from "t3-sdk/shared/filePreview";
 import { T } from "gt-react";
 import { createRoot } from "react-dom/client";

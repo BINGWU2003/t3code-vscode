@@ -101,8 +101,17 @@ patch(
 )
 patch(
   'routes/_chat.index.tsx',
+  'import { useEnvironments } from "../state/environments";',
+  'import { useConnectedEnvironmentIds, useEnvironments } from "../state/environments";',
+)
+patch(
+  'routes/_chat.index.tsx',
   `  const mostRecentProject =
-    waitingForPrimary && !timedOut ? null : (availableProject ?? recentProjects[0] ?? null);
+    sortScopedProjectsForSidebar(
+      projects.filter((project) => project.archivedAt == null),
+      threads,
+      "updated_at",
+    )[0] ?? null;
   const attempt = startState.retryRequest;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
@@ -126,9 +135,14 @@ patch(
         setStartState((state) => ({ ...state, failed: true }));
       });
   }, [attempt, handleNewThread, mostRecentProject]);`,
-  `  const workspaceProject = window.t3Host?.pickProject(recentProjects, connected) ?? null;
-  const mostRecentProject =
-    waitingForPrimary && !timedOut ? null : (workspaceProject ?? availableProject ?? recentProjects[0] ?? null);
+  `  const connected = useConnectedEnvironmentIds();
+  const recentProjects = sortScopedProjectsForSidebar(
+    projects.filter((project) => project.archivedAt == null),
+    threads,
+    "updated_at",
+  );
+  const workspaceProject = window.t3Host?.pickProject(recentProjects, connected) ?? null;
+  const mostRecentProject = workspaceProject ?? recentProjects[0] ?? null;
   const workspaceProjectThreads = workspaceProject
     ? threads.filter(
         (thread) =>

@@ -1,8 +1,7 @@
 import type { DevicePlatform, EnvironmentId } from "t3-sdk/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { useStableCallback } from "~/hooks/useStableCallback";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT } from "gt-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
@@ -114,13 +113,11 @@ export function DeviceStreamView(props: {
     cancelPhoneInputRef.current = cancel;
   };
   const access = useDeviceHubAccess(props.environmentId, props.hostId);
-  const resolve = useStableCallback(useMessages());
   const ownViewId = useId();
   const viewId = props.viewId ?? ownViewId;
   const session = useAtomValue(
     access && props.visible
       ? deviceStreamSessionAtom({
-          resolve,
           environmentId: props.environmentId,
           hostId: props.hostId,
           platform: props.platform,
@@ -334,7 +331,7 @@ export function DeviceStreamView(props: {
           props.platform === "ios" ? gt`iOS Simulator screen` : gt`Android Emulator screen`
         }
         onKeyDown={(event) => {
-          if (event.target !== event.currentTarget || !client || !inputState.connected) return;
+          if (event.target !== event.currentTarget) return;
           if (event.metaKey && !["r", "R"].includes(event.key)) return;
           // Let browser paste chords fire the paste event.
           if (
@@ -344,7 +341,7 @@ export function DeviceStreamView(props: {
             return;
           }
           event.preventDefault();
-          client.sendKey(event.nativeEvent, "down");
+          client?.sendKey(event.nativeEvent, "down");
         }}
         onPaste={(event) => {
           if (event.target !== event.currentTarget) return;

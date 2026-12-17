@@ -1,15 +1,15 @@
 import type { ProviderDriverKind, ProviderOptionDescriptor } from "t3-sdk/contracts";
 import { getProviderOptionCurrentValue } from "t3-sdk/shared/model";
-import { mSource, msg, T } from "gt-react";
+import { msg, T } from "gt-react";
 import { ZapIcon } from "lucide-react";
-import type { MessageResolver } from "~/i18n/messages";
+import { m, type MessageResolver } from "~/i18n/messages";
 import { UltrafastIcon } from "../Icons";
 import { cn } from "~/lib/utils";
 import { ComposerControlIcon, type ComposerControlSize } from "./ComposerControl";
 
 export function getTraitsSpeedDisplay(
   descriptor: ProviderOptionDescriptor,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): { label: string; speedIcon: "fast" | "ultrafast" | null } | null {
   if (descriptor.id === "fastMode" && descriptor.type === "boolean") {
     return {

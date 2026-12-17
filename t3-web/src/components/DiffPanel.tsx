@@ -87,7 +87,7 @@ import { LIVE_REFRESH_MIN_INTERVAL_MS, useLiveRefresh } from "../hooks/useLiveRe
 import {
   useProject,
   useThreadCheckpointSummaries,
-  useThreadWorkspace,
+  useQuietThreadShell,
   useQuietThreadVisibleTurnItems,
   useQuietThreadProjection,
 } from "../state/entities";
@@ -318,21 +318,14 @@ export default function DiffPanel({
   const [openCommitMenu, setOpenCommitMenu] = useState<ReviewBranchCommitsResult | null>(null);
 
   const activeThreadId = threadRef?.threadId ?? null;
-  const serverThreadWorkspace = useThreadWorkspace(threadRef);
+  const serverThread = useQuietThreadShell(threadRef);
   // A new thread has no server thread yet; its draft names the checkout to diff.
   const draftThread = useComposerDraftStore((store) =>
     threadRef === null && typeof composerDraftTarget === "string"
       ? store.getDraftSession(composerDraftTarget)
       : null,
   );
-  const activeThread =
-    threadRef !== null && serverThreadWorkspace !== null
-      ? {
-          environmentId: threadRef.environmentId,
-          projectId: serverThreadWorkspace.projectId,
-          worktreePath: serverThreadWorkspace.worktreePath,
-        }
-      : draftThread;
+  const activeThread = serverThread ?? draftThread;
   const panelThreadRef =
     threadRef ??
     (draftThread ? scopeThreadRef(draftThread.environmentId, draftThread.threadId) : null);
@@ -830,12 +823,7 @@ export default function DiffPanel({
       : null;
   const renderablePatch =
     shownSections.length > 0
-      ? getRenderablePatchSections(
-          shownSections,
-          `diff-panel:${resolvedTheme}`,
-          undefined,
-          messages,
-        )
+      ? getRenderablePatchSections(shownSections, `diff-panel:${resolvedTheme}`)
       : getRenderablePatch(
           lazySource ? undefined : selectedPatch,
           `diff-panel:${resolvedTheme}`,
@@ -1451,7 +1439,7 @@ export default function DiffPanel({
                                 closeOnClick
                               />
                             }
-                            label={<div dir={textDirection(commit.subject)}>{commit.subject}</div>}
+                            label={commit.subject}
                             side="right"
                             className="max-w-80"
                           >

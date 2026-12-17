@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "t3-sdk/client-runtime/environment";
-import type { EnvironmentThreadShell } from "t3-sdk/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -41,7 +40,7 @@ import {
 import { requestConfirmDialog } from "../../confirmDialog";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { cn } from "../../lib/utils";
-import { useQuietThreadShellSelector } from "../../state/entities";
+import { useQuietThreadShell } from "../../state/entities";
 import { useEnvironmentProviders } from "../../state/environments";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { type MessageResolver } from "../../i18n/messages";
@@ -49,7 +48,6 @@ import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentSessionId } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { textDirection } from "../../textDirection";
 import { formatRelativeTimeLabel } from "../../timestampFormat";
 import ChatMarkdown from "../ChatMarkdown";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -136,8 +134,7 @@ function useRunNowMs(live: boolean): number {
 }
 
 export function RelativeLabel({ value }: { readonly value: string }) {
-  const m = useMessages();
-  return formatRelativeTimeLabel(value, useNowMs(), m);
+  return formatRelativeTimeLabel(value, useNowMs());
 }
 
 const CHIP_TONES = [
@@ -531,9 +528,7 @@ export function WorkflowRunFeed({
             </button>
           )}
           <div className="flex items-center gap-2">
-            <h2 className="min-w-0 flex-1 text-base font-semibold break-words">
-              <bdi dir={textDirection(run.title)}>{run.title}</bdi>
-            </h2>
+            <h2 className="min-w-0 flex-1 text-base font-semibold break-words">{run.title}</h2>
             <WorkflowStateWord node={node} />
             {ended ? null : (
               <Button
@@ -1244,19 +1239,6 @@ function WorkflowTimeline({
   );
 }
 
-const selectShellModelInstanceId = (shell: EnvironmentThreadShell | null) =>
-  shell === null ? null : shell.modelSelection.instanceId;
-const selectShellModel = (shell: EnvironmentThreadShell | null) =>
-  shell === null ? null : shell.modelSelection.model;
-const selectWorkflowAgentLiveStatus = (shell: EnvironmentThreadShell | null) => {
-  if (shell?.hasPendingUserInput === true) return "input";
-  if (shell?.hasPendingApprovals === true) return "approval";
-  if (shell?.runtime?.status === "preparing" || shell?.runtime?.status === "starting") {
-    return "starting";
-  }
-  return "working";
-};
-
 function WorkflowBeatRow({
   environmentId,
   beat,
@@ -1288,47 +1270,41 @@ function WorkflowBeatRow({
     beat.thread?.environmentId == null
       ? environmentId
       : EnvironmentId.make(beat.thread.environmentId);
-  const under = beat.status === "running";
-  const failed = beat.status === "failed";
-  const said = workflowAgentSummary(beat).said;
-  const threadRef =
-    beat.kind === "agent" && beat.thread !== null
-      ? scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId))
-      : null;
-  const modelInstanceId = useQuietThreadShellSelector(threadRef, selectShellModelInstanceId);
-  const modelSlug = useQuietThreadShellSelector(
-    under || said === null ? threadRef : null,
-    selectShellModel,
-  );
-  const liveStatus = useQuietThreadShellSelector(
-    under ? threadRef : null,
-    selectWorkflowAgentLiveStatus,
+  const shell = useQuietThreadShell(
+    beat.thread === null
+      ? null
+      : scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId)),
   );
   const provider = useEnvironmentProviders()
     .get(threadEnvironmentId)
-    ?.find((candidate) => candidate.instanceId === modelInstanceId);
+    ?.find((candidate) => candidate.instanceId === shell?.modelSelection.instanceId);
+  const under = beat.status === "running";
+  const failed = beat.status === "failed";
+  const said = workflowAgentSummary(beat).said;
   const answer = beat.kind === "ask" ? workflowAnswer(beat.result) : null;
   const sessionId = useEnvironmentSessionId(environmentId);
   const wakes = beat.detail === null ? Number.NaN : Date.parse(beat.detail);
   // An agent's own approval or question needs a person as much as the workflow's does.
   const agentAsks =
-    beat.kind === "agent" && under
-      ? liveStatus === "input"
+    beat.kind === "agent" && under && shell !== null
+      ? shell.hasPendingUserInput
         ? gt({ context: "a workflow step waits on a person's answer" })`Asks you`
-        : liveStatus === "approval"
+        : shell.hasPendingApprovals
           ? gt`waits for your approval`
           : null
       : null;
   // A question waits on a person until its step ends, answered or not; the list of open
   // questions drops it a moment before the step reports done.
   const needsYou = (under && (asks || beat.kind === "ask")) || agentAsks !== null;
-  const model = modelSlug === null ? null : formatModelSlugName(modelSlug);
+  const model = shell === null ? null : formatModelSlugName(shell.modelSelection.model);
   const verb = (() => {
     if (!under) return null;
     if (agentAsks !== null) return agentAsks;
     switch (beat.kind) {
       case "agent":
-        return liveStatus === "starting" ? gt`starting` : gt`working`;
+        return shell?.runtime?.status === "preparing" || shell?.runtime?.status === "starting"
+          ? gt`starting`
+          : gt`working`;
       case "ask":
         // Without its question it was just answered, and the step is about to say so.
         return asks
@@ -1774,34 +1750,29 @@ function WorkflowAgentCard({
       ? environmentId
       : EnvironmentId.make(beat.thread.environmentId);
   const threadOpen = useWorkflowThreadOpen(environmentId, threadEnvironmentId);
-  const under = beat.status === "running";
-  const threadRef =
+  const shell = useQuietThreadShell(
     beat.thread === null
       ? null
-      : scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId));
-  const modelInstanceId = useQuietThreadShellSelector(threadRef, selectShellModelInstanceId);
-  const modelSlug = useQuietThreadShellSelector(threadRef, selectShellModel);
-  const liveStatus = useQuietThreadShellSelector(
-    under ? threadRef : null,
-    selectWorkflowAgentLiveStatus,
+      : scopeThreadRef(threadEnvironmentId, ThreadId.make(beat.thread.threadId)),
   );
   const provider = useEnvironmentProviders()
     .get(threadEnvironmentId)
-    ?.find((candidate) => candidate.instanceId === modelInstanceId);
+    ?.find((candidate) => candidate.instanceId === shell?.modelSelection.instanceId);
+  const under = beat.status === "running";
   const length = formatDuration(elapsedOf(beat), m);
   const summary = workflowAgentSummary(beat);
   const start = summary.said === null ? null : workflowSaidStart(summary.said, SAID_SHOWN);
   const liveWord = !under
     ? null
-    : liveStatus === "input"
+    : shell?.hasPendingUserInput === true
       ? gt({ context: "a workflow step waits on a person's answer" })`Asks you`
-      : liveStatus === "approval"
+      : shell?.hasPendingApprovals === true
         ? gt`waits for your approval`
-        : liveStatus === "starting"
+        : shell?.runtime?.status === "preparing" || shell?.runtime?.status === "starting"
           ? gt`starting`
           : gt`working`;
   const sub = [
-    modelSlug === null ? null : formatModelSlugName(modelSlug),
+    shell === null ? null : formatModelSlugName(shell.modelSelection.model),
     liveWord,
     length,
     beat.attempts > 1 ? nthTry(beat.attempts, m) : null,
@@ -2103,7 +2074,6 @@ function WorkflowQuestionCard({
             size="sm"
             autoFocus
             value={reason}
-            dir={textDirection(reason) ?? "auto"}
             disabled={busy || !canAnswer}
             aria-label={gt`Reason for ${{ title: view.title }}`}
             placeholder={gt`Why, in a sentence. It goes with whichever answer you pick.`}

@@ -21,9 +21,9 @@ import {
 } from "t3-sdk/shared/backgroundActivitySettings";
 import * as Duration from "effect/Duration";
 import * as Equal from "effect/Equal";
-import { mSource, msg } from "gt-react";
+import { msg } from "gt-react";
 
-import type { MessageResolver } from "../../i18n/messages";
+import { m, type MessageResolver } from "../../i18n/messages";
 
 export function isProjectGroupingEnabled(mode: SidebarProjectGroupingMode): boolean {
   return mode !== "separate";
@@ -94,7 +94,7 @@ type TypographySettings = Pick<
 
 export function getChangedTypographySettingLabels(
   settings: TypographySettings,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string[] {
   return [
     ...(settings.fontFamilySans !== DEFAULT_UNIFIED_SETTINGS.fontFamilySans ||
@@ -148,7 +148,7 @@ function isSamePreviewViewport(
 
 export function getChangedBrowserSettingLabels(
   settings: BrowserDefaultSettings,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string[] {
   return [
     ...(isSamePreviewViewport(

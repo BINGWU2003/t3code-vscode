@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
-
+import { m } from "~/i18n/messages";
 import type { ScopedThreadRef } from "t3-sdk/contracts";
 import { previewPdfAssetUrl } from "t3-sdk/shared/preview";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useMessages, T, useGT } from "gt-react";
+import { T, useGT } from "gt-react";
 
 import { useChatCanvas } from "../chat/ChatCanvasContext";
 import { BrowserSurfaceSlot } from "~/browser/BrowserSurfaceSlot";
@@ -41,10 +41,8 @@ import {
   type PreviewMiniPlayerState,
   browserMiniPlayerSource,
   previewMiniPlayerSourceKey,
-  previewMiniPlayerSourceThreadRef,
   usePreviewMiniPlayerStore,
 } from "~/previewMiniPlayerStore";
-import { whenPreviewTabKnown } from "~/previewStateStore";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { useDeviceState } from "~/state/device";
 
@@ -114,15 +112,8 @@ export function ThreadPreviewMiniPlayer({ threadRef, miniPlayer }: Props) {
   );
 }
 
-function BrowserMiniPlayer({
-  threadRef: hostRef,
-  tabId,
-  miniPlayer,
-}: Props & { readonly tabId: string }) {
-  const m = useMessages();
+function BrowserMiniPlayer({ threadRef, tabId, miniPlayer }: Props & { readonly tabId: string }) {
   const gt = useGT();
-  const threadRef = previewMiniPlayerSourceThreadRef(hostRef, miniPlayer.source);
-  const foreign = threadRef !== hostRef;
   const httpBaseUrl = useEnvironmentHttpBaseUrl(threadRef.environmentId);
   const { serverEpoch, snapshot, desktopOverlay, serverTab, sourceSize } =
     useBrowserMiniPlayerSource(threadRef, tabId);
@@ -140,8 +131,8 @@ function BrowserMiniPlayer({
   );
 
   const openInPanel = () => {
-    usePreviewMiniPlayerStore.getState().close(hostRef);
-    useRightPanelStore.getState().openBrowser(hostRef, tabId);
+    usePreviewMiniPlayerStore.getState().close(threadRef);
+    useRightPanelStore.getState().openBrowser(threadRef, tabId);
   };
 
   const toggleNativePictureInPicture = async () => {
@@ -182,12 +173,12 @@ function BrowserMiniPlayer({
 
   return (
     <MiniPlayerShell
-      threadRef={hostRef}
+      threadRef={threadRef}
       miniPlayer={miniPlayer}
       sourceSize={sourceSize}
       label={gt`Floating browser preview`}
       recording={recording}
-      onOpenInPanel={foreign ? undefined : openInPanel}
+      onOpenInPanel={openInPanel}
       pillActions={
         canPopOut ? (
           <SharedTooltipTrigger
@@ -236,15 +227,7 @@ function BrowserMiniPlayer({
                   true,
                 )
               }
-              onPopup={(popupTabId) =>
-                foreign
-                  ? whenPreviewTabKnown(threadRef, popupTabId, () =>
-                      usePreviewMiniPlayerStore
-                        .getState()
-                        .open(hostRef, browserMiniPlayerSource(popupTabId, threadRef.threadId)),
-                    )
-                  : showPreviewPopup(threadRef, popupTabId, "floating")
-              }
+              onPopup={(popupTabId) => showPreviewPopup(threadRef, popupTabId, "floating")}
               className="size-full"
             />
           </div>
@@ -355,8 +338,7 @@ function MiniPlayerShell({
   readonly miniPlayer: PreviewMiniPlayerState;
   readonly sourceSize: PreviewMiniPlayerSize;
   readonly label: string;
-  /** Absent for another thread's browser, which the host's panel cannot hold. */
-  readonly onOpenInPanel: (() => void) | undefined;
+  readonly onOpenInPanel: () => void;
   readonly pillActions?: ReactNode;
   readonly recording?: boolean;
   readonly cornerRadius?: (frame: PreviewMiniPlayerSize) => number;
@@ -551,26 +533,24 @@ function MiniPlayerShell({
                   <span className="size-2 rounded-full bg-destructive motion-safe:animate-status-pulse" />
                 </span>
               ) : null}
-              {onOpenInPanel ? (
-                <SharedTooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={gt`Open preview in right panel`}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={onOpenInPanel}
-                    />
-                  }
-                  label={
-                    <>
-                      <T>Open in right panel</T>
-                    </>
-                  }
-                >
-                  <PanelRightIcon />
-                </SharedTooltipTrigger>
-              ) : null}
+              <SharedTooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={gt`Open preview in right panel`}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={onOpenInPanel}
+                  />
+                }
+                label={
+                  <>
+                    <T>Open in right panel</T>
+                  </>
+                }
+              >
+                <PanelRightIcon />
+              </SharedTooltipTrigger>
               {pillActions}
               <SharedTooltipTrigger
                 render={

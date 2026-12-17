@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import process from 'node:process'
+import test from 'node:test'
+import { recent, update, validateRelease } from './update-upstream.mjs'
+import { currentRelease, git, lock, upstream } from './upstream.mjs'
+
+const sha = 'a'.repeat(40)
+const release = { tag_name: 'v0.1.16', published_at: '2026-12-12T12:02:00Z', draft: false, prerelease: false, target_commitish: sha }
+
+test('filters unstable tags and pages through nightly releases', async () => {
+  const results = await recent(async url => url.endsWith('page=1')
+    ? Array.from({ length: 100 }, () => ({ ...release, prerelease: true }))
+    : [{ ...release, draft: true }, { ...release, tag_name: 'v1.1.1-nightly' }, ...Array.from({ length: 24 }, (_, i) => ({ ...release, tag_name: `v1.0.${24 - i}` }))])
+  assert.equal(results.length, 20)
+  assert.equal(results[0].tag_name, 'v1.0.24')
+  assert.equal(results.at(-1).tag_name, 'v1.0.5')
+})
+
+test('rejects mismatched tags, commits and non-public releases', () => {
+  assert.equal(validateRelease(release, release.tag_name, sha).commit, sha)
+  for (const change of [{ draft: true }, { prerelease: true }, { target_commitish: 'main' }, { target_commitish: 'b'.repeat(40) }, { tag_name: 'v1.0.0' }])
+    assert.throws(() => validateRelease({ ...release, ...change }, release.tag_name, sha))
+})
+
+test('failed sync, install and build restore the original checkout and outputs', (t) => {
+  const cwd = process.cwd()
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 't3-test-'))
+  process.chdir(temp)
+  t.after(() => {
+    process.chdir(cwd)
+    fs.rmSync(temp, { recursive: true, force: true })
+  })
+  fs.mkdirSync(upstream, { recursive: true })
+  execFileSync('git', ['init', '-q', upstream])
+  function commit(tag) {
+    git('-c', 'user.name=test', '-c', 'user.email=test@example.org', '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-qm', tag)
+    git('tag', tag)
+    return { tag, commit: git('rev-parse', 'HEAD'), releasedAt: release.published_at }
+  }
+  const next = commit('v0.1.15')
+  const current = commit('v0.1.16')
+  const files = [lock, 't3-web/package.json', 't3-web/package-lock.json', 't3-web/src/old', 'dist/old', 't3-web/node_modules/old']
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, file === lock ? JSON.stringify(current) : '{"dependencies":{}}')
+  }
+  for (const failure of [1, 2, 3]) {
+    let calls = 0
+    assert.throws(() => update(current, next, '0.2.1', () => {
+      assert.equal(currentRelease().commit, next.commit)
+      fs.mkdirSync('t3-web/src', { recursive: true })
+      fs.writeFileSync('t3-web/src/new', 'generated')
+      if (++calls === failure)
+        throw new Error('simulated failure')
+    }), /simulated failure/)
+    assert.deepEqual(currentRelease(), current)
+    for (const file of files)
+      assert.ok(fs.existsSync(file), file)
+    assert.ok(!fs.existsSync('t3-web/src/new'))
+  }
+})

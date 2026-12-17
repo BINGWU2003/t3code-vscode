@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { normalizeHostname } from "~/browser/browserTargetResolver";
-import { readThreadShell, useThreadWorkspace } from "~/state/entities";
+import { readThreadShell, useQuietThreadShell } from "~/state/entities";
 import { readPreparedConnection, usePreparedConnection } from "~/state/session";
 
 import {
@@ -174,12 +174,12 @@ function mergeBrowserFaviconState(
 
 /** Server threads name their project in the shell; drafts in the composer draft store. */
 function useFaviconProjectRefForThread(threadRef: ScopedThreadRef): ScopedProjectRef | null {
-  const workspace = useThreadWorkspace(threadRef);
+  const shell = useQuietThreadShell(threadRef);
   const draftProjectRef = useComposerDraftStore((state) => {
     const draft = state.getDraftSessionByRef(threadRef);
     return draft ? scopedProjectKey(scopeProjectRef(draft.environmentId, draft.projectId)) : null;
   });
-  if (workspace?.projectId) return scopeProjectRef(threadRef.environmentId, workspace.projectId);
+  if (shell?.projectId) return scopeProjectRef(threadRef.environmentId, shell.projectId);
   return draftProjectRef === null ? null : parseScopedProjectKey(draftProjectRef);
 }
 

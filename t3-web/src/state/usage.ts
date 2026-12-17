@@ -10,17 +10,13 @@ import {
   type UsageProviderKind,
   type UsageSummaryInput,
 } from "t3-sdk/contracts";
-import {
-  refreshUsage,
-  usageSummaryInput,
-  withoutUsageProviders,
-} from "t3-sdk/client-runtime/state/usage";
+import { refreshUsage, usageSummaryInput } from "t3-sdk/client-runtime/state/usage";
 import {
   resolveUsageAccess,
   unansweredUsageAccessRequests,
 } from "t3-sdk/client-runtime/state/usage-access";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { msg, mSource, useMessages, useLocale, type M } from "gt-react";
+import { msg } from "gt-react";
 import { useState } from "react";
 
 import { mergeUsage, type EnvironmentUsage, type MergedUsage } from "t3-sdk/shared/usageMerge";
@@ -28,6 +24,7 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations } from "./presentation";
 import { serverEnvironment } from "./server";
 import { environmentSession, readEnvironmentScope, sessionHasScope } from "./session";
+import { m } from "../i18n/messages";
 
 export interface EnvironmentUsageStatus {
   readonly environmentId: EnvironmentId;
@@ -57,7 +54,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
           session: AsyncResult.getOrElse(sessionResult, () => null),
           hasSessionError: sessionResult._tag === "Failure",
         },
-        mSource,
+        m,
       );
       if (!access.canReadDiagnostics) {
         statuses.push({
@@ -96,7 +93,8 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
                 config: get(serverEnvironment.configValueAtom(environmentId)),
               }),
         isConnected,
-        error: result._tag === "Failure" ? msg("This environment could not report usage.") : null,
+        error:
+          result._tag === "Failure" ? m(msg("This environment could not report usage.")) : null,
         summary,
       });
     }
@@ -150,28 +148,44 @@ function sameSet<T>(a: ReadonlySet<T> | null, b: ReadonlySet<T> | null): boolean
   return true;
 }
 
+function withoutProviders(
+  environments: readonly EnvironmentUsageStatus[],
+  hiddenProviders: ReadonlySet<UsageProviderKind>,
+): readonly EnvironmentUsageStatus[] {
+  if (hiddenProviders.size === 0) return environments;
+  return environments.map((environment) =>
+    environment.summary === null
+      ? environment
+      : {
+          ...environment,
+          summary: {
+            ...environment.summary,
+            buckets: environment.summary.buckets.filter(
+              (bucket) => !hiddenProviders.has(bucket.provider),
+            ),
+            sources: environment.summary.sources.filter(
+              (source) => !hiddenProviders.has(source.fingerprint.provider),
+            ),
+          },
+        },
+  );
+}
+
 function deriveSelection(
-  marked: readonly EnvironmentUsageStatus[],
+  environments: readonly EnvironmentUsageStatus[],
   selectedEnvironmentIds: ReadonlySet<EnvironmentId> | null,
   hiddenProviders: ReadonlySet<UsageProviderKind>,
-  locale: string,
-  m: M,
 ) {
-  const environments = marked.map((environment) =>
-    environment.error === null ? environment : { ...environment, error: m(environment.error) },
-  );
   const selectedEnvironments =
     selectedEnvironmentIds === null
       ? environments
       : environments.filter((environment) => selectedEnvironmentIds.has(environment.environmentId));
   return {
-    marked,
-    locale,
     environments,
     selectedEnvironmentIds,
     hiddenProviders,
     selectedEnvironments,
-    merged: mergeAnsweredUsage(withoutUsageProviders(selectedEnvironments, hiddenProviders)),
+    merged: mergeAnsweredUsage(withoutProviders(selectedEnvironments, hiddenProviders)),
   };
 }
 
@@ -189,24 +203,21 @@ export function useUsage(
     untilTime: input.untilTime,
   });
   const atom = usageByWindowAtom(windowKey);
-  const marked = useAtomValue(atom);
-  const m = useMessages();
-  const locale = useLocale();
+  const environments = useAtomValue(atom);
   // Identity-based render sync needs a derivation retained by inputs across renders.
   const [derived, setDerived] = useState(() =>
-    deriveSelection(marked, selectedEnvironmentIds, hiddenProviders, locale, m),
+    deriveSelection(environments, selectedEnvironmentIds, hiddenProviders),
   );
   let current = derived;
   if (
-    derived.marked !== marked ||
-    derived.locale !== locale ||
+    derived.environments !== environments ||
     !sameSet(derived.selectedEnvironmentIds, selectedEnvironmentIds) ||
     !sameSet(derived.hiddenProviders, hiddenProviders)
   ) {
-    current = deriveSelection(marked, selectedEnvironmentIds, hiddenProviders, locale, m);
+    current = deriveSelection(environments, selectedEnvironmentIds, hiddenProviders);
     setDerived(current);
   }
-  const { environments, selectedEnvironments, merged } = current;
+  const { selectedEnvironments, merged } = current;
 
   const refresh = (nextInput?: UsageSummaryInput) =>
     refreshUsage({

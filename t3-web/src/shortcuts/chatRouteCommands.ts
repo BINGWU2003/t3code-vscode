@@ -1,8 +1,9 @@
 import { AuthPreviewOperateScope, type EnvironmentId } from "t3-sdk/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
-import { msg, mSource, type M } from "gt-react";
+import { msg } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
+import { m } from "~/i18n/messages";
 import { isPreviewAvailableFor } from "../browser/previewRuntime";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { useComposerDraftStore } from "../composerDraftStore";
@@ -49,7 +50,7 @@ const CHAT_ROUTE_ID = "/_chat";
  * modal page (Settings, Usage) covers it. Everything is read at event time, so
  * the scope is registered once instead of re-registering on every store change.
  */
-export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () => void {
+export function installChatRouteCommands(router: AnyRouter): () => void {
   const handleNewThread = createNewThreadHandler(router);
   const scratch = createScratchProjectActions({
     environments: () =>
@@ -106,16 +107,13 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
   };
   // Grouped like the sidebar, so the shortcut and the New thread button agree.
   const readProjectGroups = () =>
-    buildSidebarProjectSnapshots(
-      {
-        projects: readProjects(),
-        groupScratchProjects: true,
-        settings: selectProjectGroupingSettings(getClientSettings()),
-        primaryEnvironmentId: appAtomRegistry.get(primaryEnvironmentIdAtom),
-        resolveEnvironmentLabel: () => null,
-      },
-      m,
-    );
+    buildSidebarProjectSnapshots({
+      projects: readProjects(),
+      groupScratchProjects: true,
+      settings: selectProjectGroupingSettings(getClientSettings()),
+      primaryEnvironmentId: appAtomRegistry.get(primaryEnvironmentIdAtom),
+      resolveEnvironmentLabel: () => null,
+    });
   const canOperatePreview = (environmentId: EnvironmentId) =>
     readEnvironmentScope(environmentId, AuthPreviewOperateScope);
 

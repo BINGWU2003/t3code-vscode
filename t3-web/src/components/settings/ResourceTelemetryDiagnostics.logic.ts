@@ -1,7 +1,7 @@
 import type { ResourceTelemetryProcess, ResourceTelemetrySourceStatus } from "t3-sdk/contracts";
-import { mSource, msg, plural, part } from "gt-react";
+import { msg, plural, part } from "gt-react";
 
-import type { MessageResolver } from "../../i18n/messages";
+import { m, type MessageResolver } from "../../i18n/messages";
 import { formatFixed } from "../../lib/formatBytes";
 
 export function processIdentityKey(process: Pick<ResourceTelemetryProcess, "identity">): string {
@@ -81,7 +81,7 @@ export function formatDurationMicros(value: number): string {
   return `${formatDurationSeconds(value / 1_000_000)} s`;
 }
 
-export function formatCpuTime(seconds: number, resolve: MessageResolver = mSource): string {
+export function formatCpuTime(seconds: number, resolve: MessageResolver = m): string {
   const format = (value: number, digits: number) =>
     formatFixed(value, Number.isInteger(value) ? 0 : digits);
   // Pick the unit after rounding so 59.97 seconds never renders as "60s".
@@ -107,10 +107,7 @@ export function formatCpuTime(seconds: number, resolve: MessageResolver = mSourc
   );
 }
 
-export function formatHistoryWindowLabel(
-  windowMs: number,
-  resolve: MessageResolver = mSource,
-): string {
+export function formatHistoryWindowLabel(windowMs: number, resolve: MessageResolver = m): string {
   const minutes = Math.round(windowMs / 60_000);
   const hours = Math.round(minutes / 60);
   return minutes < 60
@@ -118,10 +115,7 @@ export function formatHistoryWindowLabel(
     : resolve(msg({ context: "diagnostics history period in hours" })`${{ value: hours }}h`);
 }
 
-export function formatSamplingStatus(
-  intervalMs: number,
-  resolve: MessageResolver = mSource,
-): string {
+export function formatSamplingStatus(intervalMs: number, resolve: MessageResolver = m): string {
   // The server reports 0 while the native monitor is idle and samples only on request.
   if (intervalMs <= 0) return resolve(msg("Sampling on demand"));
   if (intervalMs < 1_000) {

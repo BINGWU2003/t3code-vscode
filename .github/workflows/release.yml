@@ -40,6 +40,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          submodules: recursive
       - name: Detect version bump
         id: bump
         env:
@@ -61,6 +62,8 @@ jobs:
         if: steps.bump.outputs.version
         run: |
           pnpm install --frozen-lockfile
+          pnpm sync
+          node scripts/check-generated.mjs
           npm --prefix t3-web ci --legacy-peer-deps
           pnpm typecheck
           pnpm test

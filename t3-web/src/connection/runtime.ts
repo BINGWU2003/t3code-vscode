@@ -1,5 +1,4 @@
 import { Connection, type ConnectionTarget } from "t3-sdk/client-runtime/connection";
-import { ClientCapabilities } from "t3-sdk/client-runtime/platform";
 import type { ServerConfigSubscriptionOptions } from "t3-sdk/client-runtime/state/server";
 import { ShellSnapshotLoader } from "t3-sdk/client-runtime/state/shell";
 import {
@@ -43,7 +42,6 @@ const layerSnapshotLoader = Layer.mergeAll(
   ShellSnapshotLoader.layer,
   ThreadHistoryController.layer,
   PullRequestDiffLoader.layer,
-  Layer.succeed(ClientCapabilities.TimelineHistoryGaps, true),
 );
 
 type ConnectionLayerSource =

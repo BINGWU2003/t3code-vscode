@@ -12,13 +12,13 @@ import {
   directFileAttachmentUploadBytes,
   fileAttachmentTooLargeMessage,
 } from "t3-sdk/client-runtime/state/attachments";
-import { mSource, msg } from "gt-react";
+import { msg } from "gt-react";
 
 import type { ComposerFileAttachment, ComposerImageAttachment } from "../../composerDraftStore";
-import type { MessageResolver } from "../../i18n/messages";
+import { m, type MessageResolver } from "../../i18n/messages";
 import { isHeicImageFile } from "../../lib/imageCompression";
 import { isVideoAttachment, videoMimeType } from "../../types";
-import { imageMimeType, isSvgAttachment } from "t3-sdk/shared/image";
+import { isSvgAttachment } from "t3-sdk/shared/image";
 import { isWorkspaceImagePreviewPath } from "t3-sdk/shared/mediaPreview";
 
 type ComposerAttachmentFileKind = "image" | "file" | "unsupported-image";
@@ -44,20 +44,36 @@ export function environmentFileAttachmentBytes(
       );
 }
 
+const IMAGE_MIME_TYPE_BY_EXTENSION = new Map([
+  ["gif", "image/gif"],
+  ["jpeg", "image/jpeg"],
+  ["jpg", "image/jpeg"],
+  ["png", "image/png"],
+  ["webp", "image/webp"],
+]);
+
 /**
  * Some sources (drags from other apps, files piped through a shell) hand over a
- * `File` with an empty, generic, or legacy MIME type.
+ * `File` with an empty or generic MIME type.
  */
-function composerImageMimeTypeOverride(file: Pick<File, "name" | "type">): string | null {
-  const mimeType = file.type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-  if (mimeType !== "" && mimeType !== "application/octet-stream" && mimeType !== "image/jpg") {
+function inferImageMimeTypeFromName(name: string): string | null {
+  const dotIndex = name.lastIndexOf(".");
+  if (dotIndex <= 0) {
     return null;
   }
-  return imageMimeType({ name: file.name, mimeType });
+  return IMAGE_MIME_TYPE_BY_EXTENSION.get(name.slice(dotIndex + 1).toLowerCase()) ?? null;
+}
+
+function inferImageMimeTypeForUnknownFile(file: Pick<File, "name" | "type">): string | null {
+  const mimeType = file.type.toLowerCase();
+  if (mimeType !== "" && mimeType !== "application/octet-stream") {
+    return null;
+  }
+  return inferImageMimeTypeFromName(file.name);
 }
 
 export function normalizeComposerImageFileMimeType(file: File): File {
-  const inferredMimeType = composerImageMimeTypeOverride(file);
+  const inferredMimeType = inferImageMimeTypeForUnknownFile(file);
   if (!inferredMimeType) {
     return file;
   }
@@ -178,7 +194,7 @@ export function classifyComposerAttachmentFile(
   if (isHeicImageFile(file)) {
     return "image";
   }
-  if (composerImageMimeTypeOverride(file)) {
+  if (inferImageMimeTypeForUnknownFile(file)) {
     return "image";
   }
   if (!file.type.toLowerCase().startsWith("image/")) {
@@ -245,7 +261,7 @@ export function fileAttachmentCapabilityBlockReason(
     >;
     readonly environmentId: EnvironmentId;
   },
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string | null {
   if (input.files.length === 0) {
     return null;

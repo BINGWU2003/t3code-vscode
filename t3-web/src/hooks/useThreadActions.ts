@@ -1,8 +1,4 @@
-import {
-  markedTextEnglish,
-  type MarkedText,
-  thrownErrorMessage,
-} from "t3-sdk/client-runtime/errors";
+import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 import {
   parseScopedThreadKey,
   scopeProjectRef,
@@ -25,7 +21,7 @@ import { resolveWorktreeCleanup } from "t3-sdk/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
-import { type M, getMessages, useMessages, msg } from "gt-react";
+import { msg } from "gt-react";
 import { useRouter } from "@tanstack/react-router";
 
 import { getFallbackThreadIdAfterDelete, pinOrderKeyBetween } from "../components/Sidebar.logic";
@@ -48,6 +44,7 @@ import {
 } from "../lib/archivedThreadsState";
 import { releaseComposerDraftUploads } from "../lib/composerDraftUploads";
 import { announce } from "../lib/announce";
+import { m } from "../i18n/messages";
 import { readLocalApi } from "../localApi";
 import {
   readDelegatedUnderParent,
@@ -85,11 +82,7 @@ export class ThreadArchiveBlockedError extends Schema.TaggedError<ThreadArchiveB
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Cannot archive while the provider is active.")];
+    return m(msg("Cannot archive while the provider is active."));
   }
 }
 
@@ -101,15 +94,11 @@ export class ThreadSettlementUnsupportedError extends Schema.TaggedError<ThreadS
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
+    return m(
       msg(
         "This environment's server does not support settling yet. Update the server to use Settle.",
       ),
-    ];
+    );
   }
 }
 
@@ -121,15 +110,11 @@ export class ThreadSnoozeUnsupportedError extends Schema.TaggedError<ThreadSnooz
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
+    return m(
       msg(
         "This environment's server does not support snoozing yet. Update the server to use Snooze.",
       ),
-    ];
+    );
   }
 }
 
@@ -141,13 +126,9 @@ export class ThreadSnoozeBlockedError extends Schema.TaggedError<ThreadSnoozeBlo
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
+    return m(
       msg("This thread is waiting on you. Respond to the pending request before snoozing it."),
-    ];
+    );
   }
 }
 
@@ -168,15 +149,11 @@ export class ThreadAutoSettleOptOutUnsupportedError extends Schema.TaggedError<T
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
+    return m(
       msg(
         "This environment's server does not support turning auto-settle off per thread yet. Update the server to use it.",
       ),
-    ];
+    );
   }
 }
 
@@ -188,13 +165,9 @@ export class ThreadPinningUnsupportedError extends Schema.TaggedError<ThreadPinn
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
+    return m(
       msg("This environment's server does not support pinning yet. Update the server to use Pin."),
-    ];
+    );
   }
 }
 
@@ -206,15 +179,11 @@ export class ThreadPinReorderUnsupportedError extends Schema.TaggedError<ThreadP
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
+    return m(
       msg(
         "This environment's server does not support reordering pinned threads yet. Update the server to reorder pins.",
       ),
-    ];
+    );
   }
 }
 
@@ -226,11 +195,7 @@ export class ThreadActiveReorderUnsupportedError extends Schema.TaggedError<Thre
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Update this environment's server to reorder active threads.")];
+    return m(msg("Update this environment's server to reorder active threads."));
   }
 }
 
@@ -248,7 +213,6 @@ async function requestThreadUnpinConfirmation(input: {
 }
 
 export async function navigateAfterThreadDeletion(navigate: () => Promise<void>) {
-  const m = await getMessages();
   const result = await settlePromise(navigate);
   if (result._tag === "Failure") {
     const error = squashAtomCommandFailure(result);
@@ -268,36 +232,30 @@ function useMarkThreadUnread() {
   });
   const markThreadUnreadLocal = useUiStateStore((state) => state.markThreadUnread);
   return (target: ScopedThreadRef) => {
-    const thread = readThreadShell(target);
-    if (
-      readEnvironmentServerConfigLoaded(target.environmentId) &&
-      (thread === null || thread.lastVisitedAt !== undefined)
-    ) {
+    if (readEnvironmentServerConfigLoaded(target.environmentId)) {
       void markThreadUnreadMutation({
         environmentId: target.environmentId,
         input: { threadId: target.threadId },
       });
       return;
     }
+    const thread = readThreadShell(target);
     markThreadUnreadLocal(scopedThreadKey(target), thread?.latestRun?.completedAt);
   };
 }
 
-export function useMarkThreadVisited() {
+export function useAcknowledgeThreadWoke() {
   const visitThreadMutation = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const markThreadVisited = useUiStateStore((state) => state.markThreadVisited);
-  return (target: ScopedThreadRef, visitedAt: string) => {
-    if (
-      readEnvironmentServerConfigLoaded(target.environmentId) &&
-      readThreadShell(target)?.lastVisitedAt !== undefined
-    ) {
+  return (target: ScopedThreadRef, wokeAt: string) => {
+    if (readEnvironmentServerConfigLoaded(target.environmentId)) {
       void visitThreadMutation({
         environmentId: target.environmentId,
-        input: { threadId: target.threadId, visitedAt },
+        input: { threadId: target.threadId, visitedAt: wokeAt },
       });
       return;
     }
-    markThreadVisited(scopedThreadKey(target), visitedAt);
+    markThreadVisited(scopedThreadKey(target), wokeAt);
   };
 }
 
@@ -330,7 +288,7 @@ export function canTurnThreadIntoProject(threadRef: ScopedThreadRef): boolean {
   return project !== null && isScratchProject(project, config.scratchWorkspaceRoot);
 }
 
-function threadOperationFailure(target: ScopedThreadRef, m: M) {
+function threadOperationFailure(target: ScopedThreadRef) {
   return readEnvironmentScope(target.environmentId, AuthOrchestrationOperateScope)
     ? null
     : AsyncResult.failure(
@@ -344,7 +302,6 @@ function threadOperationFailure(target: ScopedThreadRef, m: M) {
 }
 
 export function useThreadActions() {
-  const m = useMessages();
   const archiveThreadMutation = useOrchestrationCommand(threadEnvironment.archive, {
     reportFailure: false,
   });
@@ -515,7 +472,7 @@ export function useThreadActions() {
       action: "Archived",
       claim: action,
       undo: () => unarchiveThread(threadRef, { navigate: shouldNavigateToDraft }),
-      failureTitle: msg("Failed to undo archive"),
+      failureTitle: m(msg("Failed to undo archive")),
     });
 
     if (shouldNavigateToDraft && !navigatedDuringArchive) {
@@ -535,7 +492,7 @@ export function useThreadActions() {
     target: ScopedThreadRef,
     opts: { deletedThreadKeys?: ReadonlySet<string> } = {},
   ) => {
-    const permissionFailure = threadOperationFailure(target, m);
+    const permissionFailure = threadOperationFailure(target);
     if (permissionFailure) return permissionFailure;
     const liveResolved = resolveThreadTarget(target);
     const archivedThread = liveResolved === null ? readArchivedThreadShell(target) : null;
@@ -715,7 +672,7 @@ export function useThreadActions() {
       localApi
     ) {
       const sessionResult = await loadSessionState(threadRef.environmentId);
-      const permissionFailure = threadOperationFailure(threadRef, m);
+      const permissionFailure = threadOperationFailure(threadRef);
       if (permissionFailure) return permissionFailure;
       canDeleteWorktree =
         sessionResult._tag === "Success" &&
@@ -994,7 +951,7 @@ export function useThreadActions() {
         action: "Unpinned",
         claim: action,
         undo: () => runUndoPlan(target, undoPlan),
-        failureTitle: msg("Failed to undo unpin"),
+        failureTitle: m(msg("Failed to undo unpin")),
       });
     } else {
       action.finish();
@@ -1037,7 +994,7 @@ export function useThreadActions() {
       action: "Settled",
       claim: action,
       undo: () => runUndoPlan(target, undoPlan),
-      failureTitle: msg("Failed to undo settle"),
+      failureTitle: m(msg("Failed to undo settle")),
     });
     return result;
   };
@@ -1064,7 +1021,7 @@ export function useThreadActions() {
     target: ScopedThreadRef,
     confirmation?: ReturnType<typeof requestUnpinConfirmation>,
   ) => {
-    const permissionFailure = threadOperationFailure(target, m);
+    const permissionFailure = threadOperationFailure(target);
     if (permissionFailure) return permissionFailure;
     const title = resolveThreadTarget(target)?.thread.title;
     const confirmationResult = await (confirmation ??
@@ -1173,7 +1130,7 @@ export function useThreadActions() {
       action: "Snoozed",
       claim: action,
       undo: () => runUndoPlan(target, ThreadUndo.planThreadUndo("snooze")),
-      failureTitle: msg("Failed to wake thread"),
+      failureTitle: m(msg("Failed to wake thread")),
     });
     return result;
   };
@@ -1214,7 +1171,7 @@ export function useThreadActions() {
   };
 
   const confirmAndDeleteThread = async (target: ScopedThreadRef, knownTitle?: string) => {
-    const permissionFailure = threadOperationFailure(target, m);
+    const permissionFailure = threadOperationFailure(target);
     if (permissionFailure) return permissionFailure;
     const localApi = readLocalApi();
     const resolved = resolveThreadTarget(target);

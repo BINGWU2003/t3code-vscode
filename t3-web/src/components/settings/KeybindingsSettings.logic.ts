@@ -9,19 +9,16 @@ import {
 } from "t3-sdk/contracts";
 import {
   DEFAULT_RESOLVED_KEYBINDINGS,
-  createKeybindingShortcutMatcher,
-  ctrlShiftPunctuationKey,
   duplicateSymbolLetterKey,
   parseKeybindingShortcut,
   parseKeybindingWhenExpression,
   US_SHIFTED_TO_UNSHIFTED_KEYS,
 } from "t3-sdk/shared/keybindings";
 import { foldSearchText } from "t3-sdk/shared/path";
-import { mSource, msg, type Msg } from "gt-react";
+import { msg, type Msg } from "gt-react";
 
-import type { MessageResolver } from "../../i18n/messages";
+import { m, type MessageResolver } from "../../i18n/messages";
 import {
-  formatShortcutKeyParts,
   formatShortcutLabel,
   shortcutConflictKey,
   shortcutForContext,
@@ -65,8 +62,7 @@ export interface KeybindingRow {
   readonly isUnassigned: boolean;
   readonly defaultKey: string | null;
   readonly defaultWhen: string;
-  /** Null for a command that has no shortcut at all. */
-  readonly binding: ResolvedKeybindingRule | null;
+  readonly binding: ResolvedKeybindingRule;
   readonly conflicts: ReadonlyArray<string>;
   readonly previewLabels: ReadonlyArray<string>;
 }
@@ -128,7 +124,7 @@ export function whenAstToExpression(node: KeybindingWhenNode | undefined): strin
 export function whenNodeRemoveLabel(
   node: KeybindingWhenNode,
   depth: number,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string {
   if (depth === 0) return resolve(msg("Clear all conditions"));
   if (node.type === "identifier" || (node.type === "not" && node.node.type === "identifier")) {
@@ -144,7 +140,7 @@ function wrapWhenExpression(node: KeybindingWhenNode): string {
 
 export function parseWhenExpressionDraft(
   expression: string,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): { ok: true; value: KeybindingWhenNode | undefined } | { ok: false; message: string } {
   const trimmed = expression.trim();
   if (trimmed.length === 0) return { ok: true, value: undefined };
@@ -240,7 +236,7 @@ export function keybindingConflictLabels(
   rows: ReadonlyArray<KeybindingRow>,
   input: { readonly rowId: string; readonly key: string; readonly when: string },
   platform = navigator.platform,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): ReadonlyArray<string> {
   if (input.key.trim().length === 0) return [];
   const shortcut = parseKeybindingShortcut(input.key);
@@ -251,7 +247,6 @@ export function keybindingConflictLabels(
   for (const candidate of rows) {
     if (
       candidate.id !== input.rowId &&
-      candidate.binding &&
       shortcutConflictKey(candidate.binding.shortcut, platform) === conflictKey &&
       conflictsWithWhen(candidate.when, input.when)
     ) {
@@ -325,7 +320,7 @@ export function buildKeybindingRows(
   keybindings: ResolvedKeybindingsConfig,
   platform = navigator.platform,
   sendShortcut: ClientSettings["sendShortcut"] = "enter",
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): ReadonlyArray<KeybindingRow> {
   // Multiline sending can use either shortcut; settings have no active composer prompt.
   const modifierModes =
@@ -370,25 +365,6 @@ export function buildKeybindingRows(
       previewLabels: [...previewLabels[index]!],
     });
   }
-  // List commands with no shortcut so search finds them and they can be assigned in place.
-  const boundCommands = new Set(keybindings.map((binding) => binding.command));
-  for (const command of STATIC_KEYBINDING_COMMANDS) {
-    if (boundCommands.has(command)) continue;
-    const id = keybindingRowId(command, "", "");
-    rowsById.set(id, {
-      id,
-      command,
-      key: "",
-      when: "",
-      source: "Default",
-      isUnassigned: true,
-      defaultKey: null,
-      defaultWhen: "",
-      binding: null,
-      conflicts: [],
-      previewLabels: [],
-    });
-  }
   const rows = [...rowsById.values()];
 
   const rowsWithConflicts = rows.map((row) => {
@@ -424,66 +400,26 @@ function matchesSearchQuery(text: string, query: string): boolean {
 export function commandMatchesQuery(
   command: KeybindingCommand,
   query: string,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): boolean {
   return matchesSearchQuery(`${command} ${commandLabel(command, resolve)}`, query);
-}
-
-const shortcutSearchAliases = new Map([
-  ["cmd", "meta"],
-  ["command", "meta"],
-  ["⌘", "meta"],
-  ["control", "ctrl"],
-  ["⌃", "ctrl"],
-  ["option", "alt"],
-  ["⌥", "alt"],
-  ["⇧", "shift"],
-  ["escape", "esc"],
-]);
-
-function shortcutSearchToken(part: string): string {
-  const token = foldSearchText(part);
-  return shortcutSearchAliases.get(token) ?? token;
-}
-
-function shortcutMatchesQuery(
-  shortcut: KeybindingShortcut,
-  tokens: ReadonlyArray<string>,
-  platform: string,
-): boolean {
-  if (tokens.length === 0) return false;
-  const parts = [
-    ...shortcutToKeybindingParts(shortcut),
-    ...formatShortcutKeyParts(shortcut, platform),
-  ].map(shortcutSearchToken);
-  return tokens.every((token) => parts.includes(token));
 }
 
 export function filterKeybindingRows(
   rows: ReadonlyArray<KeybindingRow>,
   query: string,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
   platform = navigator.platform,
 ): ReadonlyArray<KeybindingRow> {
-  const textQuery = foldSearchText(query.trim());
-  if (textQuery.length === 0) return rows;
-  if (textQuery === "+") return rows.filter((row) => row.binding?.shortcut.key === "+");
-  const matches = (text: string) => foldSearchText(text).includes(textQuery);
-  const shortcutTokens = textQuery
-    .replace(/[⌘⌃⌥⇧]/g, " $& ")
-    .split(/[+\s]+/)
-    .filter(Boolean)
-    .map(shortcutSearchToken);
-  // A leading +, a doubled separator (cmd++), or a trailing + in ⌘+ denotes the key itself.
-  if (/^\+|\+\s*\+|[⌘⌃⌥⇧]\s*\+$/.test(textQuery)) shortcutTokens.push("+");
+  if (query.trim().length === 0) return rows;
+  const matches = (text: string) => matchesSearchQuery(text, query);
   return rows.filter((row) => {
     return (
       matches(row.command) ||
       matches(commandLabel(row.command, resolve)) ||
       matches(row.key) ||
-      (row.binding !== null &&
-        (matches(formatShortcutLabel(row.binding.shortcut, platform)) ||
-          shortcutMatchesQuery(row.binding.shortcut, shortcutTokens, platform))) ||
+      // The row shows the platform label ("Ctrl+K"), not the stored "mod+k".
+      matches(formatShortcutLabel(row.binding.shortcut, platform)) ||
       matches(row.when) ||
       matches(row.source) ||
       (row.source !== "Default" && matches(resolve(KEYBINDING_SOURCE_LABELS[row.source])))
@@ -539,7 +475,7 @@ export function buildWhenVariableOptions(): ReadonlyArray<WhenVariableOption> {
 
 export function buildKeybindingCommandOptions(
   keybindings: ResolvedKeybindingsConfig,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): ReadonlyArray<KeybindingCommandOption> {
   const commands = new Set<KeybindingCommand>(STATIC_KEYBINDING_COMMANDS);
   for (const binding of keybindings) {
@@ -561,8 +497,6 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "thread.steerQueuedMessage": msg("Queue: Send First Queued Message"),
   "thread.editQueuedMessage": msg("Queue: Edit Last Queued Message"),
   "thread.copyReference": msg("Copy Link: Right Panel or Thread"),
-  "thread.recent.next": msg("Recent Threads: Next"),
-  "thread.recent.previous": msg("Recent Threads: Previous"),
   "sidebar.toggle": msg("Sidebar: Toggle"),
   "navigation.back": msg("Navigation: Back"),
   "navigation.forward": msg("Navigation: Forward"),
@@ -614,9 +548,6 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "thread.stop": msg("Thread: Stop"),
   "thread.previous": msg("Thread: Previous"),
   "thread.next": msg("Thread: Next"),
-  "thread.previousTurn": msg("Thread: Previous Turn"),
-  "thread.nextTurn": msg("Thread: Next Turn"),
-  "thread.toggleRead": msg("Thread: Toggle Read/Unread"),
   "thread.settle": msg("Thread: Settle"),
   "thread.pin": msg("Thread: Pin"),
   "thread.popout": msg("Thread: Pop Out into Window"),
@@ -644,10 +575,7 @@ const LATE_COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "preview.find": msg("Preview: Find on Page"),
 };
 
-export function commandLabel(
-  command: KeybindingCommand,
-  resolve: MessageResolver = mSource,
-): string {
+export function commandLabel(command: KeybindingCommand, resolve: MessageResolver = m): string {
   const label = COMMAND_LABELS[command];
   if (label) return resolve(label);
   const usageLabel = USAGE_COMMAND_LABELS[command as keyof typeof USAGE_COMMAND_LABELS];
@@ -680,13 +608,13 @@ function titleCaseCommandSegment(segment: string): string {
 }
 
 function recordedLayoutShortcutKey(
-  event: Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">,
+  event: Pick<KeyboardEvent, "key" | "code" | "shiftKey" | "altKey">,
   platform: string,
 ): string {
   const letterKey = duplicateSymbolLetterKey(event, getKeyboardLayoutMap());
   if (letterKey) return letterKey;
   const physicalKey = shortcutKeyFromEvent(event, platform);
-  const layoutKey = ctrlShiftPunctuationKey(event) ?? event.key.toLowerCase();
+  const layoutKey = event.key.toLowerCase();
   if (layoutKey.length !== 1 || (event.altKey && isMacPlatform(platform))) return physicalKey;
   // A non-Latin letter (Cyrillic, Greek, ...) stops matching once the user switches to a Latin layout.
   if (/^\p{L}$/u.test(layoutKey) && !/\p{Script=Latin}/u.test(layoutKey)) {
@@ -737,14 +665,14 @@ export function keybindingFromKeyboardEvent(
     readonly layoutCharacter?: boolean;
   },
 ): string | null {
-  // AltGr text can look like a plain letter or Ctrl+Alt chord that will never match this press.
-  if (createKeybindingShortcutMatcher(event, platform).keys.size === 0) return null;
   const key = options?.layoutCharacter
     ? recordedLayoutShortcutKey(event, platform)
     : shortcutKeyFromEvent(event, platform);
-  // Matching resolves a dead letter key (US Mac Option+E) to its letter.
+  // Matching resolves a dead letter key (US Mac Option+E) to its letter, except under AltGr off macOS.
   const deadLetter =
-    key === "dead" && (event.altKey || event.metaKey || event.ctrlKey)
+    key === "dead" &&
+    (event.altKey || event.metaKey || event.ctrlKey) &&
+    (isMacPlatform(platform) || !event.getModifierState?.("AltGraph"))
       ? event.code.match(/^Key([A-Z])$/)?.[1]
       : undefined;
   const keyToken = normalizeShortcutKeyToken(deadLetter ?? key);

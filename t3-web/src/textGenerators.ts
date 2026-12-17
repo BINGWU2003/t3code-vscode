@@ -15,7 +15,8 @@ import {
   type TextGeneratorModel,
 } from "t3-sdk/contracts";
 import * as Effect from "effect/Effect";
-import { getMessages, mSource, msg, useMessages } from "gt-react";
+import { msg, useMessages } from "gt-react";
+import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import {
@@ -23,7 +24,7 @@ import {
   type ProviderInstanceEntry,
   providerInstanceEntriesFor,
 } from "./providerInstances";
-import type { MessageResolver } from "./i18n/messages";
+import { m, type MessageResolver } from "./i18n/messages";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { formatEnvironmentQueryError } from "./state/query";
 import { serverEnvironment } from "./state/server";
@@ -60,7 +61,7 @@ export const TEXT_GENERATOR_PRESETS: ReadonlyArray<TextGeneratorPreset> = [
 
 export function textGeneratorDisplayName(
   config: TextGeneratorConfig,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string {
   if (config.label) return config.label;
   const preset = TEXT_GENERATOR_PRESETS.find(
@@ -136,7 +137,10 @@ const textGeneratorModelsAtom = Atom.family((key: string) => {
     get(refreshCountAtom(`${environmentId}:${id}`));
     return serverEnvironment.listTextGeneratorModels
       .run(get.registry, { environmentId, input: { id } })
-      .pipe(Effect.map((result) => result.models));
+      .pipe(
+        Effect.map((result) => result.models),
+        Effect.catchCause((cause) => Effect.fail(formatEnvironmentQueryError(cause))),
+      );
   }).pipe(Atom.setIdleTTL(5 * 60_000), Atom.withLabel(`text-generator-models:${key}`));
 });
 
@@ -172,7 +176,7 @@ export async function refreshTextGeneratorModels(
   rereadTextGeneratorModels(environmentId, id);
   return result._tag === "Success"
     ? { count: result.value.models.length }
-    : { error: formatEnvironmentQueryError(result.cause, await getMessages()) };
+    : { error: formatEnvironmentQueryError(result.cause) };
 }
 
 /** Lists the models unsaved settings reach, to check them before saving. */
@@ -189,7 +193,7 @@ export async function checkTextGeneratorConfig(
   );
   return result._tag === "Success"
     ? { models: result.value.models }
-    : { error: formatEnvironmentQueryError(result.cause, await getMessages()) };
+    : { error: formatEnvironmentQueryError(result.cause) };
 }
 
 /**
@@ -207,9 +211,7 @@ export async function testTextGeneratorModel(
     { environmentId, input: { id, test: true, model } },
     { reportFailure: false },
   );
-  return result._tag === "Success"
-    ? null
-    : formatEnvironmentQueryError(result.cause, await getMessages());
+  return result._tag === "Success" ? null : formatEnvironmentQueryError(result.cause);
 }
 
 /** A saved text generator's model list, shared with the pickers. */
@@ -217,7 +219,7 @@ export function useTextGeneratorModels(
   environmentId: EnvironmentId,
   id: ProviderInstanceId,
   config: TextGeneratorConfig,
-): AsyncResult.AsyncResult<ReadonlyArray<TextGeneratorModel>, unknown> {
+): AsyncResult.AsyncResult<ReadonlyArray<TextGeneratorModel>, string> {
   return useAtomValue(
     textGeneratorModelsAtom(
       JSON.stringify([
@@ -239,7 +241,7 @@ function toProviderModel(model: TextGeneratorModel): ServerProviderModel {
 function textGeneratorSnapshot(
   id: ProviderInstanceId,
   config: TextGeneratorConfig,
-  result: AsyncResult.AsyncResult<ReadonlyArray<TextGeneratorModel>, unknown>,
+  result: AsyncResult.AsyncResult<ReadonlyArray<TextGeneratorModel>, string>,
   selectedModels: ReadonlyArray<string>,
   resolve: MessageResolver,
 ): ServerProvider {
@@ -252,8 +254,7 @@ function textGeneratorSnapshot(
       isCustom: false,
       capabilities: null,
     }));
-  const failure =
-    result._tag === "Failure" ? formatEnvironmentQueryError(result.cause, resolve) : undefined;
+  const failure = Option.getOrUndefined(AsyncResult.error(result));
   return {
     instanceId: id,
     driver: textGeneratorBrand(config),

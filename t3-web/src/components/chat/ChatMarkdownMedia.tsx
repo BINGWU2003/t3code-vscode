@@ -1,10 +1,5 @@
 import { mediaFileReference, mediaUrlReference } from "t3-sdk/client-runtime/media-reference";
-import type {
-  AssetImageDimensions,
-  AssetResource,
-  EnvironmentId,
-  SOURCE_CONTROL_MEDIA_ASSET,
-} from "t3-sdk/contracts";
+import type { AssetResource, EnvironmentId, SOURCE_CONTROL_MEDIA_ASSET } from "t3-sdk/contracts";
 import { isWindowsAbsolutePath } from "t3-sdk/shared/path";
 import { msg, useGT, useMessages } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
@@ -19,11 +14,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 
-import {
-  useAssetUrlRefresh,
-  useAssetUrlState,
-  useShownImageAssetUrlState,
-} from "../../assets/assetUrls";
+import { useAssetUrlRefresh, useAssetUrlState } from "../../assets/assetUrls";
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
 import { DRIVE_COLON } from "../../markdown-clipboard";
@@ -461,8 +452,6 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
   readonly standalone?: boolean | undefined;
   readonly maxHeightRem?: number | undefined;
   readonly style?: CSSProperties | undefined;
-  /** The image's size known before its asset URL arrives, such as one its message recorded. */
-  readonly knownSize?: AssetImageDimensions | undefined;
   readonly className?: string | undefined;
   readonly imageProps?:
     | Omit<ComponentProps<"img">, "src" | "alt" | "className" | "style">
@@ -478,7 +467,7 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
   const resource = props.resource;
   const threadWorkspaceMutationId = use(WorkspaceMutationIdContext);
   const workspaceMutationId = props.workspaceMutationId ?? threadWorkspaceMutationId;
-  const liveAssetUrl = useAssetUrlState(
+  const assetUrl = useAssetUrlState(
     props.environmentId,
     props.pending ? null : resource,
     workspaceMutationId !== undefined &&
@@ -489,9 +478,6 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
       ? workspaceMutationId
       : undefined,
   );
-  const shownAssetUrl = useShownImageAssetUrlState(props.environmentId, resource, liveAssetUrl);
-  // Playback fetches from the URL, so a video follows the live state.
-  const assetUrl = props.kind === "video" ? liveAssetUrl : shownAssetUrl;
   const refreshAssetUrl = useAssetUrlRefresh(props.environmentId, resource);
   const fallbackSrc = assetUrl._tag === "Failure" ? props.fallbackSrc : undefined;
   const missingFileAccess =
@@ -507,8 +493,7 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
       : fallbackSrc === undefined
         ? null
         : fallbackSrc + (props.srcFragment ?? "");
-  const knownSize =
-    (assetUrl._tag === "Success" ? assetUrl.imageDimensions : undefined) ?? props.knownSize;
+  const knownSize = assetUrl._tag === "Success" ? assetUrl.imageDimensions : undefined;
   const maxHeightRem = props.maxHeightRem ?? 30;
   const unavailable = assetUrl._tag === "Failure" && fallbackSrc === undefined;
   const style =

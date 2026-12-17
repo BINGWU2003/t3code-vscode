@@ -1,10 +1,10 @@
-import type { ScopedThreadRef } from "t3-sdk/contracts";
+import type { EnvironmentThreadShell } from "t3-sdk/client-runtime/state/models";
 import { resolveProviderInstanceDisplayName } from "t3-sdk/client-runtime/state/provider-instance-display";
 import { CircleAlertIcon, GitBranchIcon } from "lucide-react";
 import { useGT } from "gt-react";
 
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
-import { useQuietThreadShell, type useProject } from "~/state/entities";
+import type { useProject } from "~/state/entities";
 import { useEnvironmentProviders } from "~/state/environments";
 import { textDirection } from "~/textDirection";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
@@ -17,13 +17,13 @@ import { MiddleTruncate } from "./ui/middle-truncate";
 type ChipProject = NonNullable<ReturnType<typeof useProject>>;
 
 export function ThreadChipHoverCard(props: {
-  threadRef: ScopedThreadRef;
   title: string;
   project: ChipProject | null;
+  shell: EnvironmentThreadShell | null;
   unreadable: boolean;
 }) {
   const gt = useGT();
-  const shell = useQuietThreadShell(props.threadRef);
+  const { shell } = props;
   const providers = useEnvironmentProviders();
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(
     shell?.environmentId ?? null,

@@ -4,7 +4,7 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { type ResolvedKeybindingsConfig } from "t3-sdk/contracts";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { ChevronRightIcon } from "lucide-react";
-import { Fragment, memo, type RefObject, useState } from "react";
+import { type RefObject, useState } from "react";
 import { T } from "gt-react";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -200,18 +200,12 @@ function ThreadRowContext({
 }) {
   if (!item.threadSearch || !(item.threadContentMatch || item.matchHint)) return null;
   // A "Project: …" hint already names the project.
-  const parts = [
-    { key: "project", label: item.threadSearch.projectTitle },
-    { key: "environment", label: item.threadSearch.environmentLabel },
-  ].flatMap(({ key, label }) => (label && label !== item.matchHint?.text ? [{ key, label }] : []));
-  return parts.length > 0 ? (
+  const context = [item.threadSearch.projectTitle, item.threadSearch.environmentLabel]
+    .filter((part) => part && part !== item.matchHint?.text)
+    .join(" · ");
+  return context ? (
     <span className="max-w-[45%] shrink-0 truncate text-muted-foreground/70 text-xs">
-      {parts.map(({ key, label }, index) => (
-        <Fragment key={key}>
-          {index > 0 ? " · " : null}
-          <bdi dir={textDirection(label)}>{label}</bdi>
-        </Fragment>
-      ))}
+      {context}
     </span>
   ) : null;
 }
@@ -279,7 +273,7 @@ function DisabledCommandPaletteResultRow(props: {
   );
 }
 
-const CommandPaletteResultRow = memo(function CommandPaletteResultRow(props: {
+function CommandPaletteResultRow(props: {
   index?: number;
   item: CommandPaletteActionItem | CommandPaletteSubmenuItem;
   isActive: boolean;
@@ -337,4 +331,4 @@ const CommandPaletteResultRow = memo(function CommandPaletteResultRow(props: {
       ) : null}
     </CommandItem>
   );
-});
+}

@@ -1,6 +1,8 @@
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
-import { getMessages, useMessages, msg, T, useGT } from "gt-react";
-import { useEffectEvent, useEffect, useState } from "react";
+import { msg, T, useGT } from "gt-react";
+import { useEffect, useState } from "react";
+
+import { m } from "~/i18n/messages";
 
 import { useTheme } from "~/hooks/useTheme";
 
@@ -9,7 +11,6 @@ import { FileSurfaceLoading } from "./fileSurfaceChrome";
 const MAX_FONT_BYTES = 10 * 1024 * 1024;
 
 async function readFont(src: string, signal: AbortSignal) {
-  const m = await getMessages();
   const response = await fetch(src, { signal });
   if (!response.ok) throw new Error(m(msg("The font could not be loaded.")));
   if (Number(response.headers.get("content-length")) > MAX_FONT_BYTES)
@@ -47,8 +48,6 @@ const fontColors = (style = getComputedStyle(document.documentElement)) =>
   [style.getPropertyValue("--background"), style.getPropertyValue("--foreground")] as const;
 
 export default function FontViewer(props: { readonly src: string; readonly name: string }) {
-  const m = useMessages();
-  const readMessages = useEffectEvent(() => m);
   const gt = useGT();
   const { theme, resolvedTheme, themeHalves } = useTheme();
   const [[background, foreground], setColors] = useState(fontColors);
@@ -64,7 +63,7 @@ export default function FontViewer(props: { readonly src: string; readonly name:
   useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => {
-      setError(readMessages()(msg("The font took too long to load.")));
+      setError(m(msg("The font took too long to load.")));
       controller.abort();
     }, 30_000);
     void readFont(props.src, controller.signal)
@@ -73,10 +72,7 @@ export default function FontViewer(props: { readonly src: string; readonly name:
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted)
-          setError(
-            thrownErrorMessage(cause, readMessages()) ??
-              readMessages()(msg("The font is damaged or unsupported.")),
-          );
+          setError(thrownErrorMessage(cause, m) ?? m(msg("The font is damaged or unsupported.")));
       })
       .finally(() => clearTimeout(timeout));
     return () => {

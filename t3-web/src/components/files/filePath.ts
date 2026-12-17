@@ -62,8 +62,7 @@ export function trailChildOf(folder: string, trail: string): string | null {
 
 export function joinHostPath(folder: string, relativePath: string): string {
   const separator = isWindowsAbsolutePath(folder) ? "\\" : "/";
-  const root = separator === "/" ? folder : folder.replaceAll("/", separator);
-  const base = root.endsWith(separator) ? root : `${root}${separator}`;
+  const base = folder.endsWith(separator) ? folder : `${folder}${separator}`;
   return base + relativePath.split("/").join(separator);
 }
 

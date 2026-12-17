@@ -15,35 +15,31 @@ import {
   windowControlsOverlayHeight,
 } from "../../lib/windowControlsOverlay";
 
-import { useOwnerWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { AttachmentImage } from "../media/AttachmentImage";
-import { cancelDetachedImage } from "../media/cancelDetachedImage";
 
 const MAX_ZOOM = 8;
 
 // Subtract the caption strip, matching dialog CSS's --native-titlebar-height.
-function readViewerSize(view: Window) {
-  return { width: view.innerWidth, height: view.innerHeight - windowControlsOverlayHeight(view) };
+function readViewerSize() {
+  return { width: window.innerWidth, height: window.innerHeight - windowControlsOverlayHeight() };
 }
 
-const viewerSizes = new WeakMap<Window, ReturnType<typeof readViewerSize>>();
+let viewerSize: ReturnType<typeof readViewerSize> | null = null;
 
 // Cached so an unchanged size keeps its identity: a new one resets the zoom.
-function getViewerSize(view: Window) {
-  const next = readViewerSize(view);
-  const viewerSize = viewerSizes.get(view);
-  if (next.width === viewerSize?.width && next.height === viewerSize.height) return viewerSize;
-  viewerSizes.set(view, next);
-  return next;
+function getViewerSize() {
+  const next = readViewerSize();
+  if (next.width !== viewerSize?.width || next.height !== viewerSize.height) viewerSize = next;
+  return viewerSize;
 }
 
-function subscribeViewerSize(view: Window, onChange: () => void) {
-  view.addEventListener("resize", onChange);
+function subscribeViewerSize(onChange: () => void) {
+  window.addEventListener("resize", onChange);
   // Fullscreen caption-strip changes may not emit resize.
-  const stopOverlayListener = onWindowControlsOverlayGeometryChange(onChange, view);
+  const stopOverlayListener = onWindowControlsOverlayGeometryChange(onChange);
   return () => {
-    view.removeEventListener("resize", onChange);
+    window.removeEventListener("resize", onChange);
     stopOverlayListener();
   };
 }
@@ -73,13 +69,8 @@ export function ZoomableImage({
 }) {
   const gt = useGT();
   const viewportRef = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState(false);
   const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
-  const view = useOwnerWindow();
-  const viewerSize = useSyncExternalStore(
-    (onChange) => subscribeViewerSize(view, onChange),
-    () => getViewerSize(view),
-  );
+  const viewerSize = useSyncExternalStore(subscribeViewerSize, getViewerSize);
   const [zoomState, setZoom] = useState(1);
   const zoom = overlay ? 1 : zoomState;
   // A resized viewer refits the image.
@@ -166,7 +157,6 @@ export function ZoomableImage({
 
   const attachViewport = (viewport: HTMLDivElement) => {
     viewportRef.current = viewport;
-    setMounted(true);
     // Trackpad pinch arrives as a ctrlKey wheel; plain wheels pan through native overflow scrolling.
     // React's onWheel is passive and cannot stop the browser's own page zoom.
     const wheel = (event: WheelEvent) => {
@@ -268,11 +258,9 @@ export function ZoomableImage({
         }}
       >
         <AttachmentImage
-          ref={cancelDetachedImage}
           name={name}
           mimeType={mimeType}
-          // A discarded render never attaches the ref that cancels the download.
-          src={mounted ? src : undefined}
+          src={src}
           alt={name}
           draggable={false}
           className="block max-w-none select-none"

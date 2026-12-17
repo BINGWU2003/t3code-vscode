@@ -1,6 +1,6 @@
-import { useMessages, msg } from "gt-react";
+import { msg } from "gt-react";
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
-
+import { m } from "~/i18n/messages";
 import {
   type EnvironmentId,
   type ProviderInteractionMode,
@@ -56,7 +56,6 @@ interface ComposerResumeInput {
  * in its queue. Shares the per-route send lock with the composer's send paths.
  */
 export function useComposerResume(input: ComposerResumeInput) {
-  const m = useMessages();
   const {
     environmentId,
     routeThreadKey,

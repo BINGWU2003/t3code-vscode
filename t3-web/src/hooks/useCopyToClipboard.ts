@@ -1,5 +1,5 @@
 import * as React from "react";
-import { markedTextEnglish, type MarkedText, Marked } from "t3-sdk/client-runtime/errors";
+import { Marked } from "t3-sdk/client-runtime/errors";
 import * as Schema from "effect/Schema";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
@@ -7,6 +7,7 @@ import {
 } from "t3-sdk/shared/composerContextClipboard";
 import { msg, type Msg } from "gt-react";
 
+import { m } from "../i18n/messages";
 import { useStableCallback } from "./useStableCallback";
 import { focusedClipboard } from "../threadPopoutStore";
 
@@ -50,11 +51,8 @@ export class ClipboardApiUnavailableError extends Schema.TaggedError<ClipboardAp
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [this.displayMessage ?? msg("Clipboard API is unavailable while copying text.")];
+    if (this.displayMessage !== undefined) return m(this.displayMessage);
+    return m(msg("Clipboard API is unavailable while copying text."));
   }
 }
 
@@ -67,11 +65,8 @@ export class ClipboardWriteError extends Schema.TaggedError<ClipboardWriteError>
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [this.displayMessage ?? msg("Failed to copy text to the clipboard.")];
+    if (this.displayMessage !== undefined) return m(this.displayMessage);
+    return m(msg("Failed to copy text to the clipboard."));
   }
 }
 
@@ -83,11 +78,8 @@ export class ClipboardReadUnavailableError extends Schema.TaggedError<ClipboardR
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [this.displayMessage ?? msg("Clipboard API is unavailable while reading text.")];
+    if (this.displayMessage !== undefined) return m(this.displayMessage);
+    return m(msg("Clipboard API is unavailable while reading text."));
   }
 }
 
@@ -100,11 +92,8 @@ export class ClipboardReadError extends Schema.TaggedError<ClipboardReadError>()
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [this.displayMessage ?? msg("Failed to read text from the clipboard.")];
+    if (this.displayMessage !== undefined) return m(this.displayMessage);
+    return m(msg("Failed to read text from the clipboard."));
   }
 }
 

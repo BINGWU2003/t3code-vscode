@@ -8,7 +8,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-react";
 
-import { markedTextEnglish, type MarkedText } from "t3-sdk/client-runtime/errors";
+import { m } from "../i18n/messages";
 
 type DesktopUpdateBridge = Pick<DesktopBridge, "getUpdateState" | "onUpdateState">;
 
@@ -22,13 +22,9 @@ export class DesktopUpdateStateReadError extends Schema.TaggedError<DesktopUpdat
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
+    return m(
       msg`Failed to read the initial desktop update state after ${{ count: this.attemptCount }} attempts.`,
-    ];
+    );
   }
 }
 

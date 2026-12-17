@@ -1,9 +1,10 @@
 import { runAtomCommand } from "t3-sdk/client-runtime/state/runtime";
 import { readCodexAuthDelivery } from "t3-sdk/shared/codexAuthHandoff";
 import { Atom } from "effect/reactivity";
-import { getMessages, msg } from "gt-react";
+import { msg } from "gt-react";
 
 import { toastManager } from "./components/ui/toast";
+import { m } from "./i18n/messages";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { environmentPresentations, environmentUnreachableAtom } from "./state/presentation";
 import { serverEnvironment } from "./state/server";
@@ -35,7 +36,7 @@ export function startProviderAuthDelivery(): void {
   const deliver = (destination: "connected" | "unavailable" | "pending"): boolean => {
     if (destination === "pending") return false;
     if (destination === "connected") void completeProviderAuth(delivery);
-    else void reportUnavailableEnvironment();
+    else reportUnavailableEnvironment();
     return true;
   };
   if (deliver(appAtomRegistry.get(destinationAtom))) return;
@@ -44,8 +45,7 @@ export function startProviderAuthDelivery(): void {
   });
 }
 
-async function reportUnavailableEnvironment(): Promise<void> {
-  const m = await getMessages();
+function reportUnavailableEnvironment(): void {
   toastManager.add({
     type: "error",
     title: m(msg("ChatGPT sign-in couldn't finish")),
@@ -54,7 +54,6 @@ async function reportUnavailableEnvironment(): Promise<void> {
 }
 
 async function completeProviderAuth(delivery: ProviderAuthDelivery): Promise<void> {
-  const m = await getMessages();
   try {
     const result = await runAtomCommand(
       appAtomRegistry,

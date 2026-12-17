@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
+import { m } from "~/i18n/messages";
 import type { EnvironmentId, SourceControlSignInPrompt } from "t3-sdk/contracts";
 import {
   readHostCredentialSettings,
@@ -7,7 +8,7 @@ import {
 } from "t3-sdk/client-runtime/source-control-clients";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
-import { type M, msg, T, useGT, Var, useMessages } from "gt-react";
+import { msg, T, useGT, Var } from "gt-react";
 import { CheckIcon, ExternalLinkIcon, CopyIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -29,7 +30,7 @@ type SignInState =
   | { readonly status: "waiting"; readonly prompt: SourceControlSignInPrompt }
   | { readonly status: "failed"; readonly message: string };
 
-const failureMessage = (cause: Cause.Cause<unknown>, m: M) => {
+const failureMessage = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause);
   return error instanceof Error ? (thrownErrorMessage(error, m) ?? error.message) : String(error);
 };
@@ -94,7 +95,6 @@ export function SourceControlAppSignInSettings({
   readonly account: string | null;
   readonly onChanged: () => void;
 }) {
-  const m = useMessages();
   const gt = useGT();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const expiryTime = (expiresAt: number) =>
@@ -131,7 +131,7 @@ export function SourceControlAppSignInSettings({
     const input = { provider: definition.kind, host };
     const started = await start({ environmentId, input });
     if (started._tag !== "Success") {
-      setState({ status: "failed", message: failureMessage(started.cause, m) });
+      setState({ status: "failed", message: failureMessage(started.cause) });
       return;
     }
     const prompt = started.value;
@@ -142,7 +142,7 @@ export function SourceControlAppSignInSettings({
       if (current.status !== "waiting" || current.prompt !== prompt) return current;
       return finished._tag === "Success"
         ? { status: "idle" }
-        : { status: "failed", message: failureMessage(finished.cause, m) };
+        : { status: "failed", message: failureMessage(finished.cause) };
     });
     if (finished._tag === "Success") onChanged();
   };

@@ -1,25 +1,31 @@
 import {
+  GitCommandError,
   type EnvironmentId,
   type EnvironmentMachineKind,
   type VcsRef,
   type ProjectId,
   type WorktreeSubmodules,
 } from "t3-sdk/contracts";
-import { gitCommandErrorDetail, thrownErrorMessage } from "t3-sdk/client-runtime/errors";
+import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 import type { ThreadStructureRuntime } from "t3-sdk/client-runtime/state/shell";
 import * as Schema from "effect/Schema";
-import { type M, mSource, msg } from "gt-react";
+import { msg } from "gt-react";
 import { refSearchMatches, sanitizeNewRefName } from "t3-sdk/shared/git";
 import { workspaceRelativeFilePath } from "t3-sdk/shared/path";
 import { toSortableTimestamp } from "t3-sdk/client-runtime/state/thread-sort";
-import type { MessageResolver } from "../i18n/messages";
+import { m, type MessageResolver } from "../i18n/messages";
 import { deriveCanInterruptRunningThread } from "../session-logic";
 export { deriveLocalBranchNameFromRemoteRef, sanitizeNewRefName } from "t3-sdk/shared/git";
 
-export function toBranchActionErrorMessage(error: unknown, m: M): string {
-  return (
-    gitCommandErrorDetail(error) ?? thrownErrorMessage(error, m) ?? m(msg("An error occurred."))
-  );
+const isGitCommandError = Schema.is(GitCommandError);
+
+// A toast clamps to a few lines, so Git failures show their sanitized detail
+// rather than the message's operation and cwd prefix.
+export function toBranchActionErrorMessage(error: unknown): string {
+  if (isGitCommandError(error)) {
+    return error.reason === undefined ? error.detail : `${error.detail} (${error.reason})`;
+  }
+  return thrownErrorMessage(error, m) ?? m(msg("An error occurred."));
 }
 
 export interface EnvironmentOption {
@@ -52,7 +58,7 @@ export function resolveEnvironmentOptionLabel(
     runtimeLabel?: string | null;
     savedLabel?: string | null;
   },
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string {
   const runtimeLabel = normalizeDisplayLabel(input.runtimeLabel);
   const savedLabel = normalizeDisplayLabel(input.savedLabel);
@@ -114,7 +120,7 @@ export function resolveContextStripLabelsCompact(input: {
     : input.neededWidth > input.availableWidth;
 }
 
-export function resolveEnvModeLabel(mode: EnvMode, resolve: MessageResolver = mSource): string {
+export function resolveEnvModeLabel(mode: EnvMode, resolve: MessageResolver = m): string {
   return mode === "worktree" ? resolve(msg("New worktree")) : resolve(msg("Current checkout"));
 }
 
@@ -126,7 +132,7 @@ export const WORKTREE_SUBMODULES_LABELS: Record<WorktreeSubmodules, string> = {
 
 export function resolveCurrentWorkspaceLabel(
   activeWorktreePath: string | null,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string {
   return activeWorktreePath
     ? resolve(msg("Current worktree"))
@@ -136,7 +142,7 @@ export function resolveCurrentWorkspaceLabel(
 export function resolveLockedWorkspaceLabel(
   activeWorktreePath: string | null,
   effectiveEnvMode: EnvMode,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string {
   if (activeWorktreePath)
     return activeWorktreePath.split(/[\\/]/).findLast(Boolean) ?? resolve(msg("Worktree"));
@@ -185,7 +191,7 @@ export function resolvePreviousWorktreeSeed(input: {
 
 export function resolvePreviousWorktreeLabel(
   seed: PreviousWorktreeSeed,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string {
   return seed.branch
     ? resolve(msg`Previous worktree (${{ branch: seed.branch }})`)
@@ -296,7 +302,7 @@ export function resolveBranchTriggerLabel(
     resolvedActiveBranchIsRemote: boolean | null;
     startFromOrigin: boolean;
   },
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string {
   const {
     activeWorktreePath,

@@ -1,14 +1,12 @@
-import { useAtomValue } from "@effect/atom-react";
 import { threadIssueKeyOf, type ScopedThreadRef, type ThreadIssueLink } from "t3-sdk/contracts";
 import { useGT, useLocale, plural, part } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
-import { memo, type MouseEvent } from "react";
+import type { MouseEvent } from "react";
 
 import { cn } from "~/lib/utils";
 import { useRightPanelStore } from "~/rightPanelStore";
-import { useThreadIssueLinks } from "~/state/entities";
+import { useQuietThreadShell, useServerConfigs } from "~/state/entities";
 import { useLinkedIssueDetail } from "~/state/issues";
-import { environmentPresentations } from "~/state/presentation";
 import { textDirection } from "~/textDirection";
 import { setThreadDetailsExpanded, useThreadDetailsExpanded } from "~/threadDetailsExpandedStore";
 
@@ -45,10 +43,7 @@ function LinkedIssueRow({
 }) {
   const gt = useGT();
   const locale = useLocale();
-  const offersIssues = useAtomValue(
-    environmentPresentations.serverConfigsAtom,
-    (configs) => configs.get(threadRef.environmentId)?.environment.capabilities.issues === true,
-  );
+  const configs = useServerConfigs();
   const detail = useLinkedIssueDetail(threadRef.environmentId, link, mountScope);
   const trackerPresentation = issueTrackerPresentation(link.tracker);
   const state = detail === null ? null : issueStatePresentation(detail.state);
@@ -64,7 +59,7 @@ function LinkedIssueRow({
     onClick: (event: MouseEvent<HTMLElement>) => {
       event.stopPropagation();
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!offersIssues) return;
+      if (configs.get(threadRef.environmentId)?.environment.capabilities.issues !== true) return;
       event.preventDefault();
       useRightPanelStore.getState().openIssue(threadRef, link);
       onOpen?.();
@@ -216,8 +211,7 @@ export function ThreadDetailsIssueRows({
   const expanded = useThreadDetailsExpanded(compact ? threadRef : null, "issues");
   const row = (link: ThreadIssueLink) => (
     <LinkedIssueRow
-      // Legacy threads can hold one issue under two key spellings until it is unlinked.
-      key={`${threadIssueKeyOf(link)}\u0000${link.key}`}
+      key={threadIssueKeyOf(link)}
       link={link}
       threadRef={threadRef}
       compact={compact}
@@ -244,13 +238,7 @@ export function ThreadDetailsIssueRows({
   );
 }
 
-// Panel parents re-render on every shell and config change; only the issue links matter here.
-export const ThreadDetailsThreadIssueRows = memo(
-  function ThreadDetailsThreadIssueRows({ threadRef }: { threadRef: ScopedThreadRef }) {
-    const links = useThreadIssueLinks(threadRef);
-    return <ThreadDetailsIssueRows links={links} threadRef={threadRef} />;
-  },
-  (previous, next) =>
-    previous.threadRef.environmentId === next.threadRef.environmentId &&
-    previous.threadRef.threadId === next.threadRef.threadId,
-);
+export function ThreadDetailsThreadIssueRows({ threadRef }: { threadRef: ScopedThreadRef }) {
+  const links = useQuietThreadShell(threadRef)?.issues ?? [];
+  return <ThreadDetailsIssueRows links={links} threadRef={threadRef} />;
+}

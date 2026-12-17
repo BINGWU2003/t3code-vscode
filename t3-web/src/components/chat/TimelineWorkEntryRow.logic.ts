@@ -1,4 +1,4 @@
-import { type M, mSource, msg } from "gt-react";
+import { msg } from "gt-react";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import {
   resolveWorkEntryToolPresentation,
@@ -7,7 +7,7 @@ import {
 import { splitsSurrogatePair } from "t3-sdk/shared/assistantCitations";
 import { isJavaScriptReplTool } from "t3-sdk/shared/toolActivity";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
-import type { MessageResolver } from "../../i18n/messages";
+import { m, type MessageResolver } from "../../i18n/messages";
 import { type TimelineWorkEntry, type TimelineRow } from "./timelineRowContext";
 import { type WorkEntryIconName } from "./TimelineToolActivityIcon";
 
@@ -98,7 +98,7 @@ export function buildToolCallExpandedBody(
   workspaceRoot: string | undefined,
   visibleLabel: string,
   viewedImagePath: string | null,
-  resolve: MessageResolver = mSource,
+  resolve: MessageResolver = m,
 ): string | null {
   const blocks: string[] = [];
   const seen = new Set<string>([visibleLabel.trim()]);
@@ -155,7 +155,7 @@ ${{ input: JSON.stringify(input, null, 2) }}`),
   return blocks.length > 0 ? blocks.join("\n\n") : null;
 }
 
-export function workEntryIconName(workEntry: TimelineWorkEntry, m: M): WorkEntryIconName {
+export function workEntryIconName(workEntry: TimelineWorkEntry): WorkEntryIconName {
   if (workEntry.structuredPayload?.type === "notification") {
     if (workEntry.structuredPayload.outcome === "failed") return "circle-alert";
     const source = workEntry.structuredPayload.source;
@@ -224,18 +224,12 @@ export function sliceThoughtPreviewSource(text: string): string {
 
 const thoughtPreviews = new Map<string, MarkdownExtensions>();
 
-/**
- * Compact reasoning keeps formulas while flattening other Markdown into label text.
- * Already-flattened text passes "text", so a `<Button>` from its code spans still shows.
- */
-export function thoughtPreviewMarkdown(fallback: string, html?: "text"): MarkdownExtensions {
-  const key = `${html ?? ""}:${fallback}`;
-  let extensions = thoughtPreviews.get(key);
+/** Compact reasoning keeps formulas while flattening other Markdown into label text. */
+export function thoughtPreviewMarkdown(fallback: string): MarkdownExtensions {
+  let extensions = thoughtPreviews.get(fallback);
   if (!extensions) {
-    extensions = {
-      preview: { fallback, maxLength: THOUGHT_PREVIEW_MAX_LENGTH, ...(html && { html }) },
-    };
-    thoughtPreviews.set(key, extensions);
+    extensions = { preview: { fallback, maxLength: THOUGHT_PREVIEW_MAX_LENGTH } };
+    thoughtPreviews.set(fallback, extensions);
   }
   return extensions;
 }

@@ -20,7 +20,7 @@
 
 ## 开发
 
-在仓库根目录使用 Node.js 24、npm 和 pnpm 10.27.0。Web 依赖固定为 npm 的 `t3-sdk@0.2.0`，无需本地 SDK 仓库。Web 客户端用独立 npm 锁文件。上游快照必须和 SDK 来自同一份源代码。
+在仓库根目录使用 Node.js 24、npm 和 pnpm 10.27.0。上游 T3 Code 通过 `upstream/t3code` Git Submodule 固定到 `.t3code-release.json` 中的正式 Release。Web 依赖固定为 npm 的 `t3-sdk@0.2.1`，并与上游提交校验一致。
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -35,7 +35,19 @@ pnpm ext:package
 
 ### 同步上游
 
-升级时先在 `t3-web` 中用 `npm install --save-exact t3-sdk@<版本号> --legacy-peer-deps` 固定匹配的 SDK 版本，再执行 `node scripts/sync.mjs D:\Download\t3code-main` 和 `npm --prefix t3-web install --legacy-peer-deps`。同步会覆盖 t3-web/src 与 public 的同名文件。升级前保存修改，检查上游删除的文件和依赖变化。SDK 版本对应上游 87fb78b5da4a987d06816b12e476f5ce1418cfbf。适配集中在 scripts/adapt.mjs、t3-web/bridge.js、vite.config.mjs 和 src/。详见 [Web 差异说明](docs/web-diff-summary.md)。
+首次获取源码时执行 `git submodule update --init --recursive`。`pnpm sync` 只从当前锁定的稳定版 Submodule 生成 Web UI，适合 CI 和离线构建。
+
+| 命令 | 用途 |
+| --- | --- |
+| `pnpm update:upstream --check` | 只读查询当前版本和最近 20 个正式版本，允许工作区有改动 |
+| `pnpm update:upstream` | 交互选择升级或回滚目标，确认后执行。取消或选择当前版本直接退出 |
+| `pnpm update:upstream --tag v0.1.16 --sdk 0.2.1` | 非交互指定正式版与 SDK，省略二次确认。可加 `--check` 仅校验目标 |
+
+更新前请提交或 stash 修改。脚本校验 GitHub Release、远端 tag 和本地锁定记录，拒绝草稿、预发布、非标准标签以及无法与 tag 提交核对的 `target_commitish`。手动升级需要能访问 GitHub 和 npm，可设置 `GITHUB_TOKEN` 提高 API 限额。
+
+SDK 必须与目标版本来自同一个上游提交。可用 `--sdk` 指定精确版本，未指定时先查本仓库版本历史，再尝试 npm 的 `latest`。如缺少对应 SDK，请先在 SDK 仓库发布。同步、安装 Web 依赖或构建失败时会恢复子模块检出、生成文件、版本记录、依赖和构建目录。成功后请一起审查并提交 `upstream/t3code`、`.t3code-release.json` 和 `t3-web/` 的变化。
+
+当前稳定基线是 T3 Code `v0.1.16`，对应提交 `64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff` 和 `t3-sdk@0.2.1`。适配集中在 `scripts/adapt.mjs`、`t3-web/bridge.js`、`vite.config.mjs` 和 `src/`。详见 [Web 差异说明](docs/web-diff-summary.md)。
 
 ## 发布到 GitHub Releases
 

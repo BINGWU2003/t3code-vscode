@@ -1,10 +1,10 @@
 import { useGT, useMessages } from "gt-react";
-import { textDirection } from "~/textDirection";
 
 import { useVoiceTranscriptionDestination } from "../../speech/useEnvironmentSpeechInput";
 import {
   IDLE_VOICE_STATE,
   useRetainedVoiceInputSession,
+  useVoiceInputSessionActivity,
   useVoiceInputSessionSnapshot,
   useVoiceOwnerPresented,
 } from "../../speech/voiceInputSession";
@@ -22,9 +22,13 @@ import { VoiceLevelLine } from "./VoiceLevelLine";
 export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean }) {
   const gt = useGT();
   const m = useMessages();
-  const { session } = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
+  const session = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
   const { state, target } = useVoiceInputSessionSnapshot(session);
   const presented = useVoiceOwnerPresented(target?.ownerKey ?? null);
+  const { levels } = useVoiceInputSessionActivity(
+    hidden || presented ? null : session,
+    target?.ownerKey ?? null,
+  );
   // The draft's own composer shows this note while it is on screen; off screen it shows here.
   const heardNothing = useQuietNoSpeech(
     hidden || presented || !session ? IDLE_VOICE_STATE : state,
@@ -33,10 +37,7 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
   if (hidden || !session || !target || state.phase === "idle" || presented) return null;
   const recording = state.phase === "recording";
   const threadLabel = target.label ?? gt`Untitled thread`;
-  const status =
-    target.attachRecording && state.phase === "transcribing"
-      ? gt`Saving…`
-      : (resolveSpeechPresentation(state, null, m).status ?? "");
+  const status = resolveSpeechPresentation(state, null, m).status ?? "";
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-100 flex justify-center px-4">
@@ -50,9 +51,7 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
             onClick={() => target.open?.()}
             className="min-w-0 shrink"
           >
-            <span className="truncate" dir={textDirection(threadLabel)}>
-              {threadLabel}
-            </span>
+            <span className="truncate">{threadLabel}</span>
           </Button>
         ) : (
           // The level is the whole face of the pill; the thread it records into is its tooltip.
@@ -71,7 +70,7 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
           >
             <span className="sr-only">{threadLabel}</span>
             <VoiceLevelLine
-              subscribe={session.subscribeLevel}
+              revision={levels}
               history={session.getLevelHistory()}
               className="h-4 w-16 shrink-0 text-foreground"
             />
@@ -84,9 +83,7 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
         ) : state.phase === "error" ? (
           <VoiceInputErrorPill
             error={state.error}
-            errorAction={
-              target.attachRecording && state.errorAction === "retry" ? null : state.errorAction
-            }
+            errorAction={state.errorAction}
             errorCode={state.errorCode}
             onRetry={() => void session.start(target)}
             onDismiss={() => session.cancel()}

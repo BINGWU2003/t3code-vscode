@@ -1,8 +1,10 @@
 import { useAtomCommand } from "~/state/use-atom-command";
 import type { EnvironmentId, PullRequestRef, PullRequestReviewVerdict } from "t3-sdk/contracts";
 import { CheckIcon, MessageSquareIcon, XCircleIcon } from "lucide-react";
-import { getMessages, msg, useGT, useMessages, type Msg } from "gt-react";
+import { msg, useGT, useMessages, select, type Msg } from "gt-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
+
+import { m } from "~/i18n/messages";
 
 import {
   TextFieldDictationCover,
@@ -27,30 +29,40 @@ import {
   type PullRequestCompletionScope,
 } from "./PullRequestMarkdownTextarea";
 
-import { ApprovalNote } from "./pullRequestPresentation";
+import type { ChangeRequestTermKind } from "./changeRequestTerm";
 
 const VERDICTS: ReadonlyArray<{
   readonly value: PullRequestReviewVerdict;
   readonly label: string | Msg;
-  readonly sent: () => string | Msg;
+  readonly sent: (term: ChangeRequestTermKind) => string;
   readonly icon: ReactNode;
 }> = [
   {
     value: "comment",
     label: msg({ context: "review verdict" })`Comment`,
-    sent: () => msg("Review submitted"),
+    sent: () => m(msg("Review submitted")),
     icon: <MessageSquareIcon className="size-3" />,
   },
   {
     value: "approve",
     label: msg({ context: "review verdict" })`Approve`,
-    sent: () => msg("Review submitted"),
+    sent: (term) =>
+      m(
+        msg`${select(
+          { term },
+          {
+            mr: "Merge request",
+            cr: "Change request",
+            other: "Pull request",
+          },
+        )} approved`,
+      ),
     icon: <CheckIcon className="size-3" />,
   },
   {
     value: "request-changes",
     label: msg("Request changes"),
-    sent: () => msg("Changes requested"),
+    sent: () => m(msg("Changes requested")),
     icon: <XCircleIcon className="size-3" />,
   },
 ];
@@ -61,8 +73,8 @@ export function PullRequestReviewForm({
   reference,
   headSha,
   completionScope,
+  term,
   verdicts,
-  approvalAdvisory,
   requestChangesSummaryRequired,
   textareaRef,
   pending,
@@ -77,8 +89,8 @@ export function PullRequestReviewForm({
   /** The head on screen, which the review is pinned to. */
   headSha: string | undefined;
   completionScope: PullRequestCompletionScope | null;
+  term: ChangeRequestTermKind;
   verdicts: ReadonlyArray<PullRequestReviewVerdict>;
-  approvalAdvisory: boolean;
   requestChangesSummaryRequired: boolean;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   pending: boolean;
@@ -133,14 +145,13 @@ export function PullRequestReviewForm({
       },
     });
     onPendingChange(false);
-    const messages = await getMessages();
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: messages(msg("The review could not be submitted")),
+        title: m(msg("The review could not be submitted")),
         description: readableFailure(
           squashAtomCommandFailure(result),
-          messages(msg("The host refused the review. Your draft is still here to try again.")),
+          m(msg("The host refused the review. Your draft is still here to try again.")),
         ),
       });
       onRefused();
@@ -152,7 +163,7 @@ export function PullRequestReviewForm({
       submittedComments.map((comment) => comment.id),
     );
     clearSummary(reviewKey, submittedBody);
-    toastManager.add({ type: "success", title: messages(verdict.sent()) });
+    toastManager.add({ type: "success", title: verdict.sent(term) });
     onSubmitted();
   };
 
@@ -193,11 +204,6 @@ export function PullRequestReviewForm({
           }}
         />
       </TextFieldDictationCover>
-      {approvalAdvisory && selectedVerdict?.value === "approve" ? (
-        <p className="mt-2 text-muted-foreground text-xs">
-          <ApprovalNote />
-        </p>
-      ) : null}
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
         <TextFieldSpeechControls speech={speech} disabled={pending} />
         {offered.length > 1 ? (

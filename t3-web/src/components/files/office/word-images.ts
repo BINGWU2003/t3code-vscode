@@ -2,45 +2,22 @@
 import type { ImageResolver } from "@betteroffice/docx/layout/render";
 import type { YrsMediaSource } from "@betteroffice/docx/yrs";
 import { officeImageBitmap } from "./image-bitmap";
-import {
-  intrinsicTileScale,
-  type VectorBitmap,
-  type VectorRequest,
-  type VectorSize,
-} from "./vector-pictures";
+import type { VectorBitmap, VectorRequest } from "./vector-pictures";
 
 /** An embedded image's source, which names a part of the package the session reads. */
 const mediaToken = /^media:(0|[1-9]\d*)$/u;
 
-const intrinsicPrefix = "intrinsic:";
-
-/** The source a tiled fill draws from: tiles repeat at the bitmap's own size, so an SVG keeps one at its own size. */
-export function intrinsicSource(source: string) {
-  return `${intrinsicPrefix}${source}`;
-}
-
 /** How many bytes of decoded images stay for repaints; the least recently drawn go first past it. */
 const budget = 256 * 1024 * 1024;
 
-type Size = VectorSize;
+type Size = { readonly width: number; readonly height: number };
 
 type Decoded = {
   image: Promise<CanvasImageSource | null>;
   /** The decoded image once it is one; the shared placeholder is never closed. */
   bitmap: ImageBitmap | undefined;
-  /**
-   * An SVG picture, which the window rasterizes into `bitmap` (sized) or `intrinsic` (tiled); `failed` and
-   * `intrinsicFailed` once that variant could not be rasterized and has no bitmap to fall back on.
-   */
-  vector:
-    | {
-        readonly blob: Blob;
-        failed: boolean;
-        intrinsic: ImageBitmap | undefined;
-        intrinsicSize: Size | undefined;
-        intrinsicFailed: boolean;
-      }
-    | undefined;
+  /** An SVG picture, which the window rasterizes into `bitmap`; `failed` once it could not. */
+  vector: { readonly blob: Blob; failed: boolean } | undefined;
 };
 
 /**
@@ -66,13 +43,7 @@ export function createBitmapImageResolver(media: (token: string) => YrsMediaSour
 
     return blob.then((decoded) => {
       if (decoded.type === "image/svg+xml") {
-        entry.vector = {
-          blob: decoded,
-          failed: false,
-          intrinsic: undefined,
-          intrinsicSize: undefined,
-          intrinsicFailed: false,
-        };
+        entry.vector = { blob: decoded, failed: false };
 
         return null;
       }
@@ -84,10 +55,7 @@ export function createBitmapImageResolver(media: (token: string) => YrsMediaSour
     });
   };
 
-  const resolve: ImageResolver = (key) => {
-    const intrinsic = key.startsWith(intrinsicPrefix);
-    const source = intrinsic ? key.slice(intrinsicPrefix.length) : key;
-
+  const resolve: ImageResolver = (source) => {
     if (!mediaToken.test(source) && !source.startsWith("blob:") && !source.startsWith("data:"))
       return null;
 
@@ -98,16 +66,11 @@ export function createBitmapImageResolver(media: (token: string) => YrsMediaSour
       cache.delete(source);
       cache.set(source, cached);
 
-      if (cached.vector) {
-        drawn.add(key);
+      if (cached.vector) drawn.add(source);
 
-        const bitmap = intrinsic ? cached.vector.intrinsic : cached.bitmap;
-        const failed = intrinsic ? cached.vector.intrinsicFailed : cached.vector.failed;
-
-        return Promise.resolve(bitmap ?? (failed ? placeholder : null));
-      }
-
-      return cached.image;
+      return cached.vector
+        ? Promise.resolve(cached.bitmap ?? (cached.vector.failed ? placeholder : null))
+        : cached.image;
     }
 
     const entry: Decoded = { image: Promise.resolve(null), bitmap: undefined, vector: undefined };
@@ -115,7 +78,7 @@ export function createBitmapImageResolver(media: (token: string) => YrsMediaSour
     entry.image = decode(source, entry).then((decoded) => {
       if (decoded instanceof ImageBitmap) entry.bitmap = decoded;
 
-      if (entry.vector) drawn.add(key);
+      if (entry.vector) drawn.add(source);
 
       return decoded;
     });
@@ -128,24 +91,16 @@ export function createBitmapImageResolver(media: (token: string) => YrsMediaSour
     resolve,
     /**
      * The SVG pictures the paints since the last call drew without a bitmap, or with one smaller than `sizes` asks, at
-     * the size to rasterize them; a picture absent from `sizes`, or drawn as a tile, rasterizes at its own size.
+     * the size to rasterize them; a picture absent from `sizes` rasterizes at its own size.
      */
     vectors(sizes: ReadonlyMap<string, Size>): VectorRequest[] {
-      const requests = [...drawn].flatMap<VectorRequest>((key) => {
-        const intrinsic = key.startsWith(intrinsicPrefix);
-        const source = intrinsic ? key.slice(intrinsicPrefix.length) : key;
+      const requests = [...drawn].flatMap((source) => {
         const entry = cache.get(source);
         const size = sizes.get(source);
 
-        if (!entry?.vector) return [];
+        if (!entry?.vector || entry.vector.failed) return [];
 
-        if (intrinsic)
-          return entry.vector.intrinsic || entry.vector.intrinsicFailed
-            ? []
-            : [{ asset: key, blob: entry.vector.blob, size: undefined }];
-
-        if (entry.vector.failed || (entry.bitmap && (!size || covers(entry.bitmap, size))))
-          return [];
+        if (entry.bitmap && (!size || covers(entry.bitmap, size))) return [];
 
         return [{ asset: source, blob: entry.vector.blob, size }];
       });
@@ -156,35 +111,16 @@ export function createBitmapImageResolver(media: (token: string) => YrsMediaSour
     },
     /** Keeps the window's rasterized SVG pictures in place of coarser ones. */
     provide(bitmaps: readonly VectorBitmap[]) {
-      for (const { asset, bitmap, size } of bitmaps) {
-        const intrinsic = asset.startsWith(intrinsicPrefix);
-        const source = intrinsic ? asset.slice(intrinsicPrefix.length) : asset;
-        const entry = cache.get(source);
+      for (const { asset, bitmap } of bitmaps) {
+        const entry = cache.get(asset);
 
-        if (!entry?.vector) {
+        if (!entry?.vector || (bitmap && entry.bitmap && covers(entry.bitmap, bitmap))) {
           bitmap?.close();
           continue;
         }
 
         if (!bitmap) {
-          if (intrinsic) entry.vector.intrinsicFailed = true;
-          else entry.vector.failed = !entry.bitmap;
-          continue;
-        }
-
-        if (intrinsic) {
-          if (entry.vector.intrinsic) {
-            bitmap.close();
-            continue;
-          }
-
-          entry.vector.intrinsic = bitmap;
-          entry.vector.intrinsicSize = size;
-          continue;
-        }
-
-        if (entry.bitmap && covers(entry.bitmap, bitmap)) {
-          bitmap.close();
+          entry.vector.failed = !entry.bitmap;
           continue;
         }
 
@@ -192,26 +128,18 @@ export function createBitmapImageResolver(media: (token: string) => YrsMediaSour
         entry.bitmap = bitmap;
       }
     },
-    /** Restores intrinsic tile dimensions when an SVG tile bitmap was capped at `maxImageSide`. */
-    tileScale(key: string) {
-      const source = key.startsWith(intrinsicPrefix) ? key.slice(intrinsicPrefix.length) : key;
-      const vector = cache.get(source)?.vector;
-
-      return intrinsicTileScale(vector?.intrinsicSize, vector?.intrinsic);
-    },
     /** Closes the least recently drawn images past the budget. Call it between paints, never during one. */
     trim() {
       const size = (entry: Decoded) =>
-        bitmapBytes(entry.bitmap) + bitmapBytes(entry.vector?.intrinsic);
+        entry.bitmap ? entry.bitmap.width * entry.bitmap.height * 4 : 0;
 
       [...cache].reduce(
         (total, [source, entry]) => {
-          if (total <= budget || (!entry.bitmap && !entry.vector?.intrinsic)) return total;
+          if (total <= budget || !entry.bitmap) return total;
 
           const freed = size(entry);
 
-          entry.bitmap?.close();
-          entry.vector?.intrinsic?.close();
+          entry.bitmap.close();
           cache.delete(source);
 
           return total - freed;
@@ -220,10 +148,6 @@ export function createBitmapImageResolver(media: (token: string) => YrsMediaSour
       );
     },
   };
-}
-
-function bitmapBytes(bitmap: ImageBitmap | undefined) {
-  return bitmap ? bitmap.width * bitmap.height * 4 : 0;
 }
 
 function covers(bitmap: Size, size: Size) {

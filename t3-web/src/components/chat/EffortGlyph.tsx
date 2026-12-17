@@ -1,5 +1,4 @@
 import type { ProviderOptionDescriptor } from "t3-sdk/contracts";
-import { DEFAULT_VARIANT_CHOICE_ID } from "t3-sdk/shared/model";
 import { ZapIcon } from "lucide-react";
 
 import type { ComposerControlSize } from "./ComposerControl";
@@ -13,14 +12,7 @@ type SelectDescriptor = Extract<ProviderOptionDescriptor, { type: "select" }>;
 
 // Older servers offer Ultracode as a level. It changes the workflow, so it keeps its name.
 // Max and Ultra sit above the bar scale. Default leaves the level to the agent.
-const NAMED_LEVELS = new Set([
-  "ultracode",
-  "max",
-  "default",
-  DEFAULT_VARIANT_CHOICE_ID,
-  "ultra",
-  "persistent",
-]);
+const NAMED_LEVELS = new Set(["ultracode", "max", "default", "ultra"]);
 const OFF_LEVELS = new Set(["off", "none"]);
 // More bars than this no longer fit the glyph's height in whole pixels.
 const MAX_BARS = 7;

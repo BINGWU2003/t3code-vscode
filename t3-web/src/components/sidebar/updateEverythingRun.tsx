@@ -12,10 +12,11 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { type M, mSource, msg } from "gt-react";
+import { msg } from "gt-react";
 
 import { APP_VERSION } from "~/branding";
 import { environmentCatalog } from "~/connection/catalog";
+import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { desktopUpdateStateAtom } from "~/state/desktopUpdate";
 import { serverEnvironment } from "~/state/server";
@@ -87,7 +88,6 @@ export function retryFailedUpdateRunServers(
     options: { readonly quiet: boolean },
   ) => Promise<ServerUpdateOutcome>,
   restored: ReadonlyMap<EnvironmentId, RestoredRetry> = new Map(),
-  m: M = mSource,
 ): void {
   const failed = (appAtomRegistry.get(updateEverythingRunAtom)?.machines ?? []).flatMap(
     (machine) => {
@@ -289,8 +289,8 @@ function takeSavedUpdateEverythingResult(): typeof SavedResult.Type | null {
   }
 }
 
-export function showUpdateEverythingResult(result: UpdateEverythingResult, m: M): void {
-  const view = getUpdateEverythingToastView(result, APP_VERSION, m);
+export function showUpdateEverythingResult(result: UpdateEverythingResult): void {
+  const view = getUpdateEverythingToastView(result, APP_VERSION);
   if (!view) return;
   toastManager.add(
     stackedThreadToast({
@@ -306,7 +306,6 @@ export function showUpdateEverythingResult(result: UpdateEverythingResult, m: M)
 function followHandedOffServers(
   servers: ReadonlyArray<HandedOffServer>,
   trackSwitch: boolean,
-  m: M,
 ): void {
   if (servers.length === 0) return;
   setUpdateEverythingRun(() => ({
@@ -360,16 +359,13 @@ function followHandedOffServers(
       else failures.push(m(msg`${{ machine: server.label }}: ${{ failure }}`));
       remaining -= 1;
       if (remaining === 0) {
-        showUpdateEverythingResult(
-          {
-            localVersion: null,
-            updatedServers,
-            updatedProviders: 0,
-            failures,
-            restarting: [],
-          },
-          m,
-        );
+        showUpdateEverythingResult({
+          localVersion: null,
+          updatedServers,
+          updatedProviders: 0,
+          failures,
+          restarting: [],
+        });
       }
     };
     const timer = setTimeout(
@@ -424,15 +420,12 @@ function followHandedOffServers(
 }
 
 /** Reports, once per launch, how the update run that restarted the app ended. */
-export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
+export function startDesktopUpdateLaunchNotice(): () => void {
   const saved = takeSavedUpdateEverythingResult();
   if (saved) {
     const handedOff = saved.handedOff ?? [];
-    showUpdateEverythingResult(
-      { ...saved, restarting: handedOff.map((server) => server.label) },
-      m,
-    );
-    followHandedOffServers(handedOff, saved.trackSwitch === true, m);
+    showUpdateEverythingResult({ ...saved, restarting: handedOff.map((server) => server.label) });
+    followHandedOffServers(handedOff, saved.trackSwitch === true);
   }
 
   let notifiedNotAppliedVersion: string | null = null;

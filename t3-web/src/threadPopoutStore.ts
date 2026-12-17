@@ -259,12 +259,7 @@ const cancelPendingOpens = new Set<() => void>();
  * could not be made; a request that another one overtakes is not a failure. `popOutThread`
  * reports a failure to the user.
  */
-export async function openThreadPopout(
-  threadRef: ScopedThreadRef,
-  // The caller imports the chat. The EPUB preview page bundles this store too, and an import()
-  // here makes Rolldown move the main page's modules into extra eagerly loaded chunks.
-  loadChat: () => Promise<typeof import("./components/threadPopoutChat")>,
-): Promise<boolean> {
+export async function openThreadPopout(threadRef: ScopedThreadRef): Promise<boolean> {
   if (revealThreadPopout(threadRef)) return true;
   const key = scopedThreadKey(threadRef);
   // A second request for the same thread can arrive while the first one waits.
@@ -303,12 +298,16 @@ export async function openThreadPopout(
     // it shows it, and the composer's editor is destroyed when its first render is not shown at
     // once.
     const ready = await Promise.race([
-      Promise.all([loadChat(), stylesLoaded(child.document)]),
+      Promise.all([
+        import("./components/ChatView"),
+        import("./pierre-icons"),
+        stylesLoaded(child.document),
+      ]),
       closed,
     ]);
     if (ready === "closed" || cancelled || child.closed) return true;
     // The chat's file icons point at a sprite, which they find only in their own document.
-    ready[0].ensurePierreIconSprite(child.document);
+    ready[1].ensurePierreIconSprite(child.document);
     const popout: ThreadPopout = {
       key,
       name,
@@ -316,7 +315,7 @@ export async function openThreadPopout(
       window: child,
       chat: createPopoutContainer(child.document),
       popups: createPopoutContainer(child.document),
-      ChatView: ready[0].ChatView,
+      ChatView: ready[0].default,
       stopMirroringStyles,
     };
     // The user closing the window returns the thread to the main window.
