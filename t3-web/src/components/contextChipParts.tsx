@@ -1,4 +1,5 @@
 import type { EnvironmentId, ProjectId, PullRequestContextMetadata } from "t3-sdk/contracts";
+import { useState } from "react";
 import { useGT } from "gt-react";
 import { CircleDashedIcon, FilmIcon, ImageIcon, PaperclipIcon, RefreshCwIcon } from "lucide-react";
 import { type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
@@ -47,6 +48,7 @@ export function ContextChipShell({
 }
 
 export function ContextChipPopover(props: {
+  editorQuoteId?: string | undefined;
   kind: ContextChipKind;
   icon: ReactNode;
   label: string;
@@ -58,8 +60,20 @@ export function ContextChipPopover(props: {
   children: ReactNode;
 }) {
   const gt = useGT();
+  const [showPreview, setShowPreview] = useState(false);
+  const quoteId = props.editorQuoteId;
+  const navigation = quoteId ? {
+    open: showPreview,
+    onOpenChange: (open: boolean) => {
+      if (!open) {
+        setShowPreview(false);
+        return;
+      }
+      void window.t3Host.openQuote(quoteId).then((opened: boolean) => setShowPreview(!opened));
+    },
+  } : {};
   return (
-    <Popover>
+    <Popover {...navigation}>
       <PopoverTrigger
         render={
           <ContextChip

@@ -36,6 +36,7 @@ export type ComposerReferencePayload
   }
   | {
     readonly kind: 'quote'
+    readonly range: { start: EditorPositionLike, end: EditorPositionLike }
     readonly fsPath: string
     readonly relativePath: string
     readonly startLine: number
@@ -104,6 +105,10 @@ export function buildEditorReferencePayload<S extends EditorSelectionLike>(
       fsPath,
       relativePath,
       startLine: lineNumber,
+      range: {
+        start: { line: selection.start.line, character: 0 },
+        end: { line: selection.start.line, character: lineText.length },
+      },
       endLine: lineNumber,
       code: lineText,
     }
@@ -120,5 +125,9 @@ export function buildEditorReferencePayload<S extends EditorSelectionLike>(
     startLine,
     endLine,
     code: document.getText(selection),
+    range: {
+      start: { line: selection.start.line, character: selection.start.character },
+      end: { line: selection.end.line, character: selection.end.character },
+    },
   }
 }

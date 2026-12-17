@@ -4377,6 +4377,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     readonly files: ReadonlyArray<{ readonly fsPath: string; readonly relativePath: string }>;
   } | {
     readonly kind: "quote";
+    readonly id?: string;
     readonly fsPath: string;
     readonly relativePath: string;
     readonly startLine: number;
@@ -4397,7 +4398,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (payload.kind === "quote") {
       const filePath = resolvePath(payload);
       const comment = buildFileReviewComment({
-        id: crypto.randomUUID(),
+        id: payload.id ?? crypto.randomUUID(),
         filePath,
         startLine: payload.startLine,
         endLine: payload.endLine,

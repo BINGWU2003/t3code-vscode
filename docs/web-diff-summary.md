@@ -18,5 +18,8 @@
 | 侧栏筛选、首页匹配工作区和最近会话 | `components/Sidebar.tsx`、`routes/_chat.index.tsx` |
 | 在当前编辑器打开本机文件 | `editorPreferences.ts`、`rightPanelStore.ts` |
 | 插入代码引用与文件链接 | `components/chat/ChatComposer.tsx` |
+| 输入框中的 VS Code 片段跳转与预览回退 | `components/composerContextPresentation.tsx`、`components/contextChipParts.tsx` |
+
+本机引用沿用原生卡片，通过引用 ID 向宿主请求跳转。VS Code 工作区状态保留最近 256 条定位记录，包含 ID、原始路径、选区和内容摘要。宿主核对选区内容后再打开文件。未命中记录或打开失败时，卡片显示原生预览。升级时需确认输入框的 `review-comment` 仍使用 `popover`，并验证普通引用和已发送消息的行为不变。
 
 独立维护 [宿主桥接](../t3-web/bridge.js)、[工作区匹配](../t3-web/workspaceMatch.js) 及其类型声明、[入口](../t3-web/index.html) 和 [Vite 配置](../t3-web/vite.config.mjs)。升级命令和 SDK 选择见 [开发说明](../README.md#同步上游)。
