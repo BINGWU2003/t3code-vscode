@@ -15,6 +15,8 @@ const settingsBtn = document.getElementById('t3c-settings')
 const footnoteEl = document.getElementById('t3c-footnote')
 
 const composerInsertHandlers = new Set()
+let openWorkspace
+let workspaceReady = false
 const pendingPairs = new Map()
 const pendingQuotes = new Map()
 let pairSeq = 0
@@ -81,6 +83,11 @@ settingsBtn.addEventListener('click', () => api.postMessage({ type: 'openSetting
 window.addEventListener('message', async (e) => {
   if (e.data?.channel !== document.querySelector('meta[name=t3-channel]').content) return
   const data = e.data
+  if (data.type === 'addProject') {
+    if (workspaceReady && openWorkspace) openWorkspace(data.request)
+    else api.postMessage({ type: 'addProjectError', message: '请等待本机 T3 项目列表加载完成后重试。' })
+    return
+  }
   if (data.type === 'quoteResult') {
     pendingQuotes.get(data.id)?.(data.opened === true)
     return
@@ -119,6 +126,18 @@ window.addEventListener('message', async (e) => {
     pair: (raw) => requestPair({ raw }),
     pairWithCli: () => requestPair({ cli: true }),
     reload: () => api.postMessage({ type: 'reload' }),
+    appActivation: local ? {
+      onRequest(handler) {
+        openWorkspace = handler
+        return () => { openWorkspace = undefined }
+      },
+      async setReady(ready) {
+        workspaceReady = ready
+      },
+      async complete(result) {
+        if (!result.ok) api.postMessage({ type: 'addProjectError', message: result.message })
+      },
+    } : undefined,
     registerComposerInsert: (handler) => {
       composerInsertHandlers.add(handler)
       return () => composerInsertHandlers.delete(handler)

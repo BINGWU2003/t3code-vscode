@@ -46,6 +46,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     { id: string, channel: string, ready: boolean, visible: () => boolean }
   >()
   let panel: vscode.WebviewPanel | undefined
+  let sidebar: vscode.Webview | undefined
   let active: vscode.Webview | undefined
   let endpoint: Endpoint | undefined
   let busy = false
@@ -217,6 +218,8 @@ export function activate(ctx: vscode.ExtensionContext) {
 
   function attach(owner: vscode.WebviewPanel | vscode.WebviewView) {
     const v = owner.webview
+    if (owner !== panel)
+      sidebar = v
     v.options = { enableScripts: true, localResourceRoots: [web] }
     views.set(v, { id: '', channel: '', ready: false, visible: () => owner.visible })
     const sub = v.onDidReceiveMessage(async (m) => {
@@ -252,6 +255,8 @@ export function activate(ctx: vscode.ExtensionContext) {
         void commands.executeCommand('workbench.action.openSettings', 't3code.serverUrl')
       if (m?.type === 'noComposer')
         void window.showInformationMessage('请先打开一个 T3 会话。')
+      if (m?.type === 'addProjectError' && typeof m.message === 'string')
+        void window.showErrorMessage(`添加项目失败：${m.message}`)
       if (m?.type === 'openQuote' && typeof m.id === 'string') {
         const channel = views.get(v)?.channel
         const target = quotes.find(item => item.id === m.id)
@@ -314,6 +319,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     owner.onDidDispose(() => {
       sub.dispose()
       views.delete(v)
+      if (sidebar === v)
+        sidebar = undefined
       if (active === v)
         active = undefined
     })
@@ -329,6 +336,43 @@ export function activate(ctx: vscode.ExtensionContext) {
   )
   const open = () => commands.executeCommand('t3code.chat.focus')
   command('open', open)
+  command('addProject', async () => {
+    if (!sidebar || !views.get(sidebar)?.visible())
+      await open()
+    const target = sidebar
+    const state = target && views.get(target)
+    const server = endpoint
+    if (!target || !state?.ready || !server?.token) {
+      void window.showInformationMessage('请等待 T3 侧边栏连接并完成配对后重试。')
+      return
+    }
+    if (!server.local) {
+      void window.showInformationMessage('远程服务请在 T3 的「添加项目」中选择服务器目录。')
+      return
+    }
+    const channel = state.channel
+    const [folder] = await window.showOpenDialog({
+      title: '添加项目到 T3 Code',
+      openLabel: '添加项目',
+      canSelectFiles: false,
+      canSelectFolders: true,
+      canSelectMany: false,
+    }) ?? []
+    if (!folder)
+      return
+    if (folder.scheme !== 'file') {
+      void window.showWarningMessage('请选择本机文件夹。')
+      return
+    }
+    if (views.get(target)?.channel !== channel || endpoint?.key !== server.key || !endpoint.token
+      || !await target.postMessage({
+        channel,
+        type: 'addProject',
+        request: { version: 1, requestId: randomUUID(), type: 'open-workspace', platform: process.platform, workspaceRoot: folder.fsPath },
+      })) {
+      void window.showWarningMessage('T3 连接已变化，请重新选择项目。')
+    }
+  })
   command('editor', () => {
     if (panel) {
       panel.reveal()

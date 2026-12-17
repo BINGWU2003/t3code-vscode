@@ -13,6 +13,11 @@ function patch(file, from, to) {
   )
 }
 patch(
+  'components/desktop/DesktopAppActivationCoordinator.tsx',
+  '  const activation = window.desktopBridge?.appActivation;',
+  '  const activation = window.t3Host?.appActivation ?? window.desktopBridge?.appActivation;',
+)
+patch(
   'appInit.tsx',
   'getRouter(isElectron ? createHashHistory() : createBrowserHistory())',
   'getRouter(createHashHistory())',
