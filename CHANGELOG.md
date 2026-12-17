@@ -1,5 +1,11 @@
 # t3code-vscode
 
+## 0.1.8
+
+### Patch Changes
+
+- c7ceb10: 修复侧边栏隐藏时按 Ctrl+Alt+L 误提示需要配对的问题。没有可见的 T3 面板时，插件会自动展开侧边栏，等待输入框就绪后插入文件或选区引用。
+
 ## 0.1.7
 
 ### Patch Changes
