@@ -5,6 +5,7 @@ import {
 } from './workspaceMatch.js'
 
 const api = acquireVsCodeApi()
+const channel = document.querySelector('meta[name=t3-channel]').content
 const connectRoot = document.getElementById('t3-connect')
 const titleEl = document.getElementById('t3c-title')
 const descEl = document.getElementById('t3c-desc')
@@ -81,7 +82,7 @@ retryBtn.addEventListener('click', () => api.postMessage({ type: 'retry' }))
 settingsBtn.addEventListener('click', () => api.postMessage({ type: 'openSettings' }))
 
 window.addEventListener('message', async (e) => {
-  if (e.data?.channel !== document.querySelector('meta[name=t3-channel]').content) return
+  if (e.data?.channel !== channel) return
   const data = e.data
   if (data.type === 'addProject') {
     if (workspaceReady && openWorkspace) openWorkspace(data.request)
@@ -140,7 +141,12 @@ window.addEventListener('message', async (e) => {
     } : undefined,
     registerComposerInsert: (handler) => {
       composerInsertHandlers.add(handler)
-      return () => composerInsertHandlers.delete(handler)
+      api.postMessage({ type: 'composerReady', channel, ready: true })
+      return () => {
+        composerInsertHandlers.delete(handler)
+        if (!composerInsertHandlers.size)
+          api.postMessage({ type: 'composerReady', channel, ready: false })
+      }
     },
     openQuote: (id) => {
       if (!local || !id.startsWith('vscode-')) return Promise.resolve(false)
@@ -173,4 +179,4 @@ window.addEventListener('message', async (e) => {
   }
 })
 
-api.postMessage({ type: 'ready' })
+api.postMessage({ type: 'ready', channel })
