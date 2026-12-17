@@ -1,15 +1,19 @@
-# T3 Code for VSCode
+# T3 Code for VS Code (Unofficial)
 
 [![T3 Code v0.1.16 Stable](https://img.shields.io/badge/T3_Code-v0.1.16_Stable-27864a)](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16)
 
-非官方 Windows 客户端。插件只连接已有服务，项目和正式会话由同一个 T3 Server 管理。草稿、当前页面和本地偏好各自独立。
+在 VS Code 侧边栏或编辑器中与 T3 Code 的编程助手对话。用 `Ctrl+Alt+L` 引用当前文件或选区，点击对话中的代码片段即可跳回本机源文件。
+
+这是面向 Windows 的非官方客户端，需要 VS Code 1.97 或更高版本、可信工作区，以及已运行的 T3 Code 桌面端或可访问的 T3 Server。插件与桌面端共享同一服务器上的项目和正式会话，草稿、当前页面和本地偏好各自独立。
 
 ## 安装与配对
 
-1. 从 [GitHub Releases](https://github.com/BINGWU2003/t3code-vscode/releases/latest) 下载最新的 `t3code-vscode-<版本号>.vsix`，在 VS Code 1.97 或更高版本的扩展菜单选择「从 VSIX 安装」。打开可信工作区和 T3 Code 桌面端。
+如果已安装旧版 `local-starter.t3code-vscode`，请先禁用或卸载旧版，避免命令冲突。VS Code 会将新版识别为独立扩展，需要重新配对。服务器上的项目和正式会话不受影响。
+
+1. 在 VS Code 扩展面板搜索 `@id:BINGWU2003.t3code-vscode` 并安装。也可从 [GitHub Releases](https://github.com/BINGWU2003/t3code-vscode/releases/latest) 下载 `.vsix`，在扩展菜单选择「从 VSIX 安装」。
 2. 点击活动栏的 T3 Code，或通过命令面板运行 T3 Code: Open in Editor。可将活动栏图标拖到右侧辅助侧边栏。
 3. 点击「配对服务器」，选「使用本机 T3 CLI 配对」。插件调用用户目录下的官方 t3.cmd pair，使用默认客户端权限，包含文件读写、终端和 Agent 操作。无需开启局域网访问。也可在终端执行 t3 pair，手动粘贴一次性链接。只输入所选服务器生成的链接。
-4. 令牌保存在 VSCode SecretStorage。Forget Pairing 清除当前服务的本地令牌，服务端撤销请在 T3 的 Sharing & access 内操作。桌面端退出后等待服务恢复即可，若凭据失效请重新配对。
+4. 令牌保存在 VS Code SecretStorage。Forget Pairing 清除当前服务的本地令牌，服务端撤销请在 T3 的 Sharing & access 内操作。桌面端退出后等待服务恢复即可，若凭据失效请重新配对。
 
 默认读取 T3CODE_HOME 或 ~/.t3 下的 userdata/server-runtime.json。自定义地址在用户设置 t3code.serverUrl 填 HTTPS 源地址或本机 HTTP 地址，不带路径和凭据。远端文件不会直接作为本地文件打开。
 
@@ -57,13 +61,30 @@ pnpm ext:package
 
 适配集中在 `scripts/adapt.mjs`、`t3-web/bridge.js`、`vite.config.mjs` 和 `src/`。详见 [Web 差异说明](docs/web-diff-summary.md)。
 
-## 发布到 GitHub Releases
+## 自动发布到 GitHub Releases、Open VSX 和 VS Code Marketplace
+
+首次发布前，允许 GitHub Actions 创建和批准拉取请求。在[仓库 Actions Secrets](https://github.com/BINGWU2003/t3code-vscode/settings/secrets/actions) 中配置目标市场的令牌。只发布到 Open VSX 时只需配置 `OVSX_PAT`。
+
+- **Open VSX**：登录 [Open VSX](https://open-vsx.org/)，按提示关联 Eclipse 账号并签署发布者协议，在 [Access Tokens](https://open-vsx.org/user-settings/tokens) 创建令牌，保存为 `OVSX_PAT`。首次发布时工作流会尝试创建 `BINGWU2003` 命名空间。如果已存在，令牌所属账号需要有该命名空间的发布权限。
+- **VS Code Marketplace**：按[官方指南](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#get-a-personal-access-token)使用有权管理 `BINGWU2003` 发布者的账号创建 Azure DevOps PAT，组织选 All accessible organizations，权限选 Marketplace → Manage，保存为 `VSCE_PAT`。
 
 1. 运行 `pnpm changeset`，选择 `t3code-vscode` 和版本级别，写下用户可读的更新说明。将生成的 `.changeset/*.md` 和改动一起提交。
 2. 推送到 `main` 后，Changesets 自动创建或更新版本 PR。检查 PR 中的版本号和 `CHANGELOG.md`，确认后合并。无需手动改版本号或推送标签。
-3. 工作流检测到根包版本变化后，运行类型检查、测试和打包，创建指向该提交的 `vX.Y.Z` 标签，并将 VSIX 和本版更新说明发布到 GitHub Releases。下载附件后可按上面的安装步骤验证。
+3. 工作流检测到根包版本变化后，运行类型检查、测试和打包，创建指向该提交的 `vX.Y.Z` 标签，并将 VSIX 和本版更新说明发布到 GitHub Releases。
+4. 两个市场的发布任务独立运行，各自下载该版本的 VSIX，核对 SHA-256 后发布。未配置令牌的市场和已发布的版本会跳过。
 
-仓库需允许 GitHub Actions 创建和批准拉取请求。工作流使用内置的 `GITHUB_TOKEN` 创建 PR，由维护者合并。当前仅发布到 GitHub Releases，未启用 Marketplace、Open VSX 或 npm 发布。
+如果只有 `marketplace` 任务失败，GitHub Release 会保留。修复问题后，在该次 Actions 运行中选择 **Re-run failed jobs**，无需重新打包或修改版本号。
+
+## 手动发布到 VS Code Marketplace
+
+1. 在 [Marketplace 管理页](https://marketplace.visualstudio.com/manage) 核对发布者 ID 与根目录 `package.json` 的 `publisher` 一致。每个版本号只能发布一次。
+2. 运行 `pnpm ext:package`，在 VS Code 中从生成的 VSIX 安装并完成下方验收。
+3. 在管理页上传已验收的 VSIX，或按[官方发布指南](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)配置凭据后，在 PowerShell 中运行以下命令发布同一个文件。
+
+```powershell
+$manifest = Get-Content -Raw package.json | ConvertFrom-Json
+pnpm ext:publish "./$($manifest.name)-$($manifest.version).vsix"
+```
 
 ## 验收
 
