@@ -293,6 +293,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     panel = window.createWebviewPanel('t3code.editor', 'T3 Code', vscode.ViewColumn.Active, {
       retainContextWhenHidden: true,
     })
+    panel.iconPath = Uri.joinPath(ctx.extensionUri, 'res', 'tab.svg')
     active = panel.webview
     panel.onDidChangeViewState((e) => {
       if (e.webviewPanel.active)
