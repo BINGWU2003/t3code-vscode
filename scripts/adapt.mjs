@@ -13,6 +13,61 @@ function patch(file, from, to) {
   )
 }
 patch(
+  'localApi.ts',
+  '    openExternal: async (url) => {',
+  `    openExternal: async (url) => {
+        if (window.t3Host) return window.t3Host.openExternal(url);`,
+)
+patch(
+  'lib/openPullRequestLink.ts',
+  '    if (!openInApp || shouldOpenPullRequestExternally(event)) return false;',
+  `    if (window.t3Host && sourceControlClients.parseChangeRequestUrl(targetUrl)) {
+      window.t3Host.openExternal(targetUrl, event);
+      return true;
+    }
+    if (!openInApp || shouldOpenPullRequestExternally(event)) return false;`,
+)
+patch(
+  'lib/openPullRequestLink.ts',
+  `    event.stopPropagation();
+    const openInBrowser = shouldOpenPullRequestExternally(event);`,
+  `    if (window.t3Host) {
+      window.t3Host.openExternal(prUrl, event);
+      return false;
+    }
+    event.stopPropagation();
+    const openInBrowser = shouldOpenPullRequestExternally(event);`,
+)
+patch(
+  'browser/useOpenLink.ts',
+  'import { recordVisitForThread }',
+  `import { sourceControlClients } from "t3-sdk/client-runtime/source-control-clients";
+import { recordVisitForThread }`,
+)
+patch(
+  'browser/useOpenLink.ts',
+  '    const targetThreadRef = options.threadRef ?? threadRef;',
+  `    if (window.t3Host && sourceControlClients.parseChangeRequestUrl(url)) {
+      return openInSystemBrowser(url);
+    }
+    const targetThreadRef = options.threadRef ?? threadRef;`,
+)
+patch(
+  'components/ChatMarkdown.tsx',
+  '              !((isElectron && isLocalEditorFileHref(href)) || loopbackWebPort(href) !== null)',
+  `              !(
+                (window.t3Host && faviconHost !== null) ||
+                (isElectron && isLocalEditorFileHref(href)) ||
+                loopbackWebPort(href) !== null
+              )`,
+)
+patch(
+  'components/ChatMarkdown.tsx',
+  '                (isElectron && (event.altKey || isLocalEditorFileHref(href))) ||',
+  `                (window.t3Host && faviconHost !== null) ||
+                (isElectron && (event.altKey || isLocalEditorFileHref(href))) ||`,
+)
+patch(
   'components/desktop/DesktopAppActivationCoordinator.tsx',
   '  const activation = window.desktopBridge?.appActivation;',
   '  const activation = window.t3Host?.appActivation ?? window.desktopBridge?.appActivation;',

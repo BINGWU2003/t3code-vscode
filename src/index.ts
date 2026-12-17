@@ -7,6 +7,7 @@ import process from 'node:process'
 import * as vscode from 'vscode'
 import { renderConnectPage } from './connectPage'
 import { buildEditorReferencePayload, buildFileUriPayload } from './editorReference'
+import { openExternalLink } from './externalLink'
 import { resolveInsertTarget } from './insertTarget'
 import { desktopLink, discover, pair, request } from './server'
 
@@ -226,6 +227,14 @@ export function activate(ctx: vscode.ExtensionContext) {
     views.set(v, { id: '', channel: '', ready: false, composerReady: false, visible: () => owner.visible })
     const sub = v.onDidReceiveMessage(async (m) => {
       const state = views.get(v)
+      if (m?.type === 'openExternal') {
+        if (!state?.ready || m.channel !== state.channel)
+          return
+        const opened = await openExternalLink(m.url, url => vscode.env.openExternal(Uri.parse(url, true)))
+        if (!opened)
+          void window.showErrorMessage('无法在外部浏览器打开链接，请检查网址或系统默认浏览器。')
+        return
+      }
       if (m?.type === 'composerReady' && state && m.channel === state.channel)
         state.composerReady = m.ready === true
       if (m?.type === 'ready' && state && m.channel === state.channel) {
