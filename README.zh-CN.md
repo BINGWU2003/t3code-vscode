@@ -1,4 +1,6 @@
-# T3 Code for VS Code（非官方）
+# T3 Code for VS Code
+
+> 本扩展由社区独立开发，与 T3 Tools, Inc. 无关联，也未获其背书或由其维护。
 
 [English](README.md) · **简体中文**
 

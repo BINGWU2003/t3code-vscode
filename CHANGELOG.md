@@ -1,5 +1,11 @@
 # t3code-vscode
 
+## 0.1.11
+
+### Patch Changes
+
+- 将扩展显示名和中英文说明标题统一为 `T3 Code for VS Code`，并在扩展简介和两份说明中注明项目由社区独立开发。
+
 ## 0.1.10
 
 ### Patch Changes
