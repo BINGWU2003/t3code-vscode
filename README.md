@@ -63,17 +63,17 @@ pnpm ext:package
 
 ## 自动发布到 GitHub Releases、Open VSX 和 VS Code Marketplace
 
-首次发布前，允许 GitHub Actions 创建和批准拉取请求。在[仓库 Actions Secrets](https://github.com/BINGWU2003/t3code-vscode/settings/secrets/actions) 中配置目标市场的令牌。只发布到 Open VSX 时只需配置 `OVSX_PAT`。
+首次发布前，允许 GitHub Actions 创建和批准拉取请求。两个市场分别配置发布权限，只有 Open VSX 需要在[仓库 Actions Secrets](https://github.com/BINGWU2003/t3code-vscode/settings/secrets/actions) 中保存令牌。
 
 - **Open VSX**：登录 [Open VSX](https://open-vsx.org/)，按提示关联 Eclipse 账号并签署发布者协议，在 [Access Tokens](https://open-vsx.org/user-settings/tokens) 创建令牌，保存为 `OVSX_PAT`。首次发布时工作流会尝试创建 `BINGWU2003` 命名空间。如果已存在，令牌所属账号需要有该命名空间的发布权限。
-- **VS Code Marketplace**：按[官方指南](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#get-a-personal-access-token)使用有权管理 `BINGWU2003` 发布者的账号创建 Azure DevOps PAT，组织选 All accessible organizations，权限选 Marketplace → Manage，保存为 `VSCE_PAT`。
+- **VS Code Marketplace**：在[发布者管理页](https://marketplace.visualstudio.com/manage)选择 `BINGWU2003`，打开 Trusted Publishing，创建 GitHub Actions 策略。Repository owner 填 `BINGWU2003`，Repository 填 `t3code-vscode`，Workflow 填 `release.yml`，Environment 留空。仅 `marketplace` 任务具备 `id-token: write` 权限，使用 `vsce publish --oidc` 获取短期凭据。
 
 1. 运行 `pnpm changeset`，选择 `t3code-vscode` 和版本级别，写下用户可读的更新说明。将生成的 `.changeset/*.md` 和改动一起提交。
 2. 推送到 `main` 后，Changesets 自动创建或更新版本 PR。检查 PR 中的版本号和 `CHANGELOG.md`，确认后合并。无需手动改版本号或推送标签。
 3. 工作流检测到根包版本变化后，运行类型检查、测试和打包，创建指向该提交的 `vX.Y.Z` 标签，并将 VSIX 和本版更新说明发布到 GitHub Releases。
-4. 两个市场的发布任务独立运行，各自下载该版本的 VSIX，核对 SHA-256 后发布。未配置令牌的市场和已发布的版本会跳过。
+4. 两个市场的发布任务独立运行，各自下载该版本的 VSIX，核对 SHA-256 后发布。已发布的版本会跳过。未配置 `OVSX_PAT` 时跳过 Open VSX 发布。
 
-如果只有 `marketplace` 任务失败，GitHub Release 会保留。修复问题后，在该次 Actions 运行中选择 **Re-run failed jobs**，无需重新打包或修改版本号。
+如果市场发布失败，GitHub Release 会保留。修复凭据或策略后，在该次 Actions 运行中选择 **Re-run failed jobs**，无需重新打包或修改版本号。
 
 ## 手动发布到 VS Code Marketplace
 

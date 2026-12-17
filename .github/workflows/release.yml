@@ -87,59 +87,66 @@ jobs:
           gh release create "v$VERSION" "$vsix" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md
 
   marketplace:
+    name: Publish to VS Code Marketplace
     needs: release
     if: needs.release.outputs.version != ''
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - registry: Open VSX
-            token: OVSX_PAT
-          - registry: VS Code Marketplace
-            token: VSCE_PAT
-    name: Publish to ${{ matrix.registry }}
+    permissions:
+      contents: read
+      id-token: write
     env:
       VSIX: t3code-vscode-${{ needs.release.outputs.version }}.vsix
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --filter t3code-vscode --frozen-lockfile --ignore-scripts
+      - &download-vsix
+          name: Download and verify the GitHub Release asset
+          env:
+            GH_TOKEN: ${{ github.token }}
+            VERSION: ${{ needs.release.outputs.version }}
+            SHA256: ${{ needs.release.outputs.sha256 }}
+          run: |
+            gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$VSIX"
+            echo "$SHA256  $VSIX" | sha256sum --check
+      - name: Publish VSIX with Trusted Publishing
+        run: pnpm ext:publish "$VSIX" --oidc --skip-duplicate
+
+  open-vsx:
+    name: Publish to Open VSX
+    needs: release
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    env:
+      VSIX: t3code-vscode-${{ needs.release.outputs.version }}.vsix
+    steps:
+      - *download-vsix
       - name: Check publishing credentials
         id: auth
         env:
-          TOKEN: ${{ secrets[matrix.token] }}
-          TOKEN_NAME: ${{ matrix.token }}
+          TOKEN: ${{ secrets.OVSX_PAT }}
         run: |
           if [[ -n "$TOKEN" ]]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::$TOKEN_NAME is not configured. Skipping publication."
+            echo "::notice::OVSX_PAT is not configured. Skipping publication."
           fi
-      - uses: actions/checkout@v5
-        if: steps.auth.outputs.enabled && matrix.token == 'VSCE_PAT'
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@v4
-        if: steps.auth.outputs.enabled && matrix.token == 'VSCE_PAT'
       - uses: actions/setup-node@v5
         if: steps.auth.outputs.enabled
         with:
           node-version: 24
           package-manager-cache: false
-      - run: pnpm install --filter t3code-vscode --frozen-lockfile --ignore-scripts
-        if: steps.auth.outputs.enabled && matrix.token == 'VSCE_PAT'
       - name: Install Open VSX CLI
-        if: steps.auth.outputs.enabled && matrix.token == 'OVSX_PAT'
-        run: npm install --ignore-scripts --no-audit --no-fund ovsx@1.5.0
-      - name: Download and verify the GitHub Release asset
         if: steps.auth.outputs.enabled
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.release.outputs.version }}
-          SHA256: ${{ needs.release.outputs.sha256 }}
-        run: |
-          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$VSIX"
-          echo "$SHA256  $VSIX" | sha256sum --check
+        run: npm install --ignore-scripts --no-audit --no-fund ovsx@1.5.0
       - name: Publish VSIX to Open VSX
-        if: steps.auth.outputs.enabled && matrix.token == 'OVSX_PAT'
+        if: steps.auth.outputs.enabled
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
@@ -151,8 +158,3 @@ jobs:
             *) echo "::error::Open VSX namespace lookup failed (HTTP $status)"; exit 1 ;;
           esac
           ./node_modules/.bin/ovsx publish "$VSIX" --skip-duplicate
-      - name: Publish VSIX to VS Code Marketplace
-        if: steps.auth.outputs.enabled && matrix.token == 'VSCE_PAT'
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: pnpm ext:publish "$VSIX" --skip-duplicate
