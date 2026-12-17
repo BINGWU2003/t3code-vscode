@@ -2607,7 +2607,14 @@ export function AboutSettingsPanel() {
             <SettingsRow
               id={setting("app-version").id}
               title={<AboutVersionTitle />}
-              description={gt`Current version of the application.`}
+              description={
+                <span className="flex flex-wrap gap-x-3 gap-y-1">
+                  <span>Extension v{import.meta.env.T3_BUILD.extensionVersion}</span>
+                  <span>T3 SDK v{import.meta.env.T3_BUILD.sdkVersion}</span>
+                  <span title={import.meta.env.T3_BUILD.commit}>Commit {import.meta.env.T3_BUILD.commit.slice(0, 8)}</span>
+                  <span>Stable</span>
+                </span>
+              }
             />
           </>
         )}

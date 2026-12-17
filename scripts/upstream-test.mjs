@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import test from 'node:test'
+import { badge, buildInfo } from './build-info.mjs'
 import { recent, update, validateRelease } from './update-upstream.mjs'
 import { currentRelease, git, lock, upstream } from './upstream.mjs'
 
@@ -43,7 +44,7 @@ test('failed sync, install and build restore the original checkout and outputs',
   }
   const next = commit('v0.1.15')
   const current = commit('v0.1.16')
-  const files = [lock, 't3-web/package.json', 't3-web/package-lock.json', 't3-web/src/old', 'dist/old', 't3-web/node_modules/old']
+  const files = [lock, 'README.md', 't3-web/package.json', 't3-web/package-lock.json', 't3-web/src/old', 'dist/old', 't3-web/node_modules/old']
   for (const file of files) {
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, file === lock ? JSON.stringify(current) : '{"dependencies":{}}')
@@ -62,4 +63,20 @@ test('failed sync, install and build restore the original checkout and outputs',
       assert.ok(fs.existsSync(file), file)
     assert.ok(!fs.existsSync('t3-web/src/new'))
   }
+})
+
+test('build metadata follows the packaged versions and rejects Web release drift', (t) => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 't3-info-'))
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(temp, 't3-web'))
+  const write = (file, value) => fs.writeFileSync(path.join(temp, file), JSON.stringify(value))
+  write(lock, validateRelease(release, release.tag_name, sha))
+  write('package.json', { version: '1.2.3' })
+  write('t3-web/package.json', { version: '0.1.16', dependencies: { 't3-sdk': '0.2.1' } })
+  const info = buildInfo(temp)
+  assert.equal(info.extensionVersion, '1.2.3')
+  assert.equal(info.sdkVersion, '0.2.1')
+  assert.ok(badge(info).includes('/releases/tag/v0.1.16'))
+  write('t3-web/package.json', { version: '0.1.17' })
+  assert.throws(() => buildInfo(temp), /pnpm sync/)
 })

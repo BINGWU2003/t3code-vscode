@@ -4,6 +4,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 import { cancel, confirm, isCancel, select } from '@clack/prompts'
+import { refreshBadge } from './build-info.mjs'
 import { currentRelease, generated, git, json, lock, replaceOutputs, stable } from './upstream.mjs'
 
 const repo = 'pingdotgg/t3code'
@@ -69,11 +70,12 @@ function run(command) {
 }
 
 export function update(current, next, sdk, execute = run) {
-  const files = [...generated, lock, 't3-web/package-lock.json', 't3-web/node_modules', 'dist']
+  const files = [...generated, lock, 'README.md', 't3-web/package-lock.json', 't3-web/node_modules', 'dist']
   const original = git('rev-parse', '--abbrev-ref', 'HEAD')
   try {
     git('checkout', '--detach', next.commit)
     replaceOutputs(files, (backup) => {
+      fs.copyFileSync(path.join(backup, 'README.md'), 'README.md')
       fs.writeFileSync(lock, `${JSON.stringify(next, null, 2)}\n`)
       const pkg = json(path.join(backup, 't3-web/package.json'))
       pkg.dependencies['t3-sdk'] = sdk
@@ -82,6 +84,7 @@ export function update(current, next, sdk, execute = run) {
       execute('pnpm sync')
       execute('npm --prefix t3-web install --legacy-peer-deps --no-audit --no-fund')
       execute('pnpm build')
+      refreshBadge()
     })
   }
   catch (error) {

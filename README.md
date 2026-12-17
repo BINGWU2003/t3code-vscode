@@ -1,6 +1,8 @@
 # T3 Code for VSCode
 
-非官方 Windows 客户端。基于 T3 Web 0.1.16，插件只连接已有服务，项目和正式会话由同一个 T3 Server 管理。草稿、当前页面和本地偏好各自独立。
+[![T3 Code v0.1.16 Stable](https://img.shields.io/badge/T3_Code-v0.1.16_Stable-27864a)](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16) [![T3 SDK 0.2.2](https://img.shields.io/badge/T3_SDK-0.2.2-2563eb)](https://www.npmjs.com/package/t3-sdk/v/0.2.2)
+
+非官方 Windows 客户端。插件只连接已有服务，项目和正式会话由同一个 T3 Server 管理。草稿、当前页面和本地偏好各自独立。
 
 ## 安装与配对
 
@@ -18,9 +20,13 @@
 - 在代码编辑器使用 `Ctrl+Alt+L` 引用文件或选区，也可使用右键菜单 Reference File or Selection，向已打开的输入框插入文件路径和所选内容。发送前请确认内容。文件链接通过 VSCode 打开，工作区外的文件需要确认。
 - 正式会话使用 T3 的 WebSocket 订阅。需要 T3 主机已配置对应的 Agent。Electron 专属的升级、窗口、系统托盘及云登录能力不在此包内。
 
+## 查看内置版本
+
+打开插件内的「设置 → 关于」，可查看扩展、T3 Web、SDK 版本、上游提交和发布渠道。点击版本可复制完整信息。将 VSIX 作为 ZIP 打开，查看 `extension/dist/web/upstream.json` 可核对完整提交和上游发布时间。服务器版本由所连接的 T3 Server 决定。
+
 ## 开发
 
-在仓库根目录使用 Node.js 24、npm 和 pnpm 10.27.0。上游 T3 Code 通过 `upstream/t3code` Git Submodule 固定到 `.t3code-release.json` 中的正式 Release。Web 依赖固定为 npm 的 `t3-sdk@0.2.1`，并与上游提交校验一致。
+在仓库根目录使用 Node.js 24、npm 和 pnpm 10.27.0。上游 T3 Code 通过 `upstream/t3code` Git Submodule 固定到 `.t3code-release.json` 中的正式 Release。Web 依赖固定为 npm 的精确 `t3-sdk` 版本，并与上游提交校验一致。
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -41,13 +47,13 @@ pnpm ext:package
 | --- | --- |
 | `pnpm update:upstream --check` | 只读查询当前版本和最近 20 个正式版本，允许工作区有改动 |
 | `pnpm update:upstream` | 交互选择升级或回滚目标，确认后执行。取消或选择当前版本直接退出 |
-| `pnpm update:upstream --tag v0.1.16 --sdk 0.2.1` | 非交互指定正式版与 SDK，省略二次确认。可加 `--check` 仅校验目标 |
+| `pnpm update:upstream --tag v0.1.16 --sdk 0.2.2` | 非交互指定正式版与 SDK，省略二次确认。可加 `--check` 仅校验目标 |
 
 更新前请提交或 stash 修改。脚本校验 GitHub Release、远端 tag 和本地锁定记录，拒绝草稿、预发布、非标准标签以及无法与 tag 提交核对的 `target_commitish`。手动升级需要能访问 GitHub 和 npm，可设置 `GITHUB_TOKEN` 提高 API 限额。
 
 SDK 必须与目标版本来自同一个上游提交。可用 `--sdk` 指定精确版本，未指定时先查本仓库版本历史，再尝试 npm 的 `latest`。如缺少对应 SDK，请先在 SDK 仓库发布。同步、安装 Web 依赖或构建失败时会恢复子模块检出、生成文件、版本记录、依赖和构建目录。成功后请一起审查并提交 `upstream/t3code`、`.t3code-release.json` 和 `t3-web/` 的变化。
 
-当前稳定基线是 T3 Code `v0.1.16`，对应提交 `64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff` 和 `t3-sdk@0.2.1`。适配集中在 `scripts/adapt.mjs`、`t3-web/bridge.js`、`vite.config.mjs` 和 `src/`。详见 [Web 差异说明](docs/web-diff-summary.md)。
+适配集中在 `scripts/adapt.mjs`、`t3-web/bridge.js`、`vite.config.mjs` 和 `src/`。详见 [Web 差异说明](docs/web-diff-summary.md)。
 
 ## 发布到 GitHub Releases
 

@@ -8,6 +8,14 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export function AboutVersionTitle() {
   const gt = useGT();
+  const info = import.meta.env.T3_BUILD;
+  const details = [
+    "Extension v" + info.extensionVersion,
+    "T3 Web " + info.tag,
+    "T3 SDK v" + info.sdkVersion,
+    "Commit " + info.commit,
+    "Channel " + info.channel,
+  ].join("\n");
   const { copyToClipboard } = useCopyToClipboard<void>({
     target: {
       target: "version",
@@ -28,7 +36,7 @@ export function AboutVersionTitle() {
   return (
     <span className="inline-flex items-baseline gap-2">
       <span>
-        <T>Version</T>
+        T3 Web
       </span>
       <code className="text-2xs font-medium">
         <SharedTooltipTrigger
@@ -36,7 +44,7 @@ export function AboutVersionTitle() {
             <InlineButton
               tone="muted"
               aria-label={gt`Copy version ${{ version: APP_VERSION }}`}
-              onClick={() => copyToClipboard(APP_VERSION, undefined)}
+              onClick={() => copyToClipboard(details, undefined)}
             >
               {APP_VERSION}
             </InlineButton>

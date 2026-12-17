@@ -83,6 +83,6 @@
     "@vitejs/plugin-react": "^6.1.2",
     "gt": "3.0.0-samsara.16",
     "vite": "^8.0.0",
-    "t3-sdk": "0.2.1"
+    "t3-sdk": "0.2.2"
   }
 }

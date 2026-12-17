@@ -3,11 +3,19 @@ import react from '@vitejs/plugin-react'
 
 import tailwind from '@tailwindcss/vite'
 import path from 'node:path'
-import pkg from './package.json' with { type: 'json' }
+import { buildInfo } from '../scripts/build-info.mjs'
+
+const info = buildInfo(path.resolve(import.meta.dirname, '..'))
 
 export default defineConfig({
   base: './',
   plugins: [
+    {
+      name: 't3-build-info',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'upstream.json', source: JSON.stringify(info, null, 2) + '\n' })
+      },
+    },
     import('@generaltranslation/compiler').then(({ vite }) => vite()),
     react({ compiler: true }),
     tailwind(),
@@ -20,7 +28,8 @@ export default defineConfig({
     dedupe: ['react', 'react-dom', 'effect'],
   },
   define: {
-    'import.meta.env.APP_VERSION': JSON.stringify(pkg.version),
+    'import.meta.env.APP_VERSION': JSON.stringify(info.tag.slice(1)),
+    'import.meta.env.T3_BUILD': JSON.stringify(info),
     'import.meta.env.VITE_HTTP_URL': 'window.t3Host.origin',
     'import.meta.env.VITE_WS_URL': 'window.t3Host.ws',
   },
