@@ -8,6 +8,10 @@
 
 Chat with your T3 Code agents in the VS Code sidebar or an editor tab. Press **Ctrl+Alt+L** to add the current file or selection to your draft. With a local server, click a snippet in the composer to jump back to the original lines.
 
+https://github.com/user-attachments/assets/f8f4e48b-4a85-49e3-85e8-cd1f91abab5c
+
+[Watch the 20-second demo (MP4)](https://github.com/user-attachments/assets/f8f4e48b-4a85-49e3-85e8-cd1f91abab5c) · [Promo image](docs/media/selection-en.png) · [Install from VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=BINGWU2003.t3code-vscode)
+
 ## Get started
 
 You need Windows, VS Code 1.97 or later, a trusted workspace, and either T3 Code Desktop running locally or a reachable T3 Server with an agent configured.

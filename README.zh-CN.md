@@ -6,6 +6,10 @@
 
 在 VS Code 侧边栏或编辑器标签页中与 T3 Code 编程助手对话。按 **Ctrl+Alt+L** 将当前文件或选区加入草稿。连接本机服务时，点击输入框中的代码片段即可跳回原文件并选中对应代码。
 
+https://github.com/user-attachments/assets/bc08b95a-2e07-4313-93d1-a2d661ec82bd
+
+[观看 20 秒演示（MP4）](https://github.com/user-attachments/assets/bc08b95a-2e07-4313-93d1-a2d661ec82bd) · [宣传图](docs/media/selection-zh-CN.png) · [在 VS Code 扩展市场安装](https://marketplace.visualstudio.com/items?itemName=BINGWU2003.t3code-vscode)
+
 ## 快速开始
 
 需要 Windows、VS Code 1.97 或更高版本和可信工作区。请先启动本机 T3 Code 桌面端，或准备好可访问的 T3 Server，并确保服务端已配置编程助手。
