@@ -1643,6 +1643,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
               // Editor links also go over IPC: the desktop popup handler only passes web links.
               // Localhost links too, on every client: the environment's loopback may be another machine's.
               if (
+                (window.t3Host && faviconHost !== null) ||
                 (isElectron && (event.altKey || isLocalEditorFileHref(href))) ||
                 loopbackWebPort(href) !== null
               ) {
@@ -1669,7 +1670,11 @@ const CHAT_MARKDOWN_COMPONENTS = {
             if (
               event.button !== 1 ||
               !href ||
-              !((isElectron && isLocalEditorFileHref(href)) || loopbackWebPort(href) !== null)
+              !(
+                (window.t3Host && faviconHost !== null) ||
+                (isElectron && isLocalEditorFileHref(href)) ||
+                loopbackWebPort(href) !== null
+              )
             )
               return;
             event.preventDefault();

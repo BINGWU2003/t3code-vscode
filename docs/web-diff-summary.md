@@ -17,6 +17,7 @@
 | Bearer 鉴权、配对与重载 | `environments/primary/{auth,desktopAuth,httpLayer}.ts`、`routes/pair.tsx`、`components/auth/PairingRouteSurface.tsx` |
 | 侧栏筛选、首页匹配工作区和最近会话 | `components/Sidebar.tsx`、`routes/_chat.index.tsx` |
 | 在当前编辑器打开本机文件 | `editorPreferences.ts`、`rightPanelStore.ts` |
+| 通过 VS Code 在系统浏览器打开 PR 和外部网页 | `localApi.ts`、`lib/openPullRequestLink.ts`、`browser/useOpenLink.ts`、`components/ChatMarkdown.tsx` |
 | 插入代码引用与文件链接 | `components/chat/ChatComposer.tsx` |
 | 输入框中的 VS Code 片段跳转与预览回退 | `components/composerContextPresentation.tsx`、`components/contextChipParts.tsx` |
 

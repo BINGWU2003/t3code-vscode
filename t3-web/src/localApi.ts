@@ -27,6 +27,7 @@ export function createLocalApi(): LocalApi {
     },
     shell: {
       openExternal: async (url) => {
+        if (window.t3Host) return window.t3Host.openExternal(url);
         if (window.desktopBridge) {
           const opened = await window.desktopBridge.openExternal(url);
           if (!opened) {

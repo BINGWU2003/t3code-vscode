@@ -127,6 +127,11 @@ window.addEventListener('message', async (e) => {
     pair: (raw) => requestPair({ raw }),
     pairWithCli: () => requestPair({ cli: true }),
     reload: () => api.postMessage({ type: 'reload' }),
+    openExternal: (url, event) => {
+      event?.preventDefault()
+      event?.stopPropagation()
+      api.postMessage({ type: 'openExternal', channel, url: url.startsWith('//') ? `https:${url}` : url })
+    },
     appActivation: local ? {
       onRequest(handler) {
         openWorkspace = handler
