@@ -1,4 +1,6 @@
-# T3 Code for VS Code (Unofficial)
+# T3 Code for VS Code
+
+> This extension is independently developed by the community and is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
 
 **English** · [简体中文](https://github.com/BINGWU2003/t3code-vscode/blob/main/README.zh-CN.md)
 
