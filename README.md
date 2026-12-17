@@ -14,7 +14,9 @@ You need Windows, VS Code 1.97 or later, a trusted workspace, and either T3 Code
 
 1. **Install** [T3 Code for VS Code](https://marketplace.visualstudio.com/items?itemName=BINGWU2003.t3code-vscode) or download a [VSIX from GitHub Releases](https://github.com/BINGWU2003/t3code-vscode/releases/latest) and run `Extensions: Install from VSIX...`.
 2. **Open** T3 Code from the Activity Bar or run `T3 Code: Open in Editor` from the Command Palette.
-3. **Pair** using `T3 Code: Pair Server`. For a local desktop connection, choose **使用本机 T3 CLI 配对** (pair with the local T3 CLI). Otherwise, run `t3 pair` on the target server and paste its one-time link.
+3. In T3 Code, open **Settings → Sharing & access** and copy a one-time pairing code. Paste only the token into the extension’s pairing page or run `T3 Code: Pair Server`. Full links are rejected.
+
+The extension checks the server every six seconds and reconnects with the saved access token when the server returns. If the token is no longer valid, pair again with a new code.
 
 **Only pair with a server you trust.** Default client permissions include file reads and writes, terminal access, and agent actions.
 

@@ -242,6 +242,7 @@ export function parseManualDesktopSshTarget(
 export function parsePairingUrlFields(
   input: string,
 ): { readonly host: string; readonly pairingCode: string } | null {
+  if (window.t3Host) return null;
   const trimmed = input.trim();
   if (!trimmed) return null;
 
@@ -285,6 +286,9 @@ export function parseRemotePairingFields(
 
   const host = input.host.trim();
   const pairingCode = input.pairingCode.trim();
+  if (window.t3Host && (/[?#]/.test(host) || pairingCode.includes("://"))) {
+    throw new Error(resolve(msg("Enter the server address and one-time pairing token separately.")));
+  }
   if (!host) {
     throw new Error(resolve(msg("Enter a backend host.")));
   }

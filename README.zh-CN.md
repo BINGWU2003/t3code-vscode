@@ -12,7 +12,9 @@
 
 1. **安装** [T3 Code for VS Code](https://marketplace.visualstudio.com/items?itemName=BINGWU2003.t3code-vscode)。也可以从 [GitHub Releases](https://github.com/BINGWU2003/t3code-vscode/releases/latest) 下载 VSIX，在扩展菜单选择「从 VSIX 安装」。
 2. **打开**活动栏中的 T3 Code，或在命令面板运行 `T3 Code: Open in Editor`。
-3. **配对**时运行 `T3 Code: Pair Server`。连接本机桌面端可选择「使用本机 T3 CLI 配对」。其他情况请在目标服务器上执行 `t3 pair`，粘贴生成的一次性链接。
+3. 在 T3 Code 的 **设置 → 共享与访问（Sharing & access）** 中复制一次性配对码。在插件配对页粘贴 Token，或运行 `T3 Code: Pair Server` 输入 Token。请勿粘贴完整链接。
+
+插件每 6 秒检测一次服务。服务恢复后，插件会使用已保存的访问令牌自动重连。如果令牌已失效，请使用新的一次性配对码重新配对。
 
 **只与可信服务器配对。** 默认客户端权限包括读写文件、使用终端和操作编程助手。
 

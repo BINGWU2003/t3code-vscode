@@ -1,9 +1,7 @@
-import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
-import { promisify } from 'node:util'
 
 export function originOf(value: string) {
   const u = new URL(value)
@@ -34,22 +32,38 @@ export async function discover(custom: string) {
 }
 export function credential(value: string) {
   const raw = value.trim()
-  if (!raw.includes('://'))
-    return raw
-  let u = new URL(raw)
-  if (u.protocol === 't3code:')
-    u = new URL(u.searchParams.get('pairingUrl') || '')
-  const token = new URLSearchParams(u.hash.slice(1)).get('token') || u.searchParams.get('token')
-  if (!token)
-    throw new Error('无效的配对链接')
-  return token
+  if (!raw || raw.includes('://') || /\s/.test(raw))
+    throw new Error('请输入一次性配对 Token，请勿粘贴链接。')
+  return raw
 }
+class HttpError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`)
+  }
+}
+
 export async function request(origin: string, path: string, init: RequestInit = {}) {
   const res = await fetch(origin + path, { ...init, redirect: 'error', signal: AbortSignal.timeout(6000) })
   if (!res.ok)
-    throw new Error(`HTTP ${res.status}`)
+    throw new HttpError(res.status)
   return res.json() as Promise<Record<string, any>>
 }
+
+export async function sessionToken(origin: string, token: string | undefined) {
+  const path = '/api/auth/session'
+  try {
+    const info = await request(origin, path, token ? { headers: { Authorization: `Bearer ${token}` } } : {})
+    return info.authenticated ? token : undefined
+  }
+  catch (error) {
+    if (!token || !(error instanceof HttpError) || error.status !== 401)
+      throw error
+    // Confirm the anonymous session endpoint is available before showing the pairing form.
+    await request(origin, path)
+    return undefined
+  }
+}
+
 export async function pair(origin: string, raw: string) {
   const response = await request(origin, '/oauth/token', {
     method: 'POST',
@@ -63,23 +77,4 @@ export async function pair(origin: string, raw: string) {
   if (typeof response.access_token !== 'string' || !response.access_token)
     throw new Error('未返回凭据')
   return response.access_token as string
-}
-
-/** Only the desktop-installed CLI, never a workspace executable. */
-export async function desktopLink() {
-  const shell = join(process.env.SystemRoot || 'C:/Windows', 'System32', 'cmd.exe')
-  const { stdout } = await promisify(execFile)(
-    shell,
-    ['/d', '/c', '.\\t3.cmd pair --ttl 1m --label VSCode'],
-    {
-      windowsHide: true,
-      cwd: join(homedir(), '.t3', 'bin'),
-      timeout: 12000,
-      encoding: 'utf8',
-    },
-  )
-  const link = stdout.match(/https?:\/\/\S+token=[\w.-]+/)?.[0]
-  if (!link)
-    throw new Error('无法获取配对链接')
-  return link
 }

@@ -24,7 +24,7 @@ export function PairingPendingSurface() {
     <StandalonePage>
       <StandalonePageHeader
         title={gt`Pairing with this environment`}
-        description={gt`Validating the pairing link and preparing your session.`}
+        description={gt`Validating the pairing token and preparing your session.`}
       />
     </StandalonePage>
   );
@@ -102,13 +102,14 @@ export function PairingRouteSurface({
           </label>
           <Input
             id="pairing-token"
+            type="password"
             autoCapitalize="none"
             autoComplete="off"
             autoCorrect="off"
             disabled={isSubmitting}
             nativeInput
             onChange={(event) => setCredential(event.currentTarget.value)}
-            placeholder={gt`Paste a one-time token or pairing secret`}
+            placeholder={gt`Paste a one-time pairing token`}
             spellCheck={false}
             value={credential}
           />
@@ -124,36 +125,6 @@ export function PairingRouteSurface({
           <Button disabled={isSubmitting} size="sm" type="submit">
             {isSubmitting ? gt`Pairing...` : gt`Continue`}
           </Button>
-          {window.t3Host?.canDesktopCli ? (
-            <Button
-              disabled={isSubmitting}
-              onClick={() => {
-                setIsSubmitting(true);
-                setErrorMessage("");
-                void window.t3Host.pairWithCli().then(
-                  (token: string) => {
-                    window.t3Host.token = token;
-                    setIsSubmitting(false);
-                    startTransition(() => {
-                      onAuthenticated();
-                    });
-                  },
-                  (error: unknown) => {
-                    setIsSubmitting(false);
-                    setErrorMessage(
-                      error instanceof Error && error.message
-                        ? error.message
-                        : errorMessageFromUnknown(error, messages),
-                    );
-                  },
-                );
-              }}
-              size="sm"
-              variant="outline"
-            >
-              <T>Pair with local CLI</T>
-            </Button>
-          ) : null}
           <Button
             disabled={isSubmitting}
             onClick={() => (window.t3Host ? window.t3Host.reload() : window.location.reload())}
@@ -166,7 +137,7 @@ export function PairingRouteSurface({
       </form>
 
       <div className="mt-6 rounded-lg border border-border/70 bg-background/55 px-3 py-3 text-xs leading-relaxed text-muted-foreground">
-        {describeSupportedMethods(auth.bootstrapMethods, messages)}
+        <T>Copy the one-time token from Settings → Sharing &amp; access on the server.</T>
       </div>
     </StandalonePage>
   );
