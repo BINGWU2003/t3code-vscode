@@ -12,7 +12,6 @@ export function AboutVersionTitle() {
   const details = [
     "Extension v" + info.extensionVersion,
     "T3 Web " + info.tag,
-    "T3 SDK v" + info.sdkVersion,
     "Commit " + info.commit,
     "Channel " + info.channel,
   ].join("\n");

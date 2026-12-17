@@ -13,12 +13,11 @@ export function buildInfo(root) {
     repository: 'pingdotgg/t3code',
     channel: 'stable',
     extensionVersion: json(`${root}/package.json`).version,
-    sdkVersion: web.dependencies['t3-sdk'],
   }
 }
 
-export function badge({ tag, sdkVersion }) {
-  return `[![T3 Code ${tag} Stable](https://img.shields.io/badge/T3_Code-${tag}_Stable-27864a)](https://github.com/pingdotgg/t3code/releases/tag/${tag}) [![T3 SDK ${sdkVersion}](https://img.shields.io/badge/T3_SDK-${sdkVersion}-2563eb)](https://www.npmjs.com/package/t3-sdk/v/${sdkVersion})`
+export function badge({ tag }) {
+  return `[![T3 Code ${tag} Stable](https://img.shields.io/badge/T3_Code-${tag}_Stable-27864a)](https://github.com/pingdotgg/t3code/releases/tag/${tag})`
 }
 
 export function refreshBadge() {

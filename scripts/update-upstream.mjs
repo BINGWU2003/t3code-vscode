@@ -5,7 +5,7 @@ import process from 'node:process'
 import { parseArgs } from 'node:util'
 import { cancel, confirm, isCancel, select } from '@clack/prompts'
 import { refreshBadge } from './build-info.mjs'
-import { currentRelease, generated, git, json, lock, replaceOutputs, stable } from './upstream.mjs'
+import { currentRelease, generated, git, lock, replaceOutputs, stable } from './upstream.mjs'
 
 const repo = 'pingdotgg/t3code'
 const remote = 'https://github.com/pingdotgg/t3code.git'
@@ -69,22 +69,23 @@ function run(command) {
   execFileSync(process.platform === 'win32' ? 'cmd.exe' : 'sh', process.platform === 'win32' ? ['/d', '/s', '/c', command] : ['-c', command], { stdio: 'inherit' })
 }
 
-export function update(current, next, sdk, execute = run) {
-  const files = [...generated, lock, 'README.md', 't3-web/package-lock.json', 't3-web/node_modules', 'dist']
+export function update(current, next, execute = run) {
+  const files = [...generated, lock, 'README.md', 'pnpm-lock.yaml', 'dist']
   const original = git('rev-parse', '--abbrev-ref', 'HEAD')
   try {
     git('checkout', '--detach', next.commit)
     replaceOutputs(files, (backup) => {
       fs.copyFileSync(path.join(backup, 'README.md'), 'README.md')
       fs.writeFileSync(lock, `${JSON.stringify(next, null, 2)}\n`)
-      const pkg = json(path.join(backup, 't3-web/package.json'))
-      pkg.dependencies['t3-sdk'] = sdk
-      fs.writeFileSync('t3-web/package.json', JSON.stringify(pkg))
-      fs.copyFileSync(path.join(backup, 't3-web/package-lock.json'), 't3-web/package-lock.json')
+      for (const file of ['packages/t3-sdk/package.json', 't3-web/package.json', 'pnpm-lock.yaml'])
+        fs.copyFileSync(path.join(backup, file), file)
       execute('pnpm sync')
-      execute('npm --prefix t3-web install --legacy-peer-deps --no-audit --no-fund')
-      execute('pnpm build')
-      refreshBadge()
+      replaceOutputs(['node_modules', 'packages/t3-sdk/node_modules', 't3-web/node_modules'], () => {
+        execute('pnpm install --no-frozen-lockfile')
+        execute('pnpm build')
+        execute('pnpm test')
+        refreshBadge()
+      })
     })
   }
   catch (error) {
@@ -96,23 +97,11 @@ export function update(current, next, sdk, execute = run) {
   }
 }
 
-// Reuse the SDK pinned when this release was previously committed.
-function previousSdk(commit) {
-  const history = execFileSync('git', ['log', '--format=%H', '-G', commit, '--', lock], { encoding: 'utf8' })
-  for (const revision of history.trim().split('\n').filter(Boolean)) {
-    const read = file => JSON.parse(execFileSync('git', ['show', `${revision}:${file}`], { encoding: 'utf8' }))
-    if (read(lock).commit === commit)
-      return read('t3-web/package.json').dependencies['t3-sdk']
-  }
-}
-
 async function main() {
-  const { values: { tag, check, sdk } } = parseArgs({
+  const { values: { tag, check } } = parseArgs({
     args: process.argv.slice(2).filter(arg => arg !== '--'),
-    options: { tag: { type: 'string' }, check: { type: 'boolean' }, sdk: { type: 'string' } },
+    options: { tag: { type: 'string' }, check: { type: 'boolean' } },
   })
-  if (sdk && !/^\d+\.\d+\.\d+$/.test(sdk))
-    throw new Error('--sdk 需要精确版本号')
   const current = currentRelease()
   console.log('当前版本', current.tag, current.commit)
   if (!check)
@@ -150,21 +139,12 @@ async function main() {
     if (ok !== true)
       return cancel('已取消')
   }
-  let version = sdk ?? previousSdk(next.commit)
-  if (!version) {
-    const response = await fetch('https://registry.npmjs.org/t3-sdk/latest', { signal: AbortSignal.timeout(30000) })
-    if (!response.ok)
-      throw new Error('无法获取 npm 上的 SDK 版本')
-    version = (await response.json()).version
-  }
-  if (!/^\d+\.\d+\.\d+$/.test(version))
-    throw new Error('无法解析 SDK 版本')
   const ref = `refs/tags/${next.tag}`
   git('fetch', '--no-tags', '--depth=1', remote, `${ref}:${ref}`)
   if (git('rev-parse', `${ref}^{commit}`) !== next.commit)
     throw new Error('下载期间 tag 发生变化')
   clean()
-  update(current, next, version)
+  update(current, next)
   execFileSync('git', ['diff', '--shortstat'], { stdio: 'inherit' })
   console.log('请检查 git status 并手动提交')
 }

@@ -2,6 +2,15 @@ shellEmulator: true
 
 trustPolicy: no-downgrade
 
+# Same integrity as the previous Web lockfile. Keep the exception version-specific.
+trustPolicyExclude:
+  - '@pierre/theme@2.0.0'
+
+packages:
+  - .
+  - t3-web
+  - packages/*
+
 overrides:
   parse-semver>semver: ^7.7.3
 onlyBuiltDependencies:

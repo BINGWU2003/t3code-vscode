@@ -1,6 +1,6 @@
 # T3 Web 与 VS Code 适配
 
-当前基线为 [T3 Code v0.1.16](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16)。[版本记录](../.t3code-release.json) 保存正式版标签、完整提交和发布时间。主仓库同时记录子模块提交、生成的 Web 源码和 npm 锁文件。
+当前基线为 [T3 Code v0.1.16](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16)。[版本记录](../.t3code-release.json) 保存正式版标签、完整提交和发布时间。主仓库同时记录子模块提交、生成的 Web 源码、内部 SDK 清单和 pnpm 工作区锁文件。
 
 ## 生成过程
 
