@@ -27,7 +27,7 @@ test('rejects mismatched tags, commits and non-public releases', () => {
     assert.throws(() => validateRelease({ ...release, ...change }, release.tag_name, sha))
 })
 
-test('failed sync, install and build restore the original checkout and outputs', (t) => {
+test('failed sync, install, build and test restore the original checkout and outputs', (t) => {
   const cwd = process.cwd()
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 't3-test-'))
   process.chdir(temp)
@@ -44,14 +44,14 @@ test('failed sync, install and build restore the original checkout and outputs',
   }
   const next = commit('v0.1.15')
   const current = commit('v0.1.16')
-  const files = [lock, 'README.md', 't3-web/package.json', 't3-web/package-lock.json', 't3-web/src/old', 'dist/old', 't3-web/node_modules/old']
+  const files = [lock, 'README.md', 't3-web/package.json', 'pnpm-lock.yaml', 'packages/t3-sdk/package.json', 'packages/t3-sdk/dist/old', 'node_modules/old', 'packages/t3-sdk/node_modules/old', 't3-web/src/old', 'dist/old', 't3-web/node_modules/old']
   for (const file of files) {
     fs.mkdirSync(path.dirname(file), { recursive: true })
     fs.writeFileSync(file, file === lock ? JSON.stringify(current) : '{"dependencies":{}}')
   }
-  for (const failure of [1, 2, 3]) {
+  for (const failure of [1, 2, 3, 4]) {
     let calls = 0
-    assert.throws(() => update(current, next, '0.2.1', () => {
+    assert.throws(() => update(current, next, () => {
       assert.equal(currentRelease().commit, next.commit)
       fs.mkdirSync('t3-web/src', { recursive: true })
       fs.writeFileSync('t3-web/src/new', 'generated')
@@ -72,10 +72,9 @@ test('build metadata follows the packaged versions and rejects Web release drift
   const write = (file, value) => fs.writeFileSync(path.join(temp, file), JSON.stringify(value))
   write(lock, validateRelease(release, release.tag_name, sha))
   write('package.json', { version: '1.2.3' })
-  write('t3-web/package.json', { version: '0.1.16', dependencies: { 't3-sdk': '0.2.1' } })
+  write('t3-web/package.json', { version: '0.1.16' })
   const info = buildInfo(temp)
   assert.equal(info.extensionVersion, '1.2.3')
-  assert.equal(info.sdkVersion, '0.2.1')
   assert.ok(badge(info).includes('/releases/tag/v0.1.16'))
   write('t3-web/package.json', { version: '0.1.17' })
   assert.throws(() => buildInfo(temp), /pnpm sync/)

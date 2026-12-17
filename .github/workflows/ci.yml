@@ -33,5 +33,4 @@ jobs:
         run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: npm --prefix t3-web ci --legacy-peer-deps
       - run: pnpm build

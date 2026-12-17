@@ -19,6 +19,10 @@
   "files": [
     "LICENSE.md",
     "dist/**",
+    "packages/t3-sdk/LICENSE",
+    "packages/t3-sdk/LICENSE.pierre-words",
+    "packages/t3-sdk/LICENSE.vscode",
+    "packages/t3-sdk/NOTICE.pierre-words",
     "res/activitybar.svg",
     "res/icon.png",
     "res/tab.svg",
@@ -133,14 +137,14 @@
     }
   },
   "scripts": {
-    "build": "node scripts/check-sdk.mjs && tsdown && npm --prefix t3-web run build",
+    "build": "pnpm --filter t3-sdk build && tsdown && pnpm dev:web",
     "dev": "pnpm build && tsdown --watch --no-clean",
     "lint": "eslint .",
-    "test": "vitest run test/ --exclude \"upstream/**\" && node --test scripts/upstream-test.mjs",
+    "test": "vitest run --dir test && node --test scripts/upstream-test.mjs && pnpm --filter t3-sdk test",
     "typecheck": "tsc --noEmit",
     "vscode:prepublish": "pnpm build",
     "ext:package": "vsce package --no-dependencies",
-    "dev:web": "npm --prefix t3-web run build",
+    "dev:web": "node t3-web/check-sdk.mjs && pnpm --filter t3-web build",
     "format": "eslint . --fix",
     "sync": "node scripts/sync.mjs",
     "changeset": "changeset",

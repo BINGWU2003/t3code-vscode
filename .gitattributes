@@ -4,3 +4,4 @@ t3-web/public/** text=auto eol=lf
 t3-web/gt.config.json text eol=lf
 t3-web/package.json text eol=lf
 t3-web/LICENSE.t3code text eol=lf
+packages/t3-sdk/patches/*.patch text eol=lf

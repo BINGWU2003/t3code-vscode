@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { parse } from 'yaml'
-import { currentRelease, generated, json, replaceOutputs, upstream as root } from './upstream.mjs'
+import { currentRelease, generated, replaceOutputs, upstream as root } from './upstream.mjs'
 
 const release = currentRelease()
 const { catalog } = parse(fs.readFileSync(`${root}/pnpm-workspace.yaml`, 'utf8'))
@@ -27,15 +27,15 @@ for (const [k, v] of Object.entries(deps)) {
     delete deps[k]
 }
 deps.vite = '^8.0.0'
-const sdk = json('t3-web/package.json').dependencies['t3-sdk']
-if (!/^\d+\.\d+\.\d+$/.test(sdk))
-  throw new Error('Pin an exact t3-sdk release before syncing')
-deps['t3-sdk'] = sdk
-replaceOutputs(generated, () => {
+deps['t3-sdk'] = 'workspace:*'
+replaceOutputs(generated, (backup) => {
+  fs.copyFileSync(path.join(backup, 'packages/t3-sdk/package.json'), 'packages/t3-sdk/package.json')
+  execFileSync(process.execPath, ['scripts/prepare.mjs', '--sync'], { cwd: 'packages/t3-sdk', stdio: 'inherit' })
   fs.writeFileSync(
     't3-web/package.json',
     `${JSON.stringify(
       {
+        name: 't3-web',
         private: true,
         type: 'module',
         scripts: { build: 'vite build' },

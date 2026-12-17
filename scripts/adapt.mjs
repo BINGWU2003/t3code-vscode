@@ -411,7 +411,6 @@ patch(
   const details = [
     "Extension v" + info.extensionVersion,
     "T3 Web " + info.tag,
-    "T3 SDK v" + info.sdkVersion,
     "Commit " + info.commit,
     "Channel " + info.channel,
   ].join("\\n");`,
@@ -432,7 +431,6 @@ patch(
   `              description={
                 <span className="flex flex-wrap gap-x-3 gap-y-1">
                   <span>Extension v{import.meta.env.T3_BUILD.extensionVersion}</span>
-                  <span>T3 SDK v{import.meta.env.T3_BUILD.sdkVersion}</span>
                   <span title={import.meta.env.T3_BUILD.commit}>Commit {import.meta.env.T3_BUILD.commit.slice(0, 8)}</span>
                   <span>Stable</span>
                 </span>
