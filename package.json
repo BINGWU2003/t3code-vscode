@@ -15,10 +15,13 @@
     "Other"
   ],
   "main": "./dist/index.cjs",
+  "icon": "res/icon.png",
   "files": [
     "LICENSE.md",
     "dist/**",
-    "res/agent.svg",
+    "res/activitybar.svg",
+    "res/icon.png",
+    "res/tab.svg",
     "t3-web/LICENSE.t3code"
   ],
   "engines": {
@@ -31,7 +34,7 @@
         {
           "id": "t3code",
           "title": "T3 Code",
-          "icon": "res/agent.svg"
+          "icon": "res/activitybar.svg"
         }
       ]
     },
