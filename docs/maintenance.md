@@ -33,6 +33,12 @@ pnpm ext:package
 
 适配集中在 `scripts/adapt.mjs`、`t3-web/bridge.js`、`vite.config.mjs` 和 `src/`。详见 [Web 差异说明](web-diff-summary.md)。
 
+### 上游兼容性检查
+
+[Upstream compatibility](../.github/workflows/upstream.yml) 每天 UTC 06:23 查询 GitHub 标记的最新正式版，也可以从 Actions 手动运行。版本与锁定记录相同时，升级脚本校验版本后退出。版本不同时，脚本在临时运行器上校验标签和提交、同步 Web 与 SDK、安装依赖、构建并运行测试。工作流只有读取权限，不提交或发布升级结果。
+
+检查失败时，先查看日志中首个报错的文件。Web 补丁失配时对照上游变更调整 [适配脚本](../scripts/adapt.mjs)，SDK 补丁失配时检查 [补丁目录](../packages/t3-sdk/patches)。通过检查后仍需在 VS Code 中验证工作区切换、会话恢复和文件引用。
+
 ## 自动发布
 
 首次发布前，允许 GitHub Actions 创建和批准拉取请求。两个市场分别配置发布权限，只有 Open VSX 需要在[仓库 Actions Secrets](https://github.com/BINGWU2003/t3code-vscode/settings/secrets/actions) 中保存令牌。

@@ -156,106 +156,56 @@ patch(
   'Paste a full pairing URL here to fill both fields automatically.',
   'Enter the server address and one-time pairing token separately.',
 )
-patch(
-  'routes/_chat.index.tsx',
-  'import { scopeProjectRef } from "t3-sdk/client-runtime/environment";',
-  'import { scopeProjectRef } from "t3-sdk/client-runtime/environment";\nimport { sortThreads } from "t3-sdk/client-runtime/state/thread-sort";',
-)
-patch(
-  'routes/_chat.index.tsx',
-  'import { useEnvironments } from "../state/environments";',
-  'import { useConnectedEnvironmentIds, useEnvironments } from "../state/environments";',
-)
-patch(
-  'routes/_chat.index.tsx',
-  `  const mostRecentProject =
+const landing = 'routes/_chat.index.tsx'
+const landingSource = fs.readFileSync(`t3-web/src/${landing}`, 'utf8')
+// Older releases inline the sorted list. Preserve newer releases' startup gates.
+if (!landingSource.includes('const recentProjects = sortScopedProjectsForSidebar(')) {
+  patch(
+    landing,
+    `  const mostRecentProject =
     sortScopedProjectsForSidebar(
       projects.filter((project) => project.archivedAt == null),
       threads,
       "updated_at",
-    )[0] ?? null;
-  const attempt = startState.retryRequest;
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
-  useEffect(() => {
-    // Starting a draft after the user has left would replace the page they picked.
-    if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
-      return;
-    }
-    const projectRef = scopeProjectRef(mostRecentProject.environmentId, mostRecentProject.id);
-    if (readProject(projectRef) === null) {
-      return;
-    }
-    startedAttemptRef.current = attempt;
-    void handleNewThread(projectRef, { replace: true })
-      .then((opened) => {
-        if (opened === null) {
-          setStartState((state) => ({ ...state, retryRequest: state.retryRequest + 1 }));
-        }
-      })
-      .catch(() => {
-        setStartState((state) => ({ ...state, failed: true }));
-      });
-  }, [attempt, handleNewThread, mostRecentProject]);`,
-  `  const connected = useConnectedEnvironmentIds();
-  const recentProjects = sortScopedProjectsForSidebar(
+    )[0] ?? null;`,
+    `  const recentProjects = sortScopedProjectsForSidebar(
     projects.filter((project) => project.archivedAt == null),
     threads,
     "updated_at",
   );
-  const workspaceProject = window.t3Host?.pickProject(recentProjects, connected) ?? null;
-  const mostRecentProject = workspaceProject ?? recentProjects[0] ?? null;
-  const workspaceProjectThreads = workspaceProject
-    ? threads.filter(
-        (thread) =>
-          thread.environmentId === workspaceProject.environmentId &&
-          thread.projectId === workspaceProject.id &&
-          thread.archivedAt == null &&
-          thread.lineage?.parentThreadId == null,
-      )
-    : [];
-  const activeWorkspaceThreads = workspaceProjectThreads.filter(
-    (thread) => thread.settledOverride !== "settled" && thread.settledAt == null,
-  );
-  const latestWorkspaceThread =
-    sortThreads(
-      activeWorkspaceThreads.length > 0 ? activeWorkspaceThreads : workspaceProjectThreads,
-      "updated_at",
-    )[0] ?? null;
-  const attempt = startState.retryRequest;
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the workspace project's latest thread or starts a draft while still on the index
-  useEffect(() => {
-    // Starting a draft after the user has left would replace the page they picked.
-    if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
-      return;
-    }
-    const projectRef = scopeProjectRef(mostRecentProject.environmentId, mostRecentProject.id);
-    if (readProject(projectRef) === null) {
-      return;
-    }
-    startedAttemptRef.current = attempt;
-    if (workspaceProject && mostRecentProject.id === workspaceProject.id && latestWorkspaceThread) {
+  const mostRecentProject = recentProjects[0] ?? null;`,
+  )
+}
+patch(
+  landing,
+  'import { useNewThreadHandler } from "../hooks/useHandleNewThread";',
+  `import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { useWorkspaceLanding } from "../../useWorkspaceLanding";`,
+)
+patch(landing, '  const mostRecentProject =', '  const defaultProject =')
+patch(
+  landing,
+  '  const attempt = startState.retryRequest;',
+  `  const { mostRecentProject, latestWorkspaceThread } = useWorkspaceLanding(defaultProject, recentProjects, threads);
+  const attempt = startState.retryRequest;`,
+)
+patch(
+  landing,
+  '    startedAttemptRef.current = attempt;',
+  `    startedAttemptRef.current = attempt;
+    if (latestWorkspaceThread) {
       void router.navigate({
         to: "/$environmentId/$threadId",
-        params: {
-          environmentId: latestWorkspaceThread.environmentId,
-          threadId: latestWorkspaceThread.id,
-        },
+        params: { environmentId: latestWorkspaceThread.environmentId, threadId: latestWorkspaceThread.id },
         replace: true,
       });
       return;
-    }
-    void handleNewThread(projectRef, { replace: true })
-      .then((opened) => {
-        if (opened === null) {
-          setStartState((state) => ({ ...state, retryRequest: state.retryRequest + 1 }));
-        }
-      })
-      .catch(() => {
-        setStartState((state) => ({ ...state, failed: true }));
-      });
-  }, [attempt, handleNewThread, latestWorkspaceThread, mostRecentProject, router, workspaceProject]);`,
+    }`,
+)
+patch(
+  landing,
+  '  }, [attempt, handleNewThread, mostRecentProject]);',
+  '  }, [attempt, handleNewThread, latestWorkspaceThread, mostRecentProject, router]);',
 )
 patch(
   'components/Sidebar.tsx',
@@ -269,63 +219,23 @@ patch(
     : storeProjectScopeKeys;
   const setPersistedProjectScopeKeys = window.t3Host ? setVscodeScopeKeys : setStoreProjectScopeKeys;`,
 )
+const composer = 'components/chat/ChatComposer.tsx'
 patch(
-  'components/chat/ChatComposer.tsx',
+  composer,
   'import type { ReviewCommentContext } from "../../reviewCommentContext";',
-  'import { buildFileReviewComment, type ReviewCommentContext } from "../../reviewCommentContext";',
+  `import type { ReviewCommentContext } from "../../reviewCommentContext";
+import { useVscodeComposerInsert } from "../../../useVscodeComposerInsert";`,
 )
 patch(
-  'components/chat/ChatComposer.tsx',
-  '  // Built outside the form\'s JSX so typing, which rebuilds that JSX, leaves them cached.',
-  `  const handleVscodeComposerInsert = useEffectEvent((payload: {
-    readonly kind: "file";
-    readonly files: ReadonlyArray<{ readonly fsPath: string; readonly relativePath: string }>;
-  } | {
-    readonly kind: "quote";
-    readonly id?: string;
-    readonly fsPath: string;
-    readonly relativePath: string;
-    readonly startLine: number;
-    readonly endLine: number;
-    readonly code: string;
-  }): boolean => {
-    if (!composerMountedRef.current) return false;
-    if (composerFormRef.current?.closest("[inert]")) return false;
-    const resolvePath = (item: { readonly fsPath: string; readonly relativePath: string }) => {
-      const norm = (value: string) => value.replaceAll("\\\\", "/").replace(/\\/+$/, "");
-      const root = gitCwd ? norm(gitCwd) : "";
-      const full = norm(item.fsPath);
-      if (root && full.toLowerCase().startsWith(\`\${root.toLowerCase()}/\`)) {
-        return full.slice(root.length + 1);
-      }
-      return item.relativePath || full;
-    };
-    if (payload.kind === "quote") {
-      const filePath = resolvePath(payload);
-      const comment = buildFileReviewComment({
-        id: payload.id ?? crypto.randomUUID(),
-        filePath,
-        startLine: payload.startLine,
-        endLine: payload.endLine,
-        text: "",
-        contents: \`\${"\\n".repeat(Math.max(0, payload.startLine - 1))}\${payload.code}\`,
-      });
-      addComposerDraftReviewComment(composerDraftTarget, comment);
-      if (isComposerCollapsedMobile) expandMobileComposer();
-      focusComposer();
-      return true;
-    }
-    if (payload.kind === "file" && payload.files.length > 0) {
-      const mentions = payload.files
-        .map((item) => serializeComposerFileLink(resolvePath(item)))
-        .join(" ");
-      return insertComposerTextAtEndStable(\`\${mentions} \`, { ensureLeadingBoundary: true });
-    }
-    return false;
+  composer,
+  '  const composerAttachmentMediaRow =',
+  `  useVscodeComposerInsert({
+    composerMountedRef, composerFormRef, gitCwd, isComposerCollapsedMobile,
+    expandMobileComposer, focusComposer, insertComposerTextAtEndStable,
+    addComment: (comment) => addComposerDraftReviewComment(composerDraftTarget, comment),
   });
-  useEffect(() => window.t3Host?.registerComposerInsert(handleVscodeComposerInsert), []);
 
-  // Built outside the form's JSX so typing, which rebuilds that JSX, leaves them cached.`,
+  const composerAttachmentMediaRow =`,
 )
 // Only composer quotes inserted by this extension opt into editor navigation.
 const registry = 't3-web/src/components/contextPresentationRegistry.ts'
