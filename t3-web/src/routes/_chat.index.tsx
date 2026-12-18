@@ -1,7 +1,6 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { scopeProjectRef } from "t3-sdk/client-runtime/environment";
-import { sortThreads } from "t3-sdk/client-runtime/state/thread-sort";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -15,13 +14,14 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { useWorkspaceLanding } from "../../useWorkspaceLanding";
 import {
   readProject,
   useAllEnvironmentShellsBootstrapped,
   useProjects,
   useVisibleThreadShells,
 } from "../state/entities";
-import { useConnectedEnvironmentIds, useEnvironments } from "../state/environments";
+import { useEnvironments } from "../state/environments";
 
 function ChatIndexRouteView() {
   const { authGateState } = Route.useRouteContext();
@@ -46,34 +46,16 @@ function IndexDraftLanding() {
   const startedAttemptRef = useRef<number | null>(null);
   const [startState, setStartState] = useState({ failed: false, retryRequest: 0 });
 
-  const connected = useConnectedEnvironmentIds();
   const recentProjects = sortScopedProjectsForSidebar(
     projects.filter((project) => project.archivedAt == null),
     threads,
     "updated_at",
   );
-  const workspaceProject = window.t3Host?.pickProject(recentProjects, connected) ?? null;
-  const mostRecentProject = workspaceProject ?? recentProjects[0] ?? null;
-  const workspaceProjectThreads = workspaceProject
-    ? threads.filter(
-        (thread) =>
-          thread.environmentId === workspaceProject.environmentId &&
-          thread.projectId === workspaceProject.id &&
-          thread.archivedAt == null &&
-          thread.lineage?.parentThreadId == null,
-      )
-    : [];
-  const activeWorkspaceThreads = workspaceProjectThreads.filter(
-    (thread) => thread.settledOverride !== "settled" && thread.settledAt == null,
-  );
-  const latestWorkspaceThread =
-    sortThreads(
-      activeWorkspaceThreads.length > 0 ? activeWorkspaceThreads : workspaceProjectThreads,
-      "updated_at",
-    )[0] ?? null;
+  const defaultProject = recentProjects[0] ?? null;
+  const { mostRecentProject, latestWorkspaceThread } = useWorkspaceLanding(defaultProject, recentProjects, threads);
   const attempt = startState.retryRequest;
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the workspace project's latest thread or starts a draft while still on the index
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
   useEffect(() => {
     // Starting a draft after the user has left would replace the page they picked.
     if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
@@ -84,13 +66,10 @@ function IndexDraftLanding() {
       return;
     }
     startedAttemptRef.current = attempt;
-    if (workspaceProject && mostRecentProject.id === workspaceProject.id && latestWorkspaceThread) {
+    if (latestWorkspaceThread) {
       void router.navigate({
         to: "/$environmentId/$threadId",
-        params: {
-          environmentId: latestWorkspaceThread.environmentId,
-          threadId: latestWorkspaceThread.id,
-        },
+        params: { environmentId: latestWorkspaceThread.environmentId, threadId: latestWorkspaceThread.id },
         replace: true,
       });
       return;
@@ -104,7 +83,7 @@ function IndexDraftLanding() {
       .catch(() => {
         setStartState((state) => ({ ...state, failed: true }));
       });
-  }, [attempt, handleNewThread, latestWorkspaceThread, mostRecentProject, router, workspaceProject]);
+  }, [attempt, handleNewThread, latestWorkspaceThread, mostRecentProject, router]);
 
   if (mostRecentProject !== null) {
     return startState.failed ? (
