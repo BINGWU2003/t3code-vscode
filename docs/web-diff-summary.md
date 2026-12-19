@@ -1,13 +1,15 @@
 # T3 Web 与 VS Code 适配
 
-当前基线为 [T3 Code v0.1.16](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16)。[版本记录](../.t3code-release.json) 保存正式版标签、完整提交和发布时间。主仓库同时记录子模块提交、生成的 Web 源码、内部 SDK 清单和 pnpm 工作区锁文件。
+当前基线为 [T3 Code v0.1.17](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17)。[版本记录](../.t3code-release.json) 保存正式版标签、完整提交和发布时间。主仓库同时记录子模块提交、生成的 Web 源码、内部 SDK 清单和 pnpm 工作区锁文件。
 
 ## 生成过程
 
-1. [同步脚本](../scripts/sync.mjs) 在本地核对标签、提交和子模块状态。从 `upstream/t3code/apps/web` 生成 `t3-web/src`、`public` 和 `gt.config.json`，复制上游许可证。当前基线排除测试、基准和 Storybook 文件后有 1,668 个源文件及 9 个公共资源。整目录替换会清理上游已删除的文件。
-2. 从上游工作区展开依赖版本。正式版的 Web 清单仍写着 `0.1.15`，生成时采用发布标签中的 `0.1.16`。内部包和 Pierre Words 的导入统一改为 `t3-sdk` 子路径。
+1. [同步脚本](../scripts/sync.mjs) 在本地核对标签、提交和子模块状态。从 `upstream/t3code/apps/web` 生成 `t3-web/src`、`public` 和 `gt.config.json`，复制上游许可证。当前基线排除测试、基准和 Storybook 文件后有 1,659 个源文件及 9 个上游公共资源，另附 Ghostty 和 Nerd Fonts 的许可证。整目录替换会清理上游已删除的文件。
+2. 从上游工作区展开依赖版本。正式版的 Web 清单仍写着 `0.1.16`，生成时采用发布标签中的 `0.1.17`。内部包和 Pierre Words 的导入统一改为 `t3-sdk` 子路径。
 3. [适配脚本](../scripts/adapt.mjs) 在生成副本上应用补丁。若找不到目标代码，脚本报出文件名并恢复旧副本。页面接入点在脚本中维护，工作区和输入框逻辑在生成目录外维护，直接修改生成目录的内容会在下次同步时丢失。
 4. [构建校验](../t3-web/check-sdk.mjs) 核对已安装的 SDK 版本及其上游提交。CI 从子模块重新生成，并检查是否存在遗漏、额外文件或差异。
+
+SDK 将 Ghostty 终端的两个 WASM 文件和符号字体复制到编译后的模块旁，供 Vite 解析资源 URL。Tailwind 从本地 SDK 的终端源码扫描样式。
 
 ## 适配范围
 

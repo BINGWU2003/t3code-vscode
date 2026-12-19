@@ -12,6 +12,8 @@ function patch(file, from, to) {
     src.replace(from, () => to),
   )
 }
+if (fs.existsSync('upstream/t3code/packages/terminal-ghostty/src'))
+  patch('index.css', '../../../packages/terminal-ghostty/src', '../../packages/t3-sdk/src/terminal-ghostty/src')
 patch(
   'localApi.ts',
   '    openExternal: async (url) => {',

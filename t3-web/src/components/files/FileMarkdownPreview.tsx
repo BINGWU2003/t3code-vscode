@@ -3,11 +3,15 @@ import type { ScopedThreadRef } from "t3-sdk/contracts";
 import ChatMarkdown from "~/components/ChatMarkdown";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import { resolvePathLinkTarget } from "t3-sdk/shared/fileLinks";
+import { isWindowsAbsolutePath } from "t3-sdk/shared/path";
 import { maskMarkdownFrontmatter } from "t3-sdk/shared/markdownFrontmatter";
 
 /** The folder a Markdown file's relative links and images resolve from. */
 export function fileMarkdownBaseDir(cwd: string, relativePath: string): string {
-  const lastSeparator = Math.max(relativePath.lastIndexOf("/"), relativePath.lastIndexOf("\\"));
+  const slash = relativePath.lastIndexOf("/");
+  const lastSeparator = isWindowsAbsolutePath(cwd)
+    ? Math.max(slash, relativePath.lastIndexOf("\\"))
+    : slash;
   return lastSeparator >= 0
     ? resolvePathLinkTarget(relativePath.slice(0, lastSeparator + 1), cwd)
     : cwd;
