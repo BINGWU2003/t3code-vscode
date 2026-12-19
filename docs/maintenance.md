@@ -25,7 +25,7 @@ pnpm ext:package
 | --- | --- |
 | `pnpm update:upstream --check` | 只读查询当前版本和最近 20 个正式版本，允许工作区有改动 |
 | `pnpm update:upstream` | 交互选择升级或回滚目标，确认后执行。取消或选择当前版本直接退出 |
-| `pnpm update:upstream --tag v0.1.16` | 非交互指定正式版，省略二次确认。可加 `--check` 仅校验目标 |
+| `pnpm update:upstream --tag v0.1.17` | 非交互指定正式版，省略二次确认。可加 `--check` 仅校验目标 |
 
 更新前请提交或 stash 修改。脚本校验 GitHub Release、远端 tag 和本地锁定记录，拒绝草稿、预发布、非标准标签以及无法与 tag 提交核对的 `target_commitish`。手动升级需要能访问 GitHub 和 npm，可设置 `GITHUB_TOKEN` 提高 API 限额。
 

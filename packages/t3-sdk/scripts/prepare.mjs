@@ -42,6 +42,8 @@ const { catalog } = parse(read(`${checkout}/pnpm-workspace.yaml`))
 const manifest = name => json(`${root}/${name}/package.json`)
 const entries = new Set(clientEntries.filter(s => existsSync(`${root}/${packageName(s).slice(9)}`)))
 const all = new Map()
+if (existsSync(`${root}/terminal-ghostty/src`))
+  wholePackages.add('terminal-ghostty')
 for (const name of wholePackages) {
   const src = `${root}/${name}/src`
   const files = readdirSync(src, { recursive: true })
@@ -95,6 +97,10 @@ for (const [name, files] of all) {
   }
 }
 
+// TypeScript 5.9's DOM library predates the CSS field-sizing property.
+if (all.has('terminal-ghostty'))
+  writeFileSync('src/terminal-ghostty/fieldSizing.d.ts', 'interface CSSStyleDeclaration { fieldSizing: string }\n')
+
 for (const f of readdirSync('patches')
   .filter(f => f.endsWith('.patch'))
   .sort()) {
@@ -142,6 +148,13 @@ for (const [name, files] of all) {
           || (ts.isLiteralTypeNode(node.parent) && ts.isImportTypeNode(node.parent.parent)))
       ) {
         const spec = node.text
+        // Vite resolves these URLs relative to the emitted SDK modules.
+        if (name === 'terminal-ghostty' && /^\.\/(?:vendor|fonts)\/[\w.-]+\.(?:wasm|woff2)\?url(?:&no-inline)?$/.test(spec)) {
+          const asset = posix.join(posix.dirname(file), spec.split('?')[0])
+          mkdirSync(dirname(`dist/${asset}`), { recursive: true })
+          copyFileSync(`${root}/${asset}`, `dist/${asset}`)
+          return
+        }
         if (spec.startsWith('.') && spec.endsWith('.json')) {
           const asset = posix.join(posix.dirname(file), spec)
           if (!asset.startsWith(`${name}/src/`))
@@ -222,9 +235,12 @@ exports['./pierre-words/wasm'] = {
 }
 
 for (const name of ['@types/hast', '@types/mdast', '@types/three']) deps[name] = rootPkg.dependencies[name]
-const sharedKoffi = manifest('shared').devDependencies?.koffi
-if (sharedKoffi)
-  deps.koffi = sharedKoffi
+const sharedDev = manifest('shared').devDependencies
+for (const name of ['koffi', '@types/culori']) {
+  const version = sharedDev?.[name]
+  if (version)
+    deps[name] = version === 'catalog:' ? catalog[name] : version
+}
 
 const manifestNext = { ...rootPkg, version: release.tag.slice(1), exports, dependencies: Object.fromEntries(Object.keys(deps).sort().map(name => [name, deps[name]])) }
 if (process.argv.includes('--sync'))

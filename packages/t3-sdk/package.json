@@ -1,7 +1,7 @@
 {
   "name": "t3-sdk",
   "type": "module",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "private": true,
   "license": "MIT",
   "exports": {
@@ -20,6 +20,10 @@
     "./contracts/relay": {
       "types": "./dist/contracts/src/relay.d.ts",
       "import": "./dist/contracts/src/relay.js"
+    },
+    "./shared/directoryEntries": {
+      "types": "./dist/shared/src/directoryEntries.d.ts",
+      "import": "./dist/shared/src/directoryEntries.js"
     },
     "./shared/read-aloud": {
       "types": "./dist/shared/src/readAloud.d.ts",
@@ -44,6 +48,10 @@
     "./shared/pullRequestAnchor": {
       "types": "./dist/shared/src/pullRequestAnchor.d.ts",
       "import": "./dist/shared/src/pullRequestAnchor.js"
+    },
+    "./shared/pullRequestArtifact": {
+      "types": "./dist/shared/src/pullRequestArtifact.d.ts",
+      "import": "./dist/shared/src/pullRequestArtifact.js"
     },
     "./shared/changedFileKind": {
       "types": "./dist/shared/src/changedFileKind.d.ts",
@@ -72,6 +80,26 @@
     "./shared/themePalettes": {
       "types": "./dist/shared/src/themePalettes.d.ts",
       "import": "./dist/shared/src/themePalettes.js"
+    },
+    "./shared/themeColors": {
+      "types": "./dist/shared/src/themeColors.d.ts",
+      "import": "./dist/shared/src/themeColors.js"
+    },
+    "./shared/themeFile": {
+      "types": "./dist/shared/src/themeFile.d.ts",
+      "import": "./dist/shared/src/themeFile.js"
+    },
+    "./shared/vscodeThemeImport": {
+      "types": "./dist/shared/src/vscodeThemeImport.d.ts",
+      "import": "./dist/shared/src/vscodeThemeImport.js"
+    },
+    "./shared/openVsxThemes": {
+      "types": "./dist/shared/src/openVsxThemes.d.ts",
+      "import": "./dist/shared/src/openVsxThemes.js"
+    },
+    "./shared/sidebarRowLayout": {
+      "types": "./dist/shared/src/sidebarRowLayout.d.ts",
+      "import": "./dist/shared/src/sidebarRowLayout.js"
     },
     "./shared/themeCss": {
       "types": "./dist/shared/src/themeCss.d.ts",
@@ -192,6 +220,10 @@
     "./shared/schemaJson": {
       "types": "./dist/shared/src/schemaJson.d.ts",
       "import": "./dist/shared/src/schemaJson.js"
+    },
+    "./shared/clientSettingsFile": {
+      "types": "./dist/shared/src/clientSettingsFile.d.ts",
+      "import": "./dist/shared/src/clientSettingsFile.js"
     },
     "./shared/schemaYaml": {
       "types": "./dist/shared/src/schemaYaml.d.ts",
@@ -337,6 +369,10 @@
       "types": "./dist/shared/src/keybindings.d.ts",
       "import": "./dist/shared/src/keybindings.js"
     },
+    "./shared/keyboardLayout": {
+      "types": "./dist/shared/src/keyboardLayout.d.ts",
+      "import": "./dist/shared/src/keyboardLayout.js"
+    },
     "./shared/keybindingMatching": {
       "types": "./dist/shared/src/keybindingMatching.d.ts",
       "import": "./dist/shared/src/keybindingMatching.js"
@@ -389,6 +425,10 @@
       "types": "./dist/shared/src/composerContextReferences.d.ts",
       "import": "./dist/shared/src/composerContextReferences.js"
     },
+    "./shared/questionAnswers": {
+      "types": "./dist/shared/src/questionAnswers.d.ts",
+      "import": "./dist/shared/src/questionAnswers.js"
+    },
     "./shared/diffExcerpt": {
       "types": "./dist/shared/src/diffExcerpt.d.ts",
       "import": "./dist/shared/src/diffExcerpt.js"
@@ -436,6 +476,10 @@
     "./shared/imageDimensions": {
       "types": "./dist/shared/src/imageDimensions.d.ts",
       "import": "./dist/shared/src/imageDimensions.js"
+    },
+    "./shared/fileTreeIcons": {
+      "types": "./dist/shared/src/fileTreeIcons.d.ts",
+      "import": "./dist/shared/src/fileTreeIcons.js"
     },
     "./shared/video": {
       "types": "./dist/shared/src/video.d.ts",
@@ -637,9 +681,17 @@
       "types": "./dist/shared/src/threadSearch.d.ts",
       "import": "./dist/shared/src/threadSearch.js"
     },
+    "./shared/markdownClipboard": {
+      "types": "./dist/shared/src/markdownClipboard.d.ts",
+      "import": "./dist/shared/src/markdownClipboard.js"
+    },
     "./shared/markdownLinks": {
       "types": "./dist/shared/src/markdownLinks.d.ts",
       "import": "./dist/shared/src/markdownLinks.js"
+    },
+    "./shared/markdownNativeAutolinks": {
+      "types": "./dist/shared/src/markdownNativeAutolinks.d.ts",
+      "import": "./dist/shared/src/markdownNativeAutolinks.js"
     },
     "./shared/markdownScriptPunctuationAutolinks": {
       "types": "./dist/shared/src/markdownScriptPunctuationAutolinks.d.ts",
@@ -753,6 +805,18 @@
       "types": "./dist/shared/src/turnFoldReplies.d.ts",
       "import": "./dist/shared/src/turnFoldReplies.js"
     },
+    "./client-runtime/mobile-terminal-input": {
+      "types": "./dist/client-runtime/src/mobileTerminalInput.d.ts",
+      "import": "./dist/client-runtime/src/mobileTerminalInput.js"
+    },
+    "./client-runtime/mobile-thread-title": {
+      "types": "./dist/client-runtime/src/mobileThreadTitle.d.ts",
+      "import": "./dist/client-runtime/src/mobileThreadTitle.js"
+    },
+    "./client-runtime/list-format": {
+      "types": "./dist/client-runtime/src/listFormat.d.ts",
+      "import": "./dist/client-runtime/src/listFormat.js"
+    },
     "./client-runtime/read-aloud": {
       "types": "./dist/client-runtime/src/readAloud.d.ts",
       "import": "./dist/client-runtime/src/readAloud.js"
@@ -801,6 +865,10 @@
       "types": "./dist/client-runtime/src/workspaceBasenameLookup.d.ts",
       "import": "./dist/client-runtime/src/workspaceBasenameLookup.js"
     },
+    "./client-runtime/weekday-label": {
+      "types": "./dist/client-runtime/src/weekdayLabel.d.ts",
+      "import": "./dist/client-runtime/src/weekdayLabel.js"
+    },
     "./client-runtime/thread-row-layout": {
       "types": "./dist/client-runtime/src/threadRowLayout.d.ts",
       "import": "./dist/client-runtime/src/threadRowLayout.js"
@@ -816,6 +884,10 @@
     "./client-runtime/composerThreadItems": {
       "types": "./dist/client-runtime/src/composerThreadItems.d.ts",
       "import": "./dist/client-runtime/src/composerThreadItems.js"
+    },
+    "./client-runtime/composer-shortcut-context": {
+      "types": "./dist/client-runtime/src/composerShortcutContext.d.ts",
+      "import": "./dist/client-runtime/src/composerShortcutContext.js"
     },
     "./client-runtime/composer-model-mentions": {
       "types": "./dist/client-runtime/src/composerModelMentions.d.ts",
@@ -877,6 +949,10 @@
       "types": "./dist/client-runtime/src/projectFaviconCache.d.ts",
       "import": "./dist/client-runtime/src/projectFaviconCache.js"
     },
+    "./client-runtime/project-content-search": {
+      "types": "./dist/client-runtime/src/projectContentSearch.d.ts",
+      "import": "./dist/client-runtime/src/projectContentSearch.js"
+    },
     "./client-runtime/user-message": {
       "types": "./dist/client-runtime/src/userMessage.d.ts",
       "import": "./dist/client-runtime/src/userMessage.js"
@@ -896,6 +972,10 @@
     "./client-runtime/handoff-request": {
       "types": "./dist/client-runtime/src/handoffRequest.d.ts",
       "import": "./dist/client-runtime/src/handoffRequest.js"
+    },
+    "./client-runtime/environments-map": {
+      "types": "./dist/client-runtime/src/environmentsMap.d.ts",
+      "import": "./dist/client-runtime/src/environmentsMap.js"
     },
     "./client-runtime/link-batch": {
       "types": "./dist/client-runtime/src/linkBatch.d.ts",
@@ -925,6 +1005,10 @@
       "types": "./dist/client-runtime/src/scheduledTaskWebhook.d.ts",
       "import": "./dist/client-runtime/src/scheduledTaskWebhook.js"
     },
+    "./client-runtime/scheduled-task-send-mode": {
+      "types": "./dist/client-runtime/src/scheduledTaskSendMode.d.ts",
+      "import": "./dist/client-runtime/src/scheduledTaskSendMode.js"
+    },
     "./client-runtime/scheduled-task-time-zone": {
       "types": "./dist/client-runtime/src/scheduledTaskTimeZone.d.ts",
       "import": "./dist/client-runtime/src/scheduledTaskTimeZone.js"
@@ -948,6 +1032,10 @@
     "./client-runtime/host-pressure-dismissals": {
       "types": "./dist/client-runtime/src/hostPressureDismissals.d.ts",
       "import": "./dist/client-runtime/src/hostPressureDismissals.js"
+    },
+    "./client-runtime/github-star-prompt": {
+      "types": "./dist/client-runtime/src/githubStarPrompt.d.ts",
+      "import": "./dist/client-runtime/src/githubStarPrompt.js"
     },
     "./client-runtime/environment": {
       "types": "./dist/client-runtime/src/environment/index.d.ts",
@@ -1177,6 +1265,10 @@
       "types": "./dist/client-runtime/src/state/usage.d.ts",
       "import": "./dist/client-runtime/src/state/usage.js"
     },
+    "./client-runtime/state/usage-selection": {
+      "types": "./dist/client-runtime/src/state/usageSelection.d.ts",
+      "import": "./dist/client-runtime/src/state/usageSelection.js"
+    },
     "./client-runtime/state/usage-progress": {
       "types": "./dist/client-runtime/src/state/usageProgress.d.ts",
       "import": "./dist/client-runtime/src/state/usageProgress.js"
@@ -1196,6 +1288,10 @@
     "./client-runtime/state/usage-access": {
       "types": "./dist/client-runtime/src/state/usageAccess.d.ts",
       "import": "./dist/client-runtime/src/state/usageAccess.js"
+    },
+    "./client-runtime/state/client-state": {
+      "types": "./dist/client-runtime/src/state/clientState.d.ts",
+      "import": "./dist/client-runtime/src/state/clientState.js"
     },
     "./client-runtime/state/shared-settings": {
       "types": "./dist/client-runtime/src/state/sharedSettings.d.ts",
@@ -1248,6 +1344,10 @@
     "./client-runtime/state/workspace": {
       "types": "./dist/client-runtime/src/state/workspace.d.ts",
       "import": "./dist/client-runtime/src/state/workspace.js"
+    },
+    "./client-runtime/thread-group-editor": {
+      "types": "./dist/client-runtime/src/threadGroupEditor.d.ts",
+      "import": "./dist/client-runtime/src/threadGroupEditor.js"
     },
     "./client-runtime/state/thread-groups": {
       "types": "./dist/client-runtime/src/state/threadGroups.d.ts",
@@ -1365,6 +1465,10 @@
       "types": "./dist/client-runtime/src/work-log/threadFeed.d.ts",
       "import": "./dist/client-runtime/src/work-log/threadFeed.js"
     },
+    "./client-runtime/work-log/entry-icon": {
+      "types": "./dist/client-runtime/src/work-log/entryIcon.d.ts",
+      "import": "./dist/client-runtime/src/work-log/entryIcon.js"
+    },
     "./client-runtime/work-log/presentation": {
       "types": "./dist/client-runtime/src/work-log/presentation.d.ts",
       "import": "./dist/client-runtime/src/work-log/presentation.js"
@@ -1381,6 +1485,10 @@
       "types": "./dist/client-runtime/src/work-log/embeddedScripts.d.ts",
       "import": "./dist/client-runtime/src/work-log/embeddedScripts.js"
     },
+    "./client-runtime/work-log/syntax-tokens": {
+      "types": "./dist/client-runtime/src/work-log/syntaxTokens.d.ts",
+      "import": "./dist/client-runtime/src/work-log/syntaxTokens.js"
+    },
     "./client-runtime/work-log/scroll-anchor": {
       "types": "./dist/client-runtime/src/work-log/scrollAnchor.d.ts",
       "import": "./dist/client-runtime/src/work-log/scrollAnchor.js"
@@ -1392,6 +1500,10 @@
     "./client-runtime/change-request-links": {
       "types": "./dist/client-runtime/src/changeRequestLinks.d.ts",
       "import": "./dist/client-runtime/src/changeRequestLinks.js"
+    },
+    "./client-runtime/thread-link-picker": {
+      "types": "./dist/client-runtime/src/threadLinkPicker.d.ts",
+      "import": "./dist/client-runtime/src/threadLinkPicker.js"
     },
     "./client-runtime/thread-pull-requests": {
       "types": "./dist/client-runtime/src/threadPullRequests.d.ts",
@@ -1505,6 +1617,10 @@
       "types": "./dist/client-runtime/src/pullRequestReply.d.ts",
       "import": "./dist/client-runtime/src/pullRequestReply.js"
     },
+    "./client-runtime/pull-request-list-merge": {
+      "types": "./dist/client-runtime/src/pullRequestListMerge.d.ts",
+      "import": "./dist/client-runtime/src/pullRequestListMerge.js"
+    },
     "./client-runtime/issue-presentation": {
       "types": "./dist/client-runtime/src/issuePresentation.d.ts",
       "import": "./dist/client-runtime/src/issuePresentation.js"
@@ -1552,6 +1668,90 @@
     "./client-runtime/pull-request-references": {
       "types": "./dist/client-runtime/src/pullRequestReferences.d.ts",
       "import": "./dist/client-runtime/src/pullRequestReferences.js"
+    },
+    "./client-runtime/composer-editor/rich-text": {
+      "types": "./dist/client-runtime/src/composerEditor/richText.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/richText.js"
+    },
+    "./client-runtime/composer-editor/rich-text-doc": {
+      "types": "./dist/client-runtime/src/composerEditor/richTextDoc.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/richTextDoc.js"
+    },
+    "./client-runtime/composer-editor/markdown-source": {
+      "types": "./dist/client-runtime/src/composerEditor/markdownSource.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/markdownSource.js"
+    },
+    "./client-runtime/composer-editor/code-block": {
+      "types": "./dist/client-runtime/src/composerEditor/codeBlock.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/codeBlock.js"
+    },
+    "./client-runtime/composer-editor/draft-history": {
+      "types": "./dist/client-runtime/src/composerEditor/draftHistory.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/draftHistory.js"
+    },
+    "./client-runtime/composer-editor/draft-history-cache": {
+      "types": "./dist/client-runtime/src/composerEditor/draftHistoryCache.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/draftHistoryCache.js"
+    },
+    "./client-runtime/composer-editor/undo-grouping": {
+      "types": "./dist/client-runtime/src/composerEditor/undoGrouping.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/undoGrouping.js"
+    },
+    "./client-runtime/composer-editor/text-direction": {
+      "types": "./dist/client-runtime/src/composerEditor/textDirection.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/textDirection.js"
+    },
+    "./client-runtime/composer-editor/list-continuation": {
+      "types": "./dist/client-runtime/src/composerEditor/listContinuation.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/listContinuation.js"
+    },
+    "./client-runtime/composer-editor/mentions": {
+      "types": "./dist/client-runtime/src/composerEditor/mentions.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/mentions.js"
+    },
+    "./client-runtime/composer-editor/inline-context-references": {
+      "types": "./dist/client-runtime/src/composerEditor/inlineContextReferences.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/inlineContextReferences.js"
+    },
+    "./client-runtime/composer-editor/selection": {
+      "types": "./dist/client-runtime/src/composerEditor/selection.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/selection.js"
+    },
+    "./client-runtime/composer-editor/attachment-insertion": {
+      "types": "./dist/client-runtime/src/composerEditor/attachmentInsertion.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/attachmentInsertion.js"
+    },
+    "./client-runtime/composer-editor/markdown-math": {
+      "types": "./dist/client-runtime/src/composerEditor/markdownMath.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/markdownMath.js"
+    },
+    "./terminal-ghostty/core": {
+      "types": "./dist/terminal-ghostty/src/core.d.ts",
+      "import": "./dist/terminal-ghostty/src/core.js"
+    },
+    "./terminal-ghostty/host": {
+      "types": "./dist/terminal-ghostty/src/host.d.ts",
+      "import": "./dist/terminal-ghostty/src/host.js"
+    },
+    "./terminal-ghostty/keyCodes": {
+      "types": "./dist/terminal-ghostty/src/keyCodes.d.ts",
+      "import": "./dist/terminal-ghostty/src/keyCodes.js"
+    },
+    "./terminal-ghostty/links": {
+      "types": "./dist/terminal-ghostty/src/links.d.ts",
+      "import": "./dist/terminal-ghostty/src/links.js"
+    },
+    "./terminal-ghostty/renderer": {
+      "types": "./dist/terminal-ghostty/src/renderer.d.ts",
+      "import": "./dist/terminal-ghostty/src/renderer.js"
+    },
+    "./terminal-ghostty/runtime": {
+      "types": "./dist/terminal-ghostty/src/runtime.d.ts",
+      "import": "./dist/terminal-ghostty/src/runtime.js"
+    },
+    "./terminal-ghostty/surface": {
+      "types": "./dist/terminal-ghostty/src/surface.d.ts",
+      "import": "./dist/terminal-ghostty/src/surface.js"
     },
     "./provider-core/client": {
       "types": "./dist/provider-core/src/client.d.ts",
@@ -1610,16 +1810,35 @@
     "@noble/curves": "1.9.1",
     "@noble/hashes": "1.8.0",
     "@pierre/diffs": "1.7.0-beta.4",
+    "@tiptap/core": "^3.31.3",
+    "@tiptap/extension-blockquote": "^3.31.3",
+    "@tiptap/extension-bold": "^3.31.3",
+    "@tiptap/extension-code": "^3.31.3",
+    "@tiptap/extension-code-block": "^3.31.3",
+    "@tiptap/extension-heading": "^3.31.3",
+    "@tiptap/extension-horizontal-rule": "^3.31.3",
+    "@tiptap/extension-italic": "^3.31.3",
+    "@tiptap/extension-list": "^3.31.3",
+    "@tiptap/extension-strike": "^3.31.3",
+    "@tiptap/extension-task-item": "^3.31.3",
+    "@tiptap/extension-task-list": "^3.31.3",
+    "@tiptap/pm": "^3.31.3",
+    "@types/culori": "^4.0.1",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
     "@types/three": "^0.180.0",
     "@zip.js/zip.js": "2.25.0",
+    "culori": "^4.0.2",
     "effect": "4.2.0",
+    "emoji-regex": "10.6.0",
     "emojibase-data": "18.0.0",
     "get-east-asian-width": "^1.6.0",
-    "gt-i18n": "2.0.0-samsara.15",
+    "gt-i18n": "12.0.0-samsara.21",
     "hast-util-sanitize": "^5.0.2",
+    "jsonc-parser": "3.3.1",
     "jszip": "3.10.1",
+    "koffi": "3.3.6",
+    "lucide": "0.564.0",
     "mdast-util-directive": "3.1.0",
     "mdast-util-to-hast": "^13.2.1",
     "micromark-extension-directive": "4.0.0",
@@ -1637,6 +1856,7 @@
     "remark-rehype": "11.1.2",
     "three": "0.180.0",
     "unbash": "^5.0.0",
+    "unicode-segmenter": "0.17.3",
     "unified": "11.0.5",
     "yaml": "^2.9.0"
   },

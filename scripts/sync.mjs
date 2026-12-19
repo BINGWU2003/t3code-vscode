@@ -47,6 +47,11 @@ replaceOutputs(generated, (backup) => {
     )}\n`,
   )
   fs.cpSync(`${web}/public`, 't3-web/public', { recursive: true })
+  const terminal = `${root}/packages/terminal-ghostty/src`
+  if (fs.existsSync(terminal)) {
+    fs.copyFileSync(`${terminal}/fonts/LICENSE`, 't3-web/public/LICENSE.nerd-fonts')
+    fs.writeFileSync('t3-web/public/LICENSE.ghostty', execFileSync('git', ['-C', root, 'show', 'HEAD:native/libghostty-vt/LICENSE']))
+  }
   fs.copyFileSync(`${web}/gt.config.json`, 't3-web/gt.config.json')
   fs.copyFileSync(`${root}/LICENSE`, 't3-web/LICENSE.t3code')
   for (const file of fs.readdirSync(`${web}/src`, { recursive: true, withFileTypes: true })) {
