@@ -27,6 +27,31 @@ test('rejects mismatched tags, commits and non-public releases', () => {
     assert.throws(() => validateRelease({ ...release, ...change }, release.tag_name, sha))
 })
 
+test('shallow checkout fetches only the locked tag and rejects a mismatched tag', (t) => {
+  const cwd = process.cwd()
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 't3-shallow-'))
+  process.chdir(temp)
+  t.after(() => {
+    process.chdir(cwd)
+    fs.rmSync(temp, { recursive: true, force: true })
+  })
+  execFileSync('git', ['init', '-q', 'source'])
+  const source = (...args) => execFileSync('git', ['-C', 'source', ...args], { encoding: 'utf8' }).trim()
+  for (const tag of ['v0.1.15', 'v0.1.16']) {
+    source('-c', 'user.name=test', '-c', 'user.email=test@example.org', '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-qm', tag)
+    source('tag', tag)
+  }
+  const current = { tag: 'v0.1.16', commit: source('rev-parse', 'HEAD'), releasedAt: release.published_at }
+  fs.writeFileSync(lock, JSON.stringify(current))
+  execFileSync('git', ['clone', '-q', '--no-local', '--depth=1', '--no-tags', 'source', upstream])
+  assert.equal(git('tag'), '')
+  assert.deepEqual(currentRelease(), current)
+  assert.equal(git('tag'), current.tag)
+  assert.equal(git('rev-parse', '--is-shallow-repository'), 'true')
+  fs.writeFileSync(lock, JSON.stringify({ ...current, tag: 'v0.1.15' }))
+  assert.throws(() => currentRelease(), /提交是否一致/)
+})
+
 test('failed sync, install, build and test restore the original checkout and outputs', (t) => {
   const cwd = process.cwd()
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 't3-test-'))

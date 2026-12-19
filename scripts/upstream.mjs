@@ -11,6 +11,14 @@ export const json = file => JSON.parse(fs.readFileSync(file, 'utf8'))
 export const git = (...args) => execFileSync('git', ['-C', upstream, ...args], { encoding: 'utf8' }).trim()
 export const stable = /^v\d+\.\d+\.\d+$/
 
+function releaseCommit(tag) {
+  const ref = `refs/tags/${tag}`
+  // A shallow submodule checkout can fetch the pinned commit without its tag.
+  if (!git('tag', '--list', tag) && git('rev-parse', '--is-shallow-repository') === 'true')
+    git('fetch', '--no-tags', '--depth=1', 'origin', `${ref}:${ref}`)
+  return git('rev-parse', '--verify', `${ref}^{commit}`)
+}
+
 export function currentRelease() {
   const current = json(lock)
   if (!fs.existsSync(`${upstream}/.git`))
@@ -18,7 +26,7 @@ export function currentRelease() {
   if (!stable.test(current.tag) || !/^[a-f0-9]{40}$/.test(current.commit)
     || !Number.isFinite(Date.parse(current.releasedAt))
     || git('rev-parse', 'HEAD') !== current.commit
-    || git('rev-parse', '--verify', `refs/tags/${current.tag}^{commit}`) !== current.commit
+    || releaseCommit(current.tag) !== current.commit
     || git('status', '--porcelain', '--untracked-files=all')) {
     throw new Error(`请检查子模块工作区、tag 与 ${lock} 的提交是否一致`)
   }
