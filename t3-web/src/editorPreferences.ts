@@ -21,6 +21,7 @@ import { markedTextEnglish, type MarkedText } from "t3-sdk/client-runtime/errors
 import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
 import { readEnvironmentScope } from "./state/session";
+import { useIsClientHostEnvironment } from "./state/clientHostEnvironment";
 
 const LAST_EDITOR_KEY = "t3code:last-editor";
 
@@ -97,6 +98,7 @@ export function useOpenInPreferredEditor(
   projectRoot?: string,
 ) {
   const m = useMessages();
+  const isClientHost = useIsClientHostEnvironment(environmentId);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {
     reportFailure: false,
   });
@@ -133,10 +135,10 @@ export function useOpenInPreferredEditor(
         ),
       );
     }
-    if (window.t3Host.local && window.t3Host.open(targetPath,projectRoot)) {
-      return AsyncResult.success("vscode" as EditorId);
-    }
     const editor = resolveAndPersistPreferredEditor(availableEditors);
+    if (editor === "vscode" && isClientHost && window.t3Host?.local && window.t3Host.open(targetPath, projectRoot)) {
+      return AsyncResult.success(editor);
+    }
     if (!editor) {
       return AsyncResult.failure(
         Cause.fail(
