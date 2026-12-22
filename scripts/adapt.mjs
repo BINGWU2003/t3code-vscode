@@ -20,39 +20,11 @@ patch(
   `    openExternal: async (url) => {
         if (window.t3Host) return window.t3Host.openExternal(url);`,
 )
+// Webviews need the same external opener as buttons for modified anchor clicks.
 patch(
   'lib/openPullRequestLink.ts',
-  '    if (!openInApp || shouldOpenPullRequestExternally(event)) return false;',
-  `    if (window.t3Host && sourceControlClients.parseChangeRequestUrl(targetUrl)) {
-      window.t3Host.openExternal(targetUrl, event);
-      return true;
-    }
-    if (!openInApp || shouldOpenPullRequestExternally(event)) return false;`,
-)
-patch(
-  'lib/openPullRequestLink.ts',
-  `    event.stopPropagation();
-    const openInBrowser = shouldOpenPullRequestExternally(event);`,
-  `    if (window.t3Host) {
-      window.t3Host.openExternal(prUrl, event);
-      return false;
-    }
-    event.stopPropagation();
-    const openInBrowser = shouldOpenPullRequestExternally(event);`,
-)
-patch(
-  'browser/useOpenLink.ts',
-  'import { recordVisitForThread }',
-  `import { sourceControlClients } from "t3-sdk/client-runtime/source-control-clients";
-import { recordVisitForThread }`,
-)
-patch(
-  'browser/useOpenLink.ts',
-  '    const targetThreadRef = options.threadRef ?? threadRef;',
-  `    if (window.t3Host && sourceControlClients.parseChangeRequestUrl(url)) {
-      return openInSystemBrowser(url);
-    }
-    const targetThreadRef = options.threadRef ?? threadRef;`,
+  'if (openInBrowser && isAnchor) return false;',
+  'if (openInBrowser && isAnchor && !window.t3Host) return false;',
 )
 patch(
   'components/ChatMarkdown.tsx',
@@ -296,64 +268,23 @@ patch(
 )
 patch(
   'editorPreferences.ts',
-  'const editor = resolveAndPersistPreferredEditor(availableEditors);',
-  `if (window.t3Host.local && window.t3Host.open(targetPath,projectRoot)) {
-      return AsyncResult.success("vscode" as EditorId);
-    }
-    const editor = resolveAndPersistPreferredEditor(availableEditors);`,
+  'import { readEnvironmentScope } from "./state/session";',
+  `import { readEnvironmentScope } from "./state/session";
+import { useIsClientHostEnvironment } from "./state/clientHostEnvironment";`,
 )
 patch(
-  'rightPanelStore.ts',
-  `import {
-  parseScopedThreadKey,
-  scopedThreadKey,
-  scopeThreadRef,
-} from "t3-sdk/client-runtime/environment";`,
-  `import {
-  parseScopedThreadKey,
-  scopedThreadKey,
-  scopeProjectRef,
-  scopeThreadRef,
-} from "t3-sdk/client-runtime/environment";
-import { readProject, readThreadShell } from "./state/entities";`,
+  'editorPreferences.ts',
+  '  const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {',
+  `  const isClientHost = useIsClientHostEnvironment(environmentId);
+  const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {`,
 )
 patch(
-  'rightPanelStore.ts',
-  `      openFile: (ref, requestedPath, line, tabMode = "kept") =>
-        set((state) =>`,
-  `      openFile: (ref, requestedPath, line, tabMode = "kept") => {
-        if (
-          window.t3Host?.local &&
-          requestedPath !== "." &&
-          !/\\.(?:png|jpe?g|gif|webp|avif|bmp|ico|heic|mp4|webm|mov|m4v|mp3|wav|ogg|m4a|flac|pdf)$/i.test(
-            requestedPath,
-          )
-        ) {
-          const shell = readThreadShell(ref);
-          const project = shell ? readProject(scopeProjectRef(ref.environmentId, shell.projectId)) : null;
-          const root = shell?.worktreePath ?? project?.workspaceRoot ?? window.t3Host.primaryFolder;
-          const target = line ? \`\${requestedPath}:\${line}\` : requestedPath;
-          if (window.t3Host.open(target, root)) return;
-        }
-        set((state) =>`,
-)
-patch(
-  'rightPanelStore.ts',
-  `                  : withoutStandaloneExplorer.map((entry, index) =>
-                      index === previewIndex ? surface : entry,
-                    ),
-            };
-          }),
-        ),
-      keepFile:`,
-  `                  : withoutStandaloneExplorer.map((entry, index) =>
-                      index === previewIndex ? surface : entry,
-                    ),
-            };
-          }),
-        );
-      },
-      keepFile:`,
+  'editorPreferences.ts',
+  '    const editor = resolveAndPersistPreferredEditor(availableEditors);',
+  `    const editor = resolveAndPersistPreferredEditor(availableEditors);
+    if (editor === "vscode" && isClientHost && window.t3Host?.local && window.t3Host.open(targetPath, projectRoot)) {
+      return AsyncResult.success(editor);
+    }`,
 )
 patch(
   'components/T3AppIcon.tsx',

@@ -117,7 +117,6 @@ window.addEventListener('message', async (e) => {
     origin,
     token: token ?? null,
     local,
-    primaryFolder: folders[0] ?? '',
     ws: origin.replace(/^http/, 'ws'),
     matches: (path) => matchPathScore(path, folders) > 0,
     matchScore: (path) => matchPathScore(path, folders),
@@ -125,9 +124,7 @@ window.addEventListener('message', async (e) => {
     matchProjectGroups: (groups) => matchWorkspaceProjectGroups(groups, folders),
     pair: requestPair,
     reload: () => api.postMessage({ type: 'reload' }),
-    openExternal: (url, event) => {
-      event?.preventDefault()
-      event?.stopPropagation()
+    openExternal: (url) => {
       api.postMessage({ type: 'openExternal', channel, url: url.startsWith('//') ? `https:${url}` : url })
     },
     appActivation: local ? {

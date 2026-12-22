@@ -1,10 +1,8 @@
 import {
   parseScopedThreadKey,
   scopedThreadKey,
-  scopeProjectRef,
   scopeThreadRef,
 } from "t3-sdk/client-runtime/environment";
-import { readProject, readThreadShell } from "./state/entities";
 import { EnvironmentId, RunId, ThreadId, type ScopedThreadRef } from "t3-sdk/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -1317,20 +1315,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           }));
         }),
-      openFile: (ref, requestedPath, line, tabMode = "kept") => {
-        if (
-          window.t3Host?.local &&
-          requestedPath !== "." &&
-          !/\.(?:png|jpe?g|gif|webp|avif|bmp|ico|heic|mp4|webm|mov|m4v|mp3|wav|ogg|m4a|flac|pdf)$/i.test(
-            requestedPath,
-          )
-        ) {
-          const shell = readThreadShell(ref);
-          const project = shell ? readProject(scopeProjectRef(ref.environmentId, shell.projectId)) : null;
-          const root = shell?.worktreePath ?? project?.workspaceRoot ?? window.t3Host.primaryFolder;
-          const target = line ? `${requestedPath}:${line}` : requestedPath;
-          if (window.t3Host.open(target, root)) return;
-        }
+      openFile: (ref, requestedPath, line, tabMode = "kept") =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             if (requestedPath === ".") {
@@ -1370,8 +1355,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                     ),
             };
           }),
-        );
-      },
+        ),
       keepFile: (ref, requestedPath) =>
         set((state) => {
           const threadKey = scopedThreadKey(rightPanelHostRef(ref));
