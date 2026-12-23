@@ -1,0 +1,67 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const process = require('node:process')
+const { setTimeout: delay } = require('node:timers/promises')
+const { chromium } = require('playwright-core')
+const vscode = require('vscode')
+
+exports.run = async function () {
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.T3_TEST_PORT}`, { timeout: 15000 })
+  const command = vscode.commands.executeCommand
+  async function find(selector) {
+    for (let i = 0; i < 160; i++) {
+      for (const page of browser.contexts()[0].pages()) {
+        for (const frame of page.frames()) {
+          const target = frame.locator(selector).first()
+          if (await target.isVisible().catch(() => false))
+            return target
+        }
+      }
+      await delay(250)
+    }
+    throw new Error(`Missing webview control ${selector}`)
+  }
+  try {
+    await command('t3code.editor')
+    const token = await find('#pairing-token')
+    const file = path.join(process.env.T3_TEST_DIR, 'pair')
+    await token.fill(fs.readFileSync(file, 'utf8'))
+    fs.unlinkSync(file)
+    await token.press('Enter')
+    const input = await find('[data-testid="composer-editor"][contenteditable="true"]')
+    console.log('Paired, added test project and loaded composer')
+    await input.click()
+    await input.pressSequentially('example')
+    await input.press('ControlOrMeta+a')
+    await input.press('Backspace')
+    assert.equal((await input.textContent()).trim(), '')
+    await input.evaluate((el) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/plain', 'first line\n第二行')
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+    })
+    await input.getByText('第二行', { exact: false }).first().waitFor({ timeout: 6000 })
+    await input.press('ControlOrMeta+z')
+    await input.getByText('第二行', { exact: false }).first().waitFor({ state: 'hidden', timeout: 6000 })
+    const uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri, 'sample.ts')
+    await command('t3code.insert', uri, [uri])
+    await input.getByText('sample.ts', { exact: false }).first().waitFor({ timeout: 6000 })
+    const opened = await input.evaluate(() => {
+      const host = window.t3Host
+      return host.openChatFile(host.environmentId, async () => 'sample.ts:2:3', host.folders[0])
+    })
+    assert.equal(opened, true)
+    const editor = vscode.window.visibleTextEditors.find(e => e.document.uri.fsPath === uri.fsPath)
+    assert.ok(editor?.selection.start.isEqual(new vscode.Position(1, 2)))
+    editor.selection = new vscode.Selection(1, 0, 1, 16)
+    await command('t3code.insert')
+    await input.locator('xpath=ancestor::form').getByText('sample.ts', { exact: false }).nth(1).waitFor({ timeout: 6000 })
+    await command('t3code.open')
+    await command('t3code.editor')
+    console.log('Passed composer editing, file and selection references, and file navigation')
+  }
+  finally {
+    await browser.close()
+  }
+}

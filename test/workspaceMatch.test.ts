@@ -57,3 +57,25 @@ describe('workspaceMatch', () => {
     expect(matchWorkspaceProjectGroups(groups, ['D:\\code\\unknown'])).toEqual([])
   })
 })
+
+it('selects the deepest worktree even outside the project, without mixing checkouts', async () => {
+  const { workspaceChoices } = await import('../t3-web/workspaceMatch.js')
+  const project = { environmentId: 'local', id: 'main', workspaceRoot: 'D:/repo' }
+  const thread = { environmentId: 'local', projectId: 'main', worktreePath: 'D:/work/feature' }
+  const main = { ...thread, worktreePath: null }
+  const choices = (path: string) => workspaceChoices([project], [thread, main, { ...thread, archivedAt: 'then' }, { ...thread, lineage: { parentThreadId: 'child' } }], [path])
+  expect(choices('d:\\work\\feature\\src')).toMatchObject([{ project, threads: [thread] }])
+  expect(choices('D:/repo')).toMatchObject([{ project, threads: [main] }])
+  expect(choices('D:/work/feature2')).toEqual([])
+  expect(workspaceChoices([project, { ...project, id: 'other' }], [], ['D:/repo'])).toHaveLength(2)
+})
+
+it('keeps matching worktree projects visible for each folder and excludes other hosts', () => {
+  const groups = ['remote', 'local'].map(environmentId => ({
+    projectKey: environmentId,
+    memberProjects: [{ id: 'main', environmentId, workspaceRoot: 'D:/app' }],
+  }))
+  const threads = [{ environmentId: 'local', projectId: 'main', worktreePath: 'D:/work/feature' }]
+  expect(matchWorkspaceProjectGroups(groups, ['D:/work/feature/src'], threads, 'local')).toEqual(['local'])
+  expect(matchWorkspaceProjectGroups(groups, ['D:/app'], threads, 'local')).toEqual(['local'])
+})

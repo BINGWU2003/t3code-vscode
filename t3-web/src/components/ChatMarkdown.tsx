@@ -1335,7 +1335,12 @@ function useChatMarkdownState(
         resolveCopyPaths={async () =>
           markdownFileCopyPaths(fileLinkMeta, await resolveHostPath(), cwd)
         }
-        onOpenInPanel={(path) => openFileInPanel(fileLinkMeta, path)}
+        onOpenInPanel={async (path) => {
+          if (isClientHost && await window.t3Host?.openChatFile(
+            environmentId, async () => markdownFileEditorTarget(fileLinkMeta, await resolveHostPath()), cwd,
+          )) return;
+          openFileInPanel(fileLinkMeta, path);
+        }}
         resolveOpenInDiff={() => resolveOpenInDiff(fileLinkMeta)}
         onOpenMedia={
           threadRef && canPreviewMedia

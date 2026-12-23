@@ -64,6 +64,12 @@ $manifest = Get-Content -Raw package.json | ConvertFrom-Json
 pnpm ext:publish "./$($manifest.name)-$($manifest.version).vsix"
 ```
 
+## VS Code 集成测试
+
+运行 `pnpm build` 后执行 `pnpm test:integration`。测试使用临时 T3 数据目录、工作区、配对码和独立 VS Code 配置。它会启动本机服务及扩展开发窗口，验证配对、自动添加项目、编辑操作、文件和选区引用以及文件跳转，不发送助手消息。
+
+可将 `VSCODE_TEST_EXE` 指向本机 VS Code 可执行文件，未设置时测试工具会下载 VS Code。Windows 默认尝试桌面端内置的 T3 CLI，其他环境使用 PATH 中的 `t3`。也可设置 `T3_TEST_CLI` 指向与锁定版本匹配的可执行文件。测试需要图形环境。
+
 ## 验收
 
 在测试用 T3 服务中添加空项目。先从插件发送一条无工具调用的消息，再用 `t3 thread list` 与 `t3 thread show` 核对。通过 `t3 thread send` 发回另一条消息，确认插件无需刷新即可看到。测试服务使用单独的 `--base-dir`，确保 CLI 和插件目标一致。最后关闭服务再恢复，检查离线提示和重新连接。

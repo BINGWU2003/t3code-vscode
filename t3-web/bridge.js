@@ -1,3 +1,5 @@
+import { keepEditorShortcut } from './editing'
+import { createClient } from '../src/protocol'
 import {
   matchPathScore,
   matchWorkspaceProjectGroups,
@@ -5,6 +7,7 @@ import {
 } from './workspaceMatch.js'
 
 const api = acquireVsCodeApi()
+document.addEventListener('keydown', keepEditorShortcut)
 const channel = document.querySelector('meta[name=t3-channel]').content
 const connectRoot = document.getElementById('t3-connect')
 const titleEl = document.getElementById('t3c-title')
@@ -18,9 +21,11 @@ const footnoteEl = document.getElementById('t3c-footnote')
 const composerInsertHandlers = new Set()
 let openWorkspace
 let workspaceReady = false
-const pendingPairs = new Map()
-const pendingQuotes = new Map()
-let pairSeq = 0
+const client = createClient(channel, message => api.postMessage(message))
+const emit = event => client.event({ ...event, kind: 'event' })
+window.addEventListener('pagehide', () => client.dispose(), { once: true })
+let settings
+let workspaceRevision = 0
 
 function renderState(state) {
   const mode = state?.mode || 'searching'
@@ -58,14 +63,6 @@ function renderState(state) {
   footnoteEl.innerHTML = '如果问题持续出现，请检查服务版本是否兼容，或重新加载窗口。'
 }
 
-function requestPair(raw) {
-  const id = String(++pairSeq)
-  return new Promise((resolve, reject) => {
-    pendingPairs.set(id, { resolve, reject })
-    api.postMessage({ type: 'pairRequest', id, channel, raw })
-  })
-}
-
 function insert(payload) {
   if (!payload) return
   for (const handler of [...composerInsertHandlers].reverse()) {
@@ -75,31 +72,30 @@ function insert(payload) {
       // Try next mounted composer if one rejects.
     }
   }
-  api.postMessage({ type: 'noComposer' })
+  emit({ type: 'noComposer' })
 }
 
-retryBtn.addEventListener('click', () => api.postMessage({ type: 'retry' }))
-settingsBtn.addEventListener('click', () => api.postMessage({ type: 'openSettings' }))
+retryBtn.addEventListener('click', () => emit({ type: 'retry' }))
+settingsBtn.addEventListener('click', () => emit({ type: 'openSettings' }))
 
 window.addEventListener('message', async (e) => {
   if (e.data?.channel !== channel) return
   const data = e.data
+  if (data.kind === 'response') return client.receive(data)
+  if (data.kind !== 'event') return
+  if (data.type === 'settings') {
+    const previous = settings
+    settings = data.settings
+    if (previous && (JSON.stringify(settings.folders) !== JSON.stringify(previous.folders) ||
+        settings.autoOpenWorkspace !== previous.autoOpenWorkspace)) {
+      workspaceRevision++
+      window.dispatchEvent(new Event('t3-workspace'))
+    }
+    return
+  }
   if (data.type === 'addProject') {
     if (workspaceReady && openWorkspace) openWorkspace(data.request)
-    else api.postMessage({ type: 'addProjectError', message: '请等待本机 T3 项目列表加载完成后重试。' })
-    return
-  }
-  if (data.type === 'quoteResult') {
-    pendingQuotes.get(data.id)?.(data.opened === true)
-    return
-  }
-  if (data.type === 'pairResult' && typeof data.id === 'string') {
-    const entry = pendingPairs.get(data.id)
-    if (entry) {
-      pendingPairs.delete(data.id)
-      if (data.token) entry.resolve(data.token)
-      else entry.reject(new Error(data.error || '配对失败，请检查凭据后重试。'))
-    }
+    else emit({ type: 'addProjectError', message: '请等待本机 T3 项目列表加载完成后重试。' })
     return
   }
   if (data.type === 'status') {
@@ -112,20 +108,26 @@ window.addEventListener('message', async (e) => {
     return
   }
   if (data.type !== 'start' || window.t3Host) return
-  const { origin, token, folders, local } = data
+  const { origin, token, environmentId, local } = data
+  settings = data.settings
   window.t3Host = {
     origin,
     token: token ?? null,
     local,
     ws: origin.replace(/^http/, 'ws'),
-    matches: (path) => matchPathScore(path, folders) > 0,
-    matchScore: (path) => matchPathScore(path, folders),
-    pickProject: (projects, connectedIds) => pickWorkspaceProject(projects, folders, connectedIds),
-    matchProjectGroups: (groups) => matchWorkspaceProjectGroups(groups, folders),
-    pair: requestPair,
-    reload: () => api.postMessage({ type: 'reload' }),
+    environmentId,
+    get folders() { return settings.folders },
+    get revision() { return workspaceRevision },
+    get autoOpenWorkspace() { return settings.autoOpenWorkspace },
+    chooseWorkspace: (folder, candidates) => client.request('chooseWorkspace', { folder, candidates }),
+    matches: (path) => matchPathScore(path, settings.folders) > 0,
+    matchScore: (path) => matchPathScore(path, settings.folders),
+    pickProject: (projects, connectedIds) => pickWorkspaceProject(projects, settings.folders, connectedIds),
+    matchProjectGroups: (groups, threads) => matchWorkspaceProjectGroups(groups, settings.folders, threads, local ? environmentId : undefined),
+    pair: raw => client.request('pair', raw),
+    reload: () => emit({ type: 'reload' }),
     openExternal: (url) => {
-      api.postMessage({ type: 'openExternal', channel, url: url.startsWith('//') ? `https:${url}` : url })
+      emit({ type: 'openExternal', url: url.startsWith('//') ? `https:${url}` : url })
     },
     appActivation: local ? {
       onRequest(handler) {
@@ -136,36 +138,33 @@ window.addEventListener('message', async (e) => {
         workspaceReady = ready
       },
       async complete(result) {
-        if (!result.ok) api.postMessage({ type: 'addProjectError', message: result.message })
+        if (!result.ok) emit({ type: 'addProjectError', message: result.message })
       },
     } : undefined,
     registerComposerInsert: (handler) => {
       composerInsertHandlers.add(handler)
-      api.postMessage({ type: 'composerReady', channel, ready: true })
+      emit({ type: 'composerReady', ready: true })
       return () => {
         composerInsertHandlers.delete(handler)
         if (!composerInsertHandlers.size)
-          api.postMessage({ type: 'composerReady', channel, ready: false })
+          emit({ type: 'composerReady', ready: false })
       }
     },
-    openQuote: (id) => {
-      if (!local || !id.startsWith('vscode-')) return Promise.resolve(false)
-      if (pendingQuotes.has(id)) return Promise.resolve(true)
-      return new Promise((resolve) => {
-        const finish = (opened) => {
-          clearTimeout(timer)
-          pendingQuotes.delete(id)
-          resolve(opened)
-        }
-        const timer = setTimeout(() => finish(false), 60000)
-        pendingQuotes.set(id, finish)
-        api.postMessage({ type: 'openQuote', id })
-      })
+    openQuote: id => local && id.startsWith('vscode-')
+      ? client.request('openQuote', id).catch(() => false) : Promise.resolve(false),
+    async openChatFile(targetId, resolve, root) {
+      const mode = settings.fileOpenMode
+      if (!local || targetId !== environmentId || !['auto', 'vscode'].includes(mode)) return false
+      try {
+        const path = await resolve()
+        return await client.request('openFile', { path, root, workspaceOnly: mode === 'auto' })
+      } catch {
+        return false
+      }
     },
     open: (path, root) => {
       if (!path || (!root && !/^(file:|[a-z]:[\\/]|\/)/i.test(path))) return false
-      api.postMessage({ type: 'file', path, root })
-      return true
+      return client.request('openFile', { path, root }).catch(() => false)
     },
   }
   connectRoot.hidden = true
@@ -179,4 +178,4 @@ window.addEventListener('message', async (e) => {
   }
 })
 
-api.postMessage({ type: 'ready', channel })
+emit({ type: 'ready' })
