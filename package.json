@@ -2,7 +2,7 @@
   "publisher": "BINGWU2003",
   "name": "t3code-vscode",
   "displayName": "T3 Code for VS Code",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "packageManager": "pnpm@10.27.0",
   "description": "Connect to your T3 Code server on Windows, chat with coding agents in the sidebar or editor, and reference files and selections. This extension is independently developed by the community and is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.",
