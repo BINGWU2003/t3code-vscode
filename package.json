@@ -27,6 +27,10 @@
   ],
   "main": "./dist/index.cjs",
   "icon": "res/icon.png",
+  "galleryBanner": {
+    "color": "#0F214D",
+    "theme": "dark"
+  },
   "files": [
     "CHANGELOG.md",
     "LICENSE.md",

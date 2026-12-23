@@ -1,48 +1,93 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="bg" x1="24" y1="16" x2="232" y2="244" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3382FF"/>
-      <stop offset="52%" stop-color="#1D5CE0"/>
-      <stop offset="100%" stop-color="#133DA8"/>
+    <linearGradient id="bg" x1="20" y1="14" x2="236" y2="242" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2676FF"/>
+      <stop offset="48%" stop-color="#164AC7"/>
+      <stop offset="100%" stop-color="#0B2366"/>
     </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="38%" r="58%">
-      <stop offset="0%" stop-color="#7CB4FF" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#1D5CE0" stop-opacity="0"/>
+    <radialGradient id="glow" cx="44%" cy="32%" r="62%">
+      <stop offset="0%" stop-color="#7CC2FF" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#2563EB" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0B2366" stop-opacity="0"/>
     </radialGradient>
-    <clipPath id="clip">
+    <linearGradient id="glyph" x1="128" y1="84" x2="128" y2="174" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DCEBFF"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+      <stop offset="50%" stop-color="#93C5FD" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+    </linearGradient>
+    <clipPath id="squircle">
       <rect x="12" y="12" width="232" height="232" rx="54"/>
     </clipPath>
-    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
-      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#081C54" flood-opacity="0.32"/>
+    <filter id="glyphShadow" x="-18%" y="-18%" width="136%" height="146%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5.5" flood-color="#06143D" flood-opacity="0.42"/>
+    </filter>
+    <filter id="sparkGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#BAE6FD" flood-opacity="0.75"/>
     </filter>
   </defs>
-  <g clip-path="url(#clip)">
+
+  <g clip-path="url(#squircle)">
     <rect x="12" y="12" width="232" height="232" fill="url(#bg)"/>
     <rect x="12" y="12" width="232" height="232" fill="url(#glow)"/>
-    <g stroke="#FFFFFF" stroke-opacity="0.13" stroke-width="1.2">
-      <line x1="44" y1="12" x2="44" y2="244"/>
-      <line x1="86" y1="12" x2="86" y2="244"/>
-      <line x1="128" y1="12" x2="128" y2="244"/>
-      <line x1="170" y1="12" x2="170" y2="244"/>
-      <line x1="212" y1="12" x2="212" y2="244"/>
-      <line x1="12" y1="44" x2="244" y2="44"/>
-      <line x1="12" y1="86" x2="244" y2="86"/>
-      <line x1="12" y1="128" x2="244" y2="128"/>
-      <line x1="12" y1="170" x2="244" y2="170"/>
-      <line x1="12" y1="212" x2="244" y2="212"/>
+
+    <!-- Architectural blueprint grid -->
+    <g stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1">
+      <line x1="40" y1="12" x2="40" y2="244"/>
+      <line x1="76" y1="12" x2="76" y2="244"/>
+      <line x1="112" y1="12" x2="112" y2="244"/>
+      <line x1="144" y1="12" x2="144" y2="244"/>
+      <line x1="180" y1="12" x2="180" y2="244"/>
+      <line x1="216" y1="12" x2="216" y2="244"/>
+      <line x1="12" y1="40" x2="244" y2="40"/>
+      <line x1="12" y1="76" x2="244" y2="76"/>
+      <line x1="12" y1="112" x2="244" y2="112"/>
+      <line x1="12" y1="144" x2="244" y2="144"/>
+      <line x1="12" y1="180" x2="244" y2="180"/>
+      <line x1="12" y1="216" x2="244" y2="216"/>
     </g>
-    <circle cx="158" cy="134" r="40" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.25" stroke-dasharray="4 4"/>
+
+    <!-- Construction circle -->
+    <circle cx="128" cy="129" r="66" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.25" stroke-dasharray="4 5"/>
+
+    <!-- Inner technical frame (echoes activity bar icon) with break for top-right spark -->
+    <path
+      d="M 164 38 H 66 A 28 28 0 0 0 38 66 V 190 A 28 28 0 0 0 66 218 H 190 A 28 28 0 0 0 218 190 V 90"
+      fill="none"
+      stroke="#FFFFFF"
+      stroke-opacity="0.30"
+      stroke-width="2.2"
+      stroke-linecap="round"
+    />
+
+    <!-- Technical drafting ticks and crosshair -->
     <g stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.5" stroke-linecap="round">
-      <line x1="45" y1="62" x2="124" y2="62"/>
-      <line x1="45" y1="57" x2="45" y2="67"/>
-      <line x1="124" y1="57" x2="124" y2="67"/>
-      <line x1="134" y1="196" x2="211" y2="196"/>
-      <line x1="134" y1="191" x2="134" y2="201"/>
-      <line x1="211" y1="191" x2="211" y2="201"/>
-      <path d="M196 48v10M191 53h10"/>
-      <path d="M56 192v10M51 197h10"/>
+      <line x1="56" y1="60" x2="116" y2="60"/>
+      <line x1="56" y1="55" x2="56" y2="65"/>
+      <line x1="116" y1="55" x2="116" y2="65"/>
+      <line x1="140" y1="196" x2="200" y2="196"/>
+      <line x1="140" y1="191" x2="140" y2="201"/>
+      <line x1="200" y1="191" x2="200" y2="201"/>
+      <path d="M 62 191 V 201 M 57 196 H 67"/>
     </g>
-    <path filter="url(#shadow)" fill="#FFFFFF" transform="translate(17.687 14.848) scale(1.758585)" d="M33.4509 93V47.56H15.5309V37H64.3309V47.56H46.4109V93H33.4509ZM86.7253 93.96C82.832 93.96 78.9653 93.4533 75.1253 92.44C71.2853 91.3733 68.032 89.88 65.3653 87.96L70.4053 78.04C72.5386 79.5867 75.0186 80.8133 77.8453 81.72C80.672 82.6267 83.5253 83.08 86.4053 83.08C89.6586 83.08 92.2186 82.44 94.0853 81.16C95.952 79.88 96.8853 78.12 96.8853 75.88C96.8853 73.7467 96.0586 72.0667 94.4053 70.84C92.752 69.6133 90.0853 69 86.4053 69H80.4853V60.44L96.0853 42.76L97.5253 47.4H68.1653V37H107.365V45.4L91.8453 63.08L85.2853 59.32H89.0453C95.9253 59.32 101.125 60.8667 104.645 63.96C108.165 67.0533 109.925 71.0267 109.925 75.88C109.925 79.0267 109.099 81.9867 107.445 84.76C105.792 87.48 103.259 89.6933 99.8453 91.4C96.432 93.1067 92.0586 93.96 86.7253 93.96Z"/>
+
+    <!-- Signature 4-point coding spark -->
+    <path
+      filter="url(#sparkGlow)"
+      fill="#FFFFFF"
+      d="M 200 39 L 203.6 50.4 L 215 54 L 203.6 57.6 L 200 69 L 196.4 57.6 L 185 54 L 196.4 50.4 Z"
+    />
+
+    <!-- Original architectural geometric T3 monogram -->
+    <g filter="url(#glyphShadow)" fill="url(#glyph)">
+      <path d="M 55 84 H 115 Q 118 84 118 87 V 99 Q 118 102 115 102 H 94.5 V 171 Q 94.5 174 91.5 174 H 78.5 Q 75.5 174 75.5 171 V 102 H 55 Q 52 102 52 99 V 87 Q 52 84 55 84 Z"/>
+      <path d="M 139 84 H 197 Q 200 84 200 87 V 97 Q 200 100 198 102 L 179 120 C 195 121.5 204 131.5 204 146.5 C 204 163 190 174 169 174 C 153 174 141 168 134 160 Q 132 158 134 155 L 142 146 Q 144 144 146 146 C 152 153 159 156 169 156 C 179.5 156 185 152 185 146 C 185 140 179.5 136 168 136 H 156 Q 153 136 153 133 V 124 Q 153 121 155 119 L 173 102 H 139 Q 136 102 136 99 V 87 Q 136 84 139 84 Z"/>
+    </g>
   </g>
-  <rect x="13" y="13" width="230" height="230" rx="53" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- Crisp outer glass rim -->
+  <rect x="13" y="13" width="230" height="230" rx="53" fill="none" stroke="url(#rim)" stroke-width="2"/>
 </svg>
