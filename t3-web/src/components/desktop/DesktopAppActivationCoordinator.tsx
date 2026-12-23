@@ -1,6 +1,7 @@
 import type { DesktopAppActivationRequest } from "t3-sdk/contracts";
 import { useEffect, useEffectEvent, useRef } from "react";
 
+import { useWorkspaceSync } from "../../../useWorkspaceSync";
 import { useOpenLocalWorkspace } from "../../hooks/useOpenLocalWorkspace";
 
 export function DesktopAppActivationCoordinator() {
@@ -9,6 +10,7 @@ export function DesktopAppActivationCoordinator() {
   const activation = window.t3Host?.appActivation ?? window.desktopBridge?.appActivation;
   const ready = activation !== undefined && openLocalWorkspace.ready;
 
+  useWorkspaceSync(ready);
   const processRequest = useEffectEvent(async (request: DesktopAppActivationRequest) =>
     openLocalWorkspace.open(request),
   );

@@ -40,7 +40,14 @@ export function pickWorkspaceProject(projects, folders, connectedEnvironmentIds 
   return pickBest(connectedProjects) ?? pickBest(projects || [])
 }
 
-export function matchWorkspaceProjectGroups(groups, folders) {
+export function matchWorkspaceProjectGroups(groups, folders, threads = [], localId) {
+  const worktrees = new Map()
+  for (const thread of threads) {
+    if (!localId || thread.environmentId !== localId || !thread.worktreePath ||
+        thread.archivedAt != null || thread.lineage?.parentThreadId != null) continue
+    if (!worktrees.has(thread.projectId)) worktrees.set(thread.projectId, new Set())
+    worktrees.get(thread.projectId).add(thread.worktreePath)
+  }
   const keys = []
   const seen = new Set()
   const activeGroups = (groups || []).filter(group => !group?.archived)
@@ -50,7 +57,8 @@ export function matchWorkspaceProjectGroups(groups, folders) {
     let bestScore = 0
     for (const group of activeGroups) {
       const roots = Array.isArray(group.memberProjects) && group.memberProjects.length > 0
-        ? group.memberProjects.map(member => member.workspaceRoot)
+        ? group.memberProjects.flatMap(member => localId && member.environmentId !== localId
+          ? [] : [member.workspaceRoot, ...(worktrees.get(member.id) ?? [])])
         : [group.workspaceRoot]
       let groupScore = 0
       for (const root of roots)
@@ -66,4 +74,31 @@ export function matchWorkspaceProjectGroups(groups, folders) {
     }
   }
   return keys
+}
+
+// One entry per checkout. Never resume another checkout just because it is newer.
+export function workspaceChoices(projects, threads, folders) {
+  const choices = []
+  const byProject = new Map()
+  for (const thread of threads) {
+    if (thread.archivedAt != null || thread.lineage?.parentThreadId != null) continue
+    if (!byProject.has(thread.projectId)) byProject.set(thread.projectId, [])
+    byProject.get(thread.projectId).push(thread)
+  }
+  for (const project of projects) {
+    if (project.archivedAt != null) continue
+    const roots = new Map([[normalizePath(project.workspaceRoot), []]])
+    for (const thread of byProject.get(project.id) ?? []) {
+      if (thread.environmentId !== project.environmentId) continue
+      const root = normalizePath(thread.worktreePath || project.workspaceRoot)
+      if (!roots.has(root)) roots.set(root, [])
+      roots.get(root).push(thread)
+    }
+    for (const [root, members] of roots) {
+      const score = matchPathScore(root, folders)
+      if (score) choices.push({ project, root, threads: members, score })
+    }
+  }
+  const best = choices.reduce((score, c) => Math.max(score, c.score), 0)
+  return choices.filter(c => c.score === best)
 }

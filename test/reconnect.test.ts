@@ -13,9 +13,11 @@ vi.mock('node:fs/promises', () => ({
 }))
 
 vi.mock('vscode', () => ({
+  ViewColumn: { Active: -1, Beside: -2 },
   window: { registerWebviewViewProvider: register },
   workspace: {
     getConfiguration: () => ({ get: getConfig }),
+    onDidChangeWorkspaceFolders: vi.fn(),
     onDidChangeConfiguration: vi.fn(),
   },
   commands: { registerCommand: vi.fn() },
@@ -53,7 +55,7 @@ it.each([
   const receive = vi.fn()
   const view = { html: '', onDidReceiveMessage: receive, postMessage: vi.fn(), asWebviewUri: String }
   register.mock.calls[0][1].resolveWebviewView({ webview: view, onDidDispose: vi.fn() })
-  const ready = () => receive.mock.calls[0][0]({ type: 'ready', channel: view.html.match(/t3-channel" content="([^"]+)/)?.[1] })
+  const ready = () => receive.mock.calls[0][0]({ kind: 'event', type: 'ready', channel: view.html.match(/t3-channel" content="([^"]+)/)?.[1] })
   await vi.advanceTimersByTimeAsync(0)
   await ready()
   expect(get).toHaveBeenCalledWith(`t3code:${custom || 'desktop'}:env`)

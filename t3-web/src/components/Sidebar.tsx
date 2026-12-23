@@ -1,5 +1,7 @@
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
+import { useWorkspaceRevision } from "../../useWorkspaceSync";
+import { useVisibleThreadShells } from "../state/entities";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { type EnvironmentId, type ScopedProjectRef } from "t3-sdk/contracts";
@@ -1133,8 +1135,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const storeProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setStoreProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
   const [vscodeScopeKeys, setVscodeScopeKeys] = useState<readonly string[] | null>(null);
+  const workspaceRevision = useWorkspaceRevision();
+  useEffect(() => { setVscodeScopeKeys(null); }, [workspaceRevision]);
+  const workspaceThreads = useVisibleThreadShells();
   const persistedProjectScopeKeys = window.t3Host
-    ? (vscodeScopeKeys ?? window.t3Host.matchProjectGroups(pickableProjectGroups(projectGroups)))
+    ? (vscodeScopeKeys ?? window.t3Host.matchProjectGroups(pickableProjectGroups(projectGroups), workspaceThreads))
     : storeProjectScopeKeys;
   const setPersistedProjectScopeKeys = window.t3Host ? setVscodeScopeKeys : setStoreProjectScopeKeys;
   const allProjectSnapshotsReady = useAllEnvironmentProjectSnapshotsReady();

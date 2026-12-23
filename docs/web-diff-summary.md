@@ -23,12 +23,14 @@ SDK 将 Ghostty 终端的两个 WASM 文件和符号字体复制到编译后的�
 | 插入代码引用与文件链接 | `components/chat/ChatComposer.tsx` |
 | 输入框中的 VS Code 片段跳转与预览回退 | `components/composerContextPresentation.tsx`、`components/contextChipParts.tsx` |
 
-聊天中的文件链接默认在 T3 面板预览。按住 Ctrl（macOS 上为 Cmd）单击时，T3 按首选编辑器打开文件。PR 链接优先遵循 `pullRequestLinksOpenInApp` 设置，未被详情面板接管的链接按 `browserLinkTarget` 和预览可用性处理。Webview 中带修饰键或中键的 PR 点击沿用按钮的外部打开流程，避免依赖浏览器原生新标签页。
+聊天中的文件链接默认在 T3 面板预览。用户可通过 `t3code.fileOpenMode` 选择本机文件的打开方式，宿主返回打开结果，失败后仍可在原面板查看。按住 Ctrl（macOS 上为 Cmd）单击时，T3 按首选编辑器打开文件。PR 链接优先遵循 `pullRequestLinksOpenInApp` 设置，未被详情面板接管的链接按 `browserLinkTarget` 和预览可用性处理。Webview 中带修饰键或中键的 PR 点击沿用按钮的外部打开流程，避免依赖浏览器原生新标签页。
 
 本机引用沿用原生卡片，通过引用 ID 向宿主请求跳转。VS Code 工作区状态保留最近 256 条定位记录，包含 ID、原始路径、选区和内容摘要。宿主核对选区内容后再打开文件。未命中记录或打开失败时，卡片显示原生预览。升级时需确认输入框的 `review-comment` 仍使用 `popover`，并验证普通引用和已发送消息的行为不变。
 
 ## 独立适配模块
 
+- [工作区同步](../t3-web/useWorkspaceSync.ts) 等待本机项目快照就绪，再处理未匹配目录和重复匹配。工作区变化时重新计算侧栏筛选，单个会话的工作树路径和项目根目录分别匹配。
+- [宿主协议](../src/protocol.ts) 统一请求、响应和事件。每次重新生成页面都会更换通道。连接、消息分发、编辑器操作分别由 [connection.ts](../src/connection.ts)、[router.ts](../src/router.ts)、[editor.ts](../src/editor.ts) 处理。
 - [首页工作区选择](../t3-web/useWorkspaceLanding.ts) 保留上游首页的等待状态和默认项目。匹配工作区后优先恢复未结束的顶层会话，没有可恢复会话时沿用上游新建流程。
 - [输入框引用](../t3-web/useVscodeComposerInsert.ts) 负责注册和注销宿主监听、解析相对路径、插入文件链接和代码片段。两个 Hook 使用的 SDK 函数由 [hostSdk.ts](../t3-web/hostSdk.ts) 导出。
 - [回归测试](../test/webHooks.test.js) 覆盖启动等待、会话筛选、输入框状态和引用内容。

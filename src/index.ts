@@ -1,59 +1,47 @@
-import type { ConnectState } from './connectPage'
+import type { Endpoint } from './connection'
 import type { ComposerReferencePayload, InsertReferenceOptions } from './editorReference'
-import { createHash, randomUUID } from 'node:crypto'
+import type { HostEvent } from './protocol'
+import { randomUUID } from 'node:crypto'
 import { readdirSync } from 'node:fs'
-import { isAbsolute, resolve } from 'node:path'
-import process from 'node:process'
 import * as vscode from 'vscode'
+import { createConnection } from './connection'
 import { renderConnectPage } from './connectPage'
+import { createEditor } from './editor'
 import { buildEditorReferencePayload, buildFileUriPayload } from './editorReference'
-import { openExternalLink } from './externalLink'
 import { resolveInsertTarget } from './insertTarget'
-import { discover, pair, request, sessionToken } from './server'
+import { listen } from './router'
+import { addProject, settings } from './workspace'
+import { workspaceDecision } from './workspaceDecision'
 
 const { window, workspace, commands, Uri } = vscode
 
-type Quote = Extract<ComposerReferencePayload, { kind: 'quote' }>
-interface QuoteTarget {
-  id: string
-  path: string
-  range: Quote['range']
-  hash: string
-}
-
-function quoteHash(code: string) {
-  return createHash('sha256').update(code.replaceAll('\r\n', '\n')).digest('hex')
-}
-
-interface Endpoint {
-  origin: string
-  key: string
-  token?: string
-  local: boolean
-}
-
-async function confirmFile(file: vscode.Uri) {
-  return !!workspace.getWorkspaceFolder(file)
-    || (await window.showWarningMessage(`打开工作区外文件 ${file.fsPath}？`, '打开')) === '打开'
-}
-
 export function activate(ctx: vscode.ExtensionContext) {
   const web = Uri.joinPath(ctx.extensionUri, 'dist', 'web')
-  const quotes = ctx.workspaceState.get<QuoteTarget[]>('quoteTargets', [])
-  const assets = Uri.joinPath(web, 'assets')
-  const css = readdirSync(assets.fsPath).filter(name => name.startsWith('main-') && name.endsWith('.css'))
+  const editor = createEditor(ctx)
   const views = new Map<
     vscode.Webview,
     { server?: Endpoint, channel: string, ready: boolean, composerReady: boolean, visible: () => boolean }
   >()
+  const connection = createConnection(ctx, () => views.size > 0, syncAll, () => {
+    for (const view of views.keys()) render(view)
+  })
+  const { refresh, connect, reloadViews, exchangeAndStore } = connection
+  const approvals = new Map<string, ReturnType<typeof workspaceDecision>>()
+  function approve(folder: string) {
+    if (!connection.endpoint?.local || !connection.endpoint.token)
+      return Promise.resolve(false)
+    const key = connection.endpoint.key
+    if (!approvals.has(key)) {
+      approvals.set(key, workspaceDecision(async path =>
+        await window.showInformationMessage(`将当前工作区添加到 T3 Code？ ${path}`, '添加', '跳过') === '添加'))
+    }
+    return approvals.get(key)!(settings(), folder)
+  }
+  const assets = Uri.joinPath(web, 'assets')
+  const css = readdirSync(assets.fsPath).filter(name => name.startsWith('main-') && name.endsWith('.css'))
   let panel: vscode.WebviewPanel | undefined
   let sidebar: vscode.Webview | undefined
   let active: vscode.Webview | undefined
-  let endpoint: Endpoint | undefined
-  let busy = false
-  let pairing = false
-  let connectState: ConnectState = { mode: 'searching' }
-
   const command = (id: string, fn: (...args: any[]) => unknown) =>
     ctx.subscriptions.push(commands.registerCommand(`t3code.${id}`, fn))
 
@@ -62,11 +50,11 @@ export function activate(ctx: vscode.ExtensionContext) {
     const state = views.get(view)!
     state.ready = false
     state.composerReady = false
-    state.server = endpoint
+    state.server = connection.endpoint
     state.channel = randomUUID()
     view.html = renderConnectPage({
       cspSource: view.cspSource,
-      origin: endpoint?.origin ?? '',
+      origin: connection.endpoint?.origin ?? '',
       channel: state.channel,
       cssLinks: css.map(asset),
       mainScript: asset('main.js'),
@@ -77,133 +65,39 @@ export function activate(ctx: vscode.ExtensionContext) {
     const state = views.get(view)!
     // A running Webview only handles its first start message.
     const previous = state.server
-    if (endpoint && (
-      previous?.origin !== endpoint.origin
-      || previous.key !== endpoint.key
-      || previous.token !== endpoint.token
+    if (connection.endpoint && (
+      previous?.origin !== connection.endpoint.origin
+      || previous.key !== connection.endpoint.key
+      || previous.token !== connection.endpoint.token
     )) {
       render(view)
       return
     }
-    if (!endpoint) {
+    if (!connection.endpoint) {
       state.server = undefined
       state.composerReady = false
     }
     if (!state.ready)
       return
-    if (endpoint) {
+    if (connection.endpoint) {
       // Boot T3 Web as soon as an origin is discovered so T3's native /pair page handles authentication.
       void view.postMessage({
         channel: state.channel,
         type: 'start',
-        origin: endpoint.origin,
-        token: endpoint.token ?? null,
-        local: endpoint.local,
-        folders: workspace.workspaceFolders?.map(f => f.uri.fsPath) ?? [],
-      })
+        kind: 'event',
+        environmentId: connection.endpoint.environmentId,
+        origin: connection.endpoint.origin,
+        token: connection.endpoint.token ?? null,
+        local: connection.endpoint.local,
+        settings: settings(),
+      } satisfies HostEvent)
       return
     }
-    void view.postMessage({ channel: state.channel, type: 'status', state: connectState })
+    void view.postMessage({ channel: state.channel, kind: 'event', type: 'status', state: connection.state } satisfies HostEvent)
   }
 
   function syncAll() {
     for (const view of views.keys()) sync(view)
-  }
-
-  function setConnectState(next: ConnectState) {
-    connectState = next
-    syncAll()
-  }
-
-  async function refresh() {
-    if (busy || pairing || !views.size)
-      return
-    busy = true
-    const custom = workspace.getConfiguration('t3code').get('serverUrl', '').trim()
-    try {
-      const origin = await discover(custom)
-      const descriptor = await request(origin, '/.well-known/t3/environment')
-      if (typeof descriptor.environmentId !== 'string')
-        throw new Error('Missing environmentId')
-      const key = `t3code:${custom ? origin : 'desktop'}:${descriptor.environmentId}`
-      const token = await sessionToken(origin, await ctx.secrets.get(key))
-      const local = !custom || ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)
-      endpoint = {
-        origin,
-        key,
-        local,
-        token,
-      }
-      connectState = { mode: 'searching', customUrl: custom || undefined }
-    }
-    catch {
-      endpoint = undefined
-      connectState = {
-        mode: 'offline',
-        customUrl: custom || undefined,
-      }
-    }
-    finally {
-      busy = false
-      syncAll()
-    }
-  }
-
-  async function exchangeAndStore(raw: string): Promise<string> {
-    const server = endpoint
-    if (!server)
-      throw new Error('T3 服务不可用，请启动桌面端或检查 t3code.serverUrl。')
-    if (pairing)
-      throw new Error('正在配对中，请稍候。')
-    pairing = true
-    try {
-      const token = await pair(server.origin, raw)
-      if (server.origin !== endpoint?.origin || server.key !== endpoint?.key)
-        throw new Error('服务地址已变更，请重新配对。')
-      await ctx.secrets.store(server.key, token)
-      endpoint = { ...server, token }
-      return token
-    }
-    finally {
-      pairing = false
-    }
-  }
-
-  async function reloadViews() {
-    for (const view of views.keys()) render(view)
-    await refresh()
-  }
-
-  async function connect() {
-    await refresh()
-    const server = endpoint
-    if (!server) {
-      void window.showWarningMessage('T3 服务不可用，请启动桌面端或检查 t3code.serverUrl。')
-      return
-    }
-    if (pairing)
-      return
-    try {
-      const raw = await window.showInputBox({
-        password: true,
-        title: `配对 ${server.origin}`,
-        prompt: '输入该服务器的一次性配对 Token',
-        ignoreFocusOut: true,
-      })
-      if (!raw)
-        return
-      if (server.origin !== endpoint?.origin || server.key !== endpoint?.key)
-        throw new Error('服务地址已变更，请重新配对。')
-      await exchangeAndStore(raw)
-      await reloadViews()
-    }
-    catch (error) {
-      void window.showErrorMessage(
-        error instanceof Error && error.message
-          ? `配对失败：${error.message}`
-          : '配对失败，请检查服务器及 Token 是否有效或已过期。',
-      )
-    }
   }
 
   function attach(owner: vscode.WebviewPanel | vscode.WebviewView) {
@@ -212,109 +106,16 @@ export function activate(ctx: vscode.ExtensionContext) {
       sidebar = v
     v.options = { enableScripts: true, localResourceRoots: [web] }
     views.set(v, { channel: '', ready: false, composerReady: false, visible: () => owner.visible })
-    const sub = v.onDidReceiveMessage(async (m) => {
-      const state = views.get(v)
-      if (m?.type === 'openExternal') {
-        if (!state?.ready || m.channel !== state.channel)
-          return
-        const opened = await openExternalLink(m.url, url => vscode.env.openExternal(Uri.parse(url, true)))
-        if (!opened)
-          void window.showErrorMessage('无法在外部浏览器打开链接，请检查网址或系统默认浏览器。')
-        return
-      }
-      if (m?.type === 'composerReady' && state && m.channel === state.channel)
-        state.composerReady = m.ready === true
-      if (m?.type === 'ready' && state && m.channel === state.channel) {
-        state.ready = true
-        sync(v)
-      }
-      if (m?.type === 'pair')
-        await connect()
-      if (m?.type === 'pairRequest' && state?.ready && m.channel === state.channel && typeof m.id === 'string') {
-        const channel = state.channel
-        try {
-          const token = await exchangeAndStore(String(m.raw ?? ''))
-          void v.postMessage({ channel, type: 'pairResult', id: m.id, token })
-        }
-        catch (error) {
-          void v.postMessage({
-            channel,
-            type: 'pairResult',
-            id: m.id,
-            error: error instanceof Error && error.message ? error.message : '配对失败，请检查凭据后重试。',
-          })
-        }
-      }
-      if (m?.type === 'reload')
-        await reloadViews()
-      if (m?.type === 'retry') {
-        setConnectState({ mode: 'searching', customUrl: connectState.customUrl })
-        await refresh()
-      }
-      if (m?.type === 'openSettings')
-        void commands.executeCommand('workbench.action.openSettings', 't3code.serverUrl')
-      if (m?.type === 'noComposer')
-        void window.showInformationMessage('请先打开一个 T3 会话。')
-      if (m?.type === 'addProjectError' && typeof m.message === 'string')
-        void window.showErrorMessage(`添加项目失败：${m.message}`)
-      if (m?.type === 'openQuote' && typeof m.id === 'string') {
-        const channel = views.get(v)?.channel
-        const target = quotes.find(item => item.id === m.id)
-        let opened = false
-        try {
-          if (!endpoint?.local || !target)
-            return
-          const file = Uri.file(target.path)
-          if (!await confirmFile(file))
-            return
-          const document = await workspace.openTextDocument(file)
-          const { start, end } = target.range
-          const selection = new vscode.Range(start.line, start.character, end.line, end.character)
-          if (!document.validateRange(selection).isEqual(selection) || quoteHash(document.getText(selection)) !== target.hash)
-            return
-          const existing = window.visibleTextEditors.find(editor => editor.document === document)
-          const viewColumn = existing?.viewColumn ?? (owner === panel ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active)
-          await window.showTextDocument(document, { selection, viewColumn })
-          opened = true
-        }
-        catch {
-          // The composer can still show the captured excerpt.
-        }
-        finally {
-          void v.postMessage({ channel, type: 'quoteResult', id: m.id, opened })
-        }
-        return
-      }
-      if (m?.type === 'file' && endpoint?.local && typeof m.path === 'string') {
-        try {
-          const uri = m.path.startsWith('file://') ? Uri.parse(m.path) : null
-          const raw = uri ? uri.fsPath + (uri.fragment ? `#${uri.fragment}` : '') : m.path
-          const [, name, line, col] = raw.match(/^(.*?)(?:[:#]L?(\d+)(?::(\d+))?)?$/)!
-          if (!isAbsolute(name) && typeof m.root !== 'string')
-            return
-          const file = Uri.file(isAbsolute(name) ? name : resolve(m.root, name))
-          if (!await confirmFile(file)) {
-            return
-          }
-          const viewColumn = owner === panel ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active
-          const pos = new vscode.Position(
-            Math.max(0, Number(line || 1) - 1),
-            Math.max(0, Number(col || 1) - 1),
-          )
-          try {
-            await window.showTextDocument(file, {
-              selection: new vscode.Range(pos, pos),
-              viewColumn,
-            })
-          }
-          catch {
-            await commands.executeCommand('vscode.open', file, { viewColumn })
-          }
-        }
-        catch {
-          void window.showWarningMessage('无法打开该文件。')
-        }
-      }
+    const state = views.get(v)!
+    const sub = listen(v, state, {
+      editor,
+      approve,
+      local: () => !!connection.endpoint?.local && state.server?.key === connection.endpoint.key && views.has(v),
+      column: owner === panel ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active,
+      sync: () => sync(v),
+      reload: reloadViews,
+      pair: exchangeAndStore,
+      retry: connection.retry,
     })
     owner.onDidDispose(() => {
       sub.dispose()
@@ -341,7 +142,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       await open()
     const target = sidebar
     const state = target && views.get(target)
-    const server = endpoint
+    const server = connection.endpoint
     if (!target || !state?.ready || !server?.token) {
       void window.showInformationMessage('请等待 T3 侧边栏连接并完成配对后重试。')
       return
@@ -364,12 +165,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       void window.showWarningMessage('请选择本机文件夹。')
       return
     }
-    if (views.get(target)?.channel !== channel || endpoint?.key !== server.key || !endpoint.token
-      || !await target.postMessage({
-        channel,
-        type: 'addProject',
-        request: { version: 1, requestId: randomUUID(), type: 'open-workspace', platform: process.platform, workspaceRoot: folder.fsPath },
-      })) {
+    if (views.get(target)?.channel !== channel || connection.endpoint?.key !== server.key || !connection.endpoint.token
+      || !await target.postMessage(addProject(channel, folder.fsPath))) {
       void window.showWarningMessage('T3 连接已变化，请重新选择项目。')
     }
   })
@@ -397,13 +194,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       await open()
     await connect()
   })
-  command('disconnect', async () => {
-    if (endpoint)
-      await ctx.secrets.delete(endpoint.key)
-    endpoint = undefined
-    connectState = { mode: 'searching' }
-    await reloadViews()
-  })
+  command('disconnect', () => connection.reset(true))
   command('insert', async (arg?: unknown, selectedUris?: unknown[]) => {
     let payload: ComposerReferencePayload
     try {
@@ -433,13 +224,13 @@ export function activate(ctx: vscode.ExtensionContext) {
       return
     }
     const target = await resolveInsertTarget(views, active, open, () => sidebar, () => {
-      if (endpoint)
-        return endpoint.token ? 'paired' : 'unpaired'
-      return !busy && connectState.mode === 'offline' ? 'offline' : 'connecting'
+      if (connection.endpoint)
+        return connection.endpoint.token ? 'paired' : 'unpaired'
+      return !connection.busy && connection.state.mode === 'offline' ? 'offline' : 'connecting'
     })
     const state = target && views.get(target)
-    if (!endpoint?.token) {
-      void window.showInformationMessage(endpoint ? '请先完成 T3 配对。' : '无法连接到 T3 服务，请检查连接后重试。')
+    if (!connection.endpoint?.token) {
+      void window.showInformationMessage(connection.endpoint ? '请先完成 T3 配对。' : '无法连接到 T3 服务，请检查连接后重试。')
       return
     }
     if (!target || !state?.visible() || !state.composerReady) {
@@ -447,23 +238,33 @@ export function activate(ctx: vscode.ExtensionContext) {
       return
     }
     let id: string | undefined
-    if (payload.kind === 'quote' && endpoint.local) {
+    if (payload.kind === 'quote' && connection.endpoint.local) {
       id = `vscode-${randomUUID()}`
-      quotes.unshift({ id, path: payload.fsPath, range: payload.range, hash: quoteHash(payload.code) })
-      quotes.splice(256)
-      void ctx.workspaceState.update('quoteTargets', quotes)
+      editor.remember(id, payload)
     }
-    if (!await target.postMessage({ channel: state.channel, type: 'insert', payload: { ...payload, id } }))
+    if (!await target.postMessage({ channel: state.channel, kind: 'event', type: 'insert', payload: { ...payload, id } } satisfies HostEvent))
       void window.showWarningMessage('无法插入引用，请重新打开 T3 会话后重试。')
   })
+  function updateSettings() {
+    for (const [view, state] of views) {
+      if (state.ready)
+        void view.postMessage({ channel: state.channel, kind: 'event', type: 'settings', settings: settings() } satisfies HostEvent)
+    }
+  }
   const timer = setInterval(refresh, 6000)
   ctx.subscriptions.push(
     { dispose: () => clearInterval(timer) },
+    workspace.onDidChangeWorkspaceFolders(() => {
+      approvals.clear()
+      updateSettings()
+    }),
     workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('t3code.autoOpenWorkspace'))
+        approvals.clear()
+      if (e.affectsConfiguration('t3code.autoOpenWorkspace') || e.affectsConfiguration('t3code.fileOpenMode'))
+        updateSettings()
       if (e.affectsConfiguration('t3code.serverUrl')) {
-        endpoint = undefined
-        connectState = { mode: 'searching' }
-        void reloadViews()
+        void connection.reset()
       }
     }),
   )

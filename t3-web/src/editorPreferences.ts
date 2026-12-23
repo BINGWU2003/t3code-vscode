@@ -136,7 +136,7 @@ export function useOpenInPreferredEditor(
       );
     }
     const editor = resolveAndPersistPreferredEditor(availableEditors);
-    if (editor === "vscode" && isClientHost && window.t3Host?.local && window.t3Host.open(targetPath, projectRoot)) {
+    if (editor === "vscode" && isClientHost && window.t3Host?.local && await window.t3Host.open(targetPath, projectRoot)) {
       return AsyncResult.success(editor);
     }
     if (!editor) {

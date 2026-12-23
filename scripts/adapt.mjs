@@ -188,8 +188,11 @@ patch(
   `  const storeProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setStoreProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
   const [vscodeScopeKeys, setVscodeScopeKeys] = useState<readonly string[] | null>(null);
+  const workspaceRevision = useWorkspaceRevision();
+  useEffect(() => { setVscodeScopeKeys(null); }, [workspaceRevision]);
+  const workspaceThreads = useVisibleThreadShells();
   const persistedProjectScopeKeys = window.t3Host
-    ? (vscodeScopeKeys ?? window.t3Host.matchProjectGroups(pickableProjectGroups(projectGroups)))
+    ? (vscodeScopeKeys ?? window.t3Host.matchProjectGroups(pickableProjectGroups(projectGroups), workspaceThreads))
     : storeProjectScopeKeys;
   const setPersistedProjectScopeKeys = window.t3Host ? setVscodeScopeKeys : setStoreProjectScopeKeys;`,
 )
@@ -282,7 +285,7 @@ patch(
   'editorPreferences.ts',
   '    const editor = resolveAndPersistPreferredEditor(availableEditors);',
   `    const editor = resolveAndPersistPreferredEditor(availableEditors);
-    if (editor === "vscode" && isClientHost && window.t3Host?.local && window.t3Host.open(targetPath, projectRoot)) {
+    if (editor === "vscode" && isClientHost && window.t3Host?.local && await window.t3Host.open(targetPath, projectRoot)) {
       return AsyncResult.success(editor);
     }`,
 )
@@ -340,4 +343,30 @@ patch(
                   <span>Stable</span>
                 </span>
               }`,
+)
+
+patch(
+  'components/desktop/DesktopAppActivationCoordinator.tsx',
+  'import { useOpenLocalWorkspace }',
+  'import { useWorkspaceSync } from "../../../useWorkspaceSync";\nimport { useOpenLocalWorkspace }',
+)
+patch(
+  'components/desktop/DesktopAppActivationCoordinator.tsx',
+  '  const processRequest = useEffectEvent(',
+  '  useWorkspaceSync(ready);\n  const processRequest = useEffectEvent(',
+)
+patch(
+  'components/ChatMarkdown.tsx',
+  '        onOpenInPanel={(path) => openFileInPanel(fileLinkMeta, path)}',
+  `        onOpenInPanel={async (path) => {
+          if (isClientHost && await window.t3Host?.openChatFile(
+            environmentId, async () => markdownFileEditorTarget(fileLinkMeta, await resolveHostPath()), cwd,
+          )) return;
+          openFileInPanel(fileLinkMeta, path);
+        }}`,
+)
+patch(
+  'components/Sidebar.tsx',
+  'import { useSearchQueryHistoryStore }',
+  'import { useWorkspaceRevision } from "../../useWorkspaceSync";\nimport { useVisibleThreadShells } from "../state/entities";\nimport { useSearchQueryHistoryStore }',
 )

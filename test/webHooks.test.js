@@ -80,3 +80,45 @@ it('rejects inactive composers and inserts relative links and navigable quotes',
   expect(actions.expandMobileComposer).toHaveBeenCalledOnce()
   expect(actions.focusComposer).toHaveBeenCalledOnce()
 })
+
+it('restores the selected checkout and never a more recent sibling or a linked server', () => {
+  const app = { ...project, workspaceRoot: 'D:/repo' }
+  const worktree = { environmentId: 'local', projectId: 'app', worktreePath: 'D:/wt', updatedAt: 2 }
+  const threads = [worktree, { ...worktree, updatedAt: 4, worktreePath: 'D:/other' }]
+  const host = { local: true, environmentId: 'local', folders: ['D:/wt/src'] }
+  vi.stubGlobal('window', { t3Host: host })
+  expect(useWorkspaceLanding(fallback, [app, fallback], threads).latestWorkspaceThread).toBe(worktree)
+  host.folders = ['D:/repo']
+  expect(useWorkspaceLanding(fallback, [app, fallback], threads)).toEqual({ mostRecentProject: app, latestWorkspaceThread: null })
+})
+
+it('prefers the first matching workspace folder and does not guess between tied projects', () => {
+  const app = { ...project, workspaceRoot: 'D:/first' }
+  const other = { ...project, id: 'other', workspaceRoot: 'D:/second-long' }
+  const host = { local: true, environmentId: 'local', folders: [app.workspaceRoot, other.workspaceRoot] }
+  vi.stubGlobal('window', { t3Host: host })
+  expect(useWorkspaceLanding(fallback, [app, other], []).mostRecentProject).toBe(app)
+  expect(useWorkspaceLanding(fallback, [app, { ...other, workspaceRoot: app.workspaceRoot }], []).mostRecentProject).toBeNull()
+})
+
+it('leaves dropped file URIs to the native composer without inserting references', () => {
+  const form = new EventTarget()
+  Object.assign(form, { closest: () => null, ownerDocument: { defaultView: form } })
+  vi.stubGlobal('window', { t3Host: { local: true, environmentId: 'local', registerComposerInsert: vi.fn() } })
+  const insert = vi.fn(() => true)
+  useVscodeComposerInsert({
+    environmentId: 'local',
+    composerMountedRef: { current: true },
+    composerFormRef: { current: form },
+    gitCwd: 'C:/project',
+    insertComposerTextAtEndStable: insert,
+  })
+  const first = 'file:///c%3A/project/a.ts'
+  const data = { 'text/uri-list': first, 'application/vnd.code.uri-list': `${first}\r\nfile:///c%3A/project/b.ts` }
+  const drop = Object.assign(new Event('drop', { cancelable: true }), {
+    dataTransfer: { types: Object.keys(data), getData: type => data[type] },
+  })
+  form.dispatchEvent(drop)
+  expect(insert).not.toHaveBeenCalled()
+  expect(drop.defaultPrevented).toBe(false)
+})
