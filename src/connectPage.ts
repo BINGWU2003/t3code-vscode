@@ -40,6 +40,8 @@ export function renderConnectPage(options: {
   ${cssLinks.map(href => `<link rel="stylesheet" href="${href}">`).join('\n  ')}
   <style>
     [hidden] { display: none !important; }
+    /* VS Code's inherited scrollbar-color overrides T3's custom scrollbar width and track. */
+    html { scrollbar-color: auto; }
     html, body {
       height: 100%;
       margin: 0;
