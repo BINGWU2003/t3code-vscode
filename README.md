@@ -24,8 +24,8 @@ Primarily built and verified on Windows (other platforms are not fully verified;
 
 - **Projects** — Matches projects to your current workspace. Run `T3 Code: Add Project` (or click the folder-plus button in the sidebar title bar) to open a local folder without switching workspaces. For remote servers, add projects inside T3 Code.
 - **Threads** — The sidebar and editor can show different threads. VS Code and Desktop share projects and saved threads on the same server, while drafts and client preferences stay local to each client.
-- **Code references** — Select code in an editor and press `Ctrl+Alt+L` or right-click **Reference File or Selection** to insert a snippet into the draft. Without a selection, `Ctrl+Alt+L` references the whole file, while the editor context menu or Command Palette quotes the current non-blank line (or the whole file on a blank line). Review the draft before sending. With a local server, clicking an inserted snippet jumps back and selects the original lines; if the lines changed or cannot be located, it falls back to T3's preview.
-- **Explorer references** — Select one or more files in the Explorer, right-click, and choose **Reference File or Selection** to add them to the draft.
+- **Code references** — Select code in an editor and press `Ctrl+Alt+L` or right-click **Reference in T3 Code** to insert a snippet into the draft. Without a selection, `Ctrl+Alt+L` references the whole file, while the editor context menu or Command Palette quotes the current non-blank line (or the whole file on a blank line). Review the draft before sending. With a local server, clicking an inserted snippet jumps back and selects the original lines; if the lines changed or cannot be located, it falls back to T3's preview.
+- **Explorer references** — Select one or more files in the Explorer, right-click, and choose **Reference in T3 Code** to add them to the draft.
 - **Git worktrees** — With a local server, opening a worktree or its subdirectory prioritizes resuming an unsettled top-level thread for that worktree. In multi-root workspaces, the first matching folder selects the initial thread while the sidebar displays matches for all folders. Remote servers match by project root only.
 
 ## Commands and shortcuts
@@ -36,7 +36,7 @@ Primarily built and verified on Windows (other platforms are not fully verified;
 | `T3 Code: Open in Editor` | Sidebar title bar | Open T3 Code in an editor tab |
 | `T3 Code: Add Project` | Sidebar title bar | Pick and add a local folder to the paired local server |
 | `T3 Code: Pair Server` | Sidebar title bar | Pair with the detected or configured server using a one-time token |
-| `T3 Code: Reference File or Selection` | `Ctrl+Alt+L` / Editor & Explorer context menu (**Reference File or Selection**) | Add the active file, selection, or Explorer files to the draft |
+| `Reference in T3 Code` | `Ctrl+Alt+L` / Editor & Explorer context menu (**Reference in T3 Code**) | Add the active file, selection, or Explorer files to the draft |
 | `T3 Code: Forget Pairing` | Command Palette | Remove the currently detected server's token from VS Code SecretStorage |
 
 ## Settings

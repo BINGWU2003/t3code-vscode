@@ -93,8 +93,7 @@
       },
       {
         "command": "t3code.insert",
-        "title": "Reference File or Selection",
-        "category": "T3 Code",
+        "title": "Reference in T3 Code",
         "icon": "$(mention)"
       },
       {
