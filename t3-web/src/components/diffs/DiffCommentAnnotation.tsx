@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId } from "t3-sdk/contracts";
+import type { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
 import { T, useGT, useMessages } from "gt-react";
 import { reviewCommentRangeText } from "~/lib/composerContextRecords";
 import { isMacPlatform } from "~/lib/utils";

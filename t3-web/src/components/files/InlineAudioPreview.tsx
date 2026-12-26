@@ -1,4 +1,5 @@
-import type { AssetResource, EnvironmentId } from "t3-sdk/contracts";
+import type { AssetResource } from "t3-sdk/contracts/assets";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import { use, useEffect, useRef, useState } from "react";
 
 import { useAssetUrlState } from "~/assets/assetUrls";

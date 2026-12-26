@@ -1,4 +1,5 @@
-import type { EnvironmentId, ProjectId, PullRequestContextMetadata } from "t3-sdk/contracts";
+import type { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
+import type { PullRequestContextMetadata } from "t3-sdk/contracts/composerContext";
 import { useState } from "react";
 import { useGT } from "gt-react";
 import { CircleDashedIcon, FilmIcon, ImageIcon, PaperclipIcon, RefreshCwIcon } from "lucide-react";

@@ -11,13 +11,9 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "t3-sdk/client-runtime/state/runtime";
-import {
-  AuthAccessWriteScope,
-  type AuthMcpClientAccess,
-  type EnvironmentId,
-  type OrchestrationV2ProjectedTurnItem,
-  type ProjectId,
-} from "t3-sdk/contracts";
+import { AuthAccessWriteScope, type AuthMcpClientAccess } from "t3-sdk/contracts/auth";
+import type { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
+import type { OrchestrationV2ProjectedTurnItem } from "t3-sdk/contracts/orchestrationV2";
 import * as Result from "effect/Result";
 import { T, msg, useGT, useMessages } from "gt-react";
 import { CheckIcon, LockIcon, MinusIcon, MonitorUpIcon } from "lucide-react";

@@ -6,16 +6,18 @@ import {
   GUEST_COMMAND_OUTPUT_ROUTE,
   GUEST_ITEM_ROUTE,
   GUEST_SHARE_PARAM,
+} from "t3-sdk/contracts/guestShare";
+import {
   OrchestrationV2CommandOutputFrame,
   OrchestrationV2GetTurnItemResult,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/orchestrationV2";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-react";
 
 import { MarkedText, translatableMessage } from "t3-sdk/client-runtime/errors";

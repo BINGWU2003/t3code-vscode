@@ -1,5 +1,5 @@
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
-import type { ThreadTitleRegenerationOutcome } from "t3-sdk/contracts";
+import type { ThreadTitleRegenerationOutcome } from "t3-sdk/contracts/threadTitle";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,

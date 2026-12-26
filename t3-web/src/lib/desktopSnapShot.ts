@@ -1,4 +1,4 @@
-import type { DesktopBridge } from "t3-sdk/contracts";
+import type { DesktopBridge } from "t3-sdk/contracts/ipc";
 
 const SNAP_SHOT_FOCUS_EVENT = "t3code:focus-composer";
 

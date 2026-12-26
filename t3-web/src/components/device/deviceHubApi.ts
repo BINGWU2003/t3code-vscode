@@ -1,6 +1,6 @@
 import { withDeviceHubQuery } from "t3-sdk/client-runtime/state/deviceHubAccess";
 import type { DeviceHubAccess } from "t3-sdk/client-runtime/state/deviceHubAccess";
-import type { DevicePlatform } from "t3-sdk/contracts";
+import type { DevicePlatform } from "t3-sdk/contracts/device";
 
 export interface DeviceAxElement {
   readonly id: string;

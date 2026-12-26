@@ -1,5 +1,6 @@
 import { scopeThreadRef } from "t3-sdk/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 
 import { useProjects } from "~/state/entities";
 

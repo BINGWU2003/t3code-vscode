@@ -1,14 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "t3-sdk/client-runtime/environment";
-import {
-  type DesktopPreviewColorScheme,
-  type DesktopPreviewFavicon,
-  type PreviewEvent,
-  type PreviewListResult,
-  type PreviewSessionSnapshot,
-  type ScopedThreadRef,
-} from "t3-sdk/contracts";
-import { Atom } from "effect/reactivity";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import type { DesktopPreviewColorScheme, DesktopPreviewFavicon } from "t3-sdk/contracts/ipc";
+import type {
+  PreviewEvent,
+  PreviewListResult,
+  PreviewSessionSnapshot,
+} from "t3-sdk/contracts/preview";
+import * as Atom from "effect/reactivity/Atom";
 
 import { PREVIEW_RECENT_URL_LIMIT } from "./components/preview/previewConstants";
 import { appAtomRegistry } from "./rpc/atomRegistry";

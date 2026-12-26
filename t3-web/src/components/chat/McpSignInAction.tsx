@@ -1,10 +1,6 @@
-import {
-  AuthSettingsWriteScope,
-  type EnvironmentId,
-  type McpStartupFailure,
-  type ProviderThreadId,
-  type ThreadId,
-} from "t3-sdk/contracts";
+import { AuthSettingsWriteScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId, ProviderThreadId, ThreadId } from "t3-sdk/contracts/baseSchemas";
+import type { McpStartupFailure } from "t3-sdk/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { writeAgentMcpServerOff } from "t3-sdk/client-runtime/state/server";
 import { isAgentMcpServerOff, isT3McpServer } from "t3-sdk/shared/agentTools";

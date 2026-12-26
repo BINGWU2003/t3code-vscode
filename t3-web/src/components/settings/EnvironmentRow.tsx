@@ -4,7 +4,8 @@ import {
   connectionRouteLabelText,
   connectionRoutes,
 } from "t3-sdk/client-runtime/connection";
-import type { DesktopSshEnvironmentTarget, EnvironmentMachineKind } from "t3-sdk/contracts";
+import type { EnvironmentMachineKind } from "t3-sdk/contracts/environment";
+import type { DesktopSshEnvironmentTarget } from "t3-sdk/contracts/ipc";
 import * as Option from "effect/Option";
 import { mSource, msg, useMessages } from "gt-react";
 import type { ReactNode } from "react";

@@ -7,9 +7,10 @@ import {
   type DeviceStreamStatus,
 } from "t3-sdk/client-runtime/device/stream";
 import type { DeviceHubAccess } from "t3-sdk/client-runtime/state/deviceHubAccess";
-import type { DevicePlatform, EnvironmentId } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { DevicePlatform } from "t3-sdk/contracts/device";
 import type { M } from "gt-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { refreshDeviceHubAccess } from "~/state/device";
 import { deviceStreamScreenAtom } from "./deviceStreamScreen";

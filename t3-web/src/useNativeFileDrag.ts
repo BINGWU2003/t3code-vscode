@@ -2,7 +2,8 @@ import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 import { splitFilePathPosition } from "t3-sdk/shared/fileLinks";
 import { isMacPlatform, isWindowsPlatform } from "./lib/utils";
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, type EnvironmentId } from "t3-sdk/contracts";
+import { AuthOrchestrationOperateScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import { useMessages, msg } from "gt-react";
 import type { DragEvent } from "react";
 

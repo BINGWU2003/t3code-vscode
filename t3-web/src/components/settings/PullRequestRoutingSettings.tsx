@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { resolveEnvironmentMachineKind } from "t3-sdk/contracts";
+import { resolveEnvironmentMachineKind } from "t3-sdk/contracts/server";
 import {
   pullRequestRoutingConnectionKey,
   pullRequestRoutingPermissionFor,

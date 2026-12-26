@@ -1,7 +1,7 @@
 import { useMessages, msg } from "gt-react";
 
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/shell";
-import type { UnifiedSettings } from "t3-sdk/contracts";
+import type { UnifiedSettings } from "t3-sdk/contracts/settings";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { scopeProjectRef } from "t3-sdk/client-runtime/environment";
 import { resolveProjectSettings } from "t3-sdk/shared/projectSettings";

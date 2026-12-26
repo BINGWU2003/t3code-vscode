@@ -1,4 +1,4 @@
-import type { ClientSettings } from "t3-sdk/contracts";
+import type { ClientSettings } from "t3-sdk/contracts/settings";
 import { arrayMove } from "@dnd-kit/sortable";
 import { msg } from "gt-react";
 

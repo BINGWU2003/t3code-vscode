@@ -1,7 +1,7 @@
-import type { DiscoveredLocalServer } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { DiscoveredLocalServer } from "t3-sdk/contracts/preview";
 import { isLoopbackHost } from "t3-sdk/shared/preview";
 
-import type { EnvironmentId } from "t3-sdk/contracts";
 import { resolveDiscoveredServerUrl } from "~/browser/browserTargetResolver";
 import { useDiscoveredPortsState } from "~/portDiscoveryState";
 

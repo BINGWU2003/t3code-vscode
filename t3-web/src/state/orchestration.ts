@@ -1,4 +1,4 @@
-import { ORCHESTRATION_V2_WS_METHODS } from "t3-sdk/contracts";
+import { ORCHESTRATION_V2_WS_METHODS } from "t3-sdk/contracts/orchestrationV2";
 import { createOrchestrationEnvironmentAtoms } from "t3-sdk/client-runtime/state/orchestration";
 import { createEnvironmentRpcCommand } from "t3-sdk/client-runtime/state/runtime";
 

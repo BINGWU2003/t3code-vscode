@@ -1,4 +1,5 @@
-import type { ScopedThreadRef, ThreadId } from "t3-sdk/contracts";
+import type { ThreadId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 
 /** Base UI updates omit undefined; clear actions with defined actionProps and empty children, treated as
  * invisible. */

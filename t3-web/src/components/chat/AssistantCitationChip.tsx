@@ -1,5 +1,6 @@
 import { scopeThreadRef } from "t3-sdk/client-runtime/environment";
-import type { AssistantCitation, ResponseContextRecord } from "t3-sdk/contracts";
+import type { AssistantCitation } from "t3-sdk/contracts/assistantCitations";
+import type { ResponseContextRecord } from "t3-sdk/contracts/composerContext";
 import {
   assistantCitationLabel,
   serializeAssistantCitation,

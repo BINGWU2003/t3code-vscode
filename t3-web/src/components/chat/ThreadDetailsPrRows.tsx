@@ -1,11 +1,8 @@
 import { ThreadDetailsMoreButton } from "./ThreadDetailsControl";
-import type {
-  EnvironmentId,
-  ProjectId,
-  ScopedThreadRef,
-  ThreadPullRequestLink,
-  VcsStatusResult,
-} from "t3-sdk/contracts";
+import type { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import type { VcsStatusResult } from "t3-sdk/contracts/git";
+import type { ThreadPullRequestLink } from "t3-sdk/contracts/threadPullRequest";
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/shell";
 import {
   pullRequestListLines,

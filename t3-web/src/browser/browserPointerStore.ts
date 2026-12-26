@@ -1,4 +1,4 @@
-import type { DesktopPreviewPointerEvent } from "t3-sdk/contracts";
+import type { DesktopPreviewPointerEvent } from "t3-sdk/contracts/ipc";
 import { create } from "zustand";
 
 interface BrowserPointerStoreState {

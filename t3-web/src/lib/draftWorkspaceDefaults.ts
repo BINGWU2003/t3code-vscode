@@ -1,4 +1,4 @@
-import type { ScopedProjectRef } from "t3-sdk/contracts";
+import type { ScopedProjectRef } from "t3-sdk/contracts/environment";
 import { flushSync } from "react-dom";
 
 import { type DraftId, type DraftSessionState, useComposerDraftStore } from "../composerDraftStore";

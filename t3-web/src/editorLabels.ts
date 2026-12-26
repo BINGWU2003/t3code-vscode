@@ -1,4 +1,4 @@
-import { EDITORS, type EditorId } from "t3-sdk/contracts";
+import { EDITORS, type EditorId } from "t3-sdk/contracts/editor";
 
 import { getLocalFileManagerName } from "~/lib/utils";
 import { mSource, msg } from "gt-react";

@@ -1,7 +1,8 @@
 import { HTML_RENDER_DEFAULT_FONTS, htmlRenderTheme } from "t3-sdk/shared/htmlRender";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ScopedThreadRef } from "t3-sdk/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 import { useSyncExternalStore } from "react";
 
 import { appearanceFontStack } from "../appearanceFonts";

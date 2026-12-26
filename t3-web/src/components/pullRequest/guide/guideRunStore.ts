@@ -1,4 +1,5 @@
-import type { EnvironmentId, PullRequestRef } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { PullRequestRef } from "t3-sdk/contracts/pullRequest";
 import { create } from "zustand";
 
 import type { PullRequestDetailTab } from "~/rightPanelStore";

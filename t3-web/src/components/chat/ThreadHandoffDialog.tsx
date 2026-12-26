@@ -4,7 +4,8 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "t3-sdk/client-runtime/state/runtime";
-import type { EnvironmentId, ProjectId, ScopedThreadRef } from "t3-sdk/contracts";
+import type { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";

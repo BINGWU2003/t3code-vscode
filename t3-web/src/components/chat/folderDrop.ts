@@ -1,10 +1,8 @@
 import type { PreparedConnection } from "t3-sdk/client-runtime/connection";
-import {
-  PRIMARY_LOCAL_ENVIRONMENT_ID,
-  type EnvironmentId,
-  type ProviderRuntimeModeLimit,
-  type RuntimeMode,
-} from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "t3-sdk/contracts/ipc";
+import type { RuntimeMode } from "t3-sdk/contracts/providerPolicy";
+import type { ProviderRuntimeModeLimit } from "t3-sdk/contracts/server";
 
 import { desktopLocalBackendId, isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { isLoopbackHostname } from "~/environments/primary/target";

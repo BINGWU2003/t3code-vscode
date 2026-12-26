@@ -1,11 +1,7 @@
 import { pullRequestFilterProjects } from "t3-sdk/client-runtime/pull-request-project-filter";
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/models";
-import {
-  ISSUE_LIST_MAX_EXCLUDED_PROJECTS,
-  type EnvironmentId,
-  type IssueListInput,
-  type ProjectId,
-} from "t3-sdk/contracts";
+import type { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
+import { ISSUE_LIST_MAX_EXCLUDED_PROJECTS, type IssueListInput } from "t3-sdk/contracts/issue";
 import type { IssueListTarget } from "t3-sdk/client-runtime/state/issues";
 
 import { boundIssueFilterText } from "./issueListPreferences";

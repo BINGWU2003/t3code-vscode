@@ -1,9 +1,6 @@
-import {
-  AuthTerminalOperateScope,
-  type DesktopPortForward,
-  type EnvironmentId,
-  type ThreadId,
-} from "t3-sdk/contracts";
+import { AuthTerminalOperateScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId, ThreadId } from "t3-sdk/contracts/baseSchemas";
+import type { DesktopPortForward } from "t3-sdk/contracts/ipc";
 import { useAtomValue } from "@effect/atom-react";
 import { useMessages, useGT } from "gt-react";
 import { CableIcon, ClipboardCopyIcon, ExternalLinkIcon, SquareIcon } from "lucide-react";

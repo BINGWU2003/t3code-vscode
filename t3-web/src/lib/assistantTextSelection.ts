@@ -1,4 +1,4 @@
-import { type AssistantCitation } from "t3-sdk/contracts";
+import type { AssistantCitation } from "t3-sdk/contracts/assistantCitations";
 
 import { MARKDOWN_CHROME_SELECTOR, mathWrapperOf } from "t3-sdk/shared/markdownClipboard";
 

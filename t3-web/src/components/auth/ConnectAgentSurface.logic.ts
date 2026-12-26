@@ -2,9 +2,9 @@ import {
   type AuthMcpApprovalDecision,
   type AuthMcpApprovalDetails,
   type AuthMcpClientAccess,
-  isRuntimeModeAbove,
   parseMcpApprovalCode,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/auth";
+import { isRuntimeModeAbove } from "t3-sdk/contracts/providerPolicy";
 import { isLoopbackHost } from "t3-sdk/shared/preview";
 
 /**

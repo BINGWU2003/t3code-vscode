@@ -1,8 +1,5 @@
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ThreadId,
-} from "t3-sdk/contracts";
+import { AuthOrchestrationOperateScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId, ThreadId } from "t3-sdk/contracts/baseSchemas";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

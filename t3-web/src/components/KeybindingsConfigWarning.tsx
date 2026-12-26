@@ -1,9 +1,7 @@
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
-import {
-  AuthOrchestrationOperateScope,
-  type EditorId,
-  type EnvironmentId,
-} from "t3-sdk/contracts";
+import { AuthOrchestrationOperateScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { EditorId } from "t3-sdk/contracts/editor";
 import { squashAtomCommandFailure } from "t3-sdk/client-runtime/state/runtime";
 import { useMessages, T, useGT, Var } from "gt-react";
 

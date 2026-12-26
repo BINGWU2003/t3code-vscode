@@ -4,7 +4,7 @@
 
 **English** · [简体中文](https://github.com/BINGWU2003/t3code-vscode/blob/main/README.zh-CN.md)
 
-[![T3 Code v0.1.17 Stable](https://img.shields.io/badge/T3_Code-v0.1.17_Stable-27864a)](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17)
+[![T3 Code v0.1.18 Stable](https://img.shields.io/badge/T3_Code-v0.1.18_Stable-27864a)](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18)
 
 Chat with your T3 Code agents in the VS Code sidebar or an editor tab. Press **Ctrl+Alt+L** to add the current file or selection to your draft. With a local server, click an inserted snippet in the composer to jump back to the original file and select the matching lines.
 

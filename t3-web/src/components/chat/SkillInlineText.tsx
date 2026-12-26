@@ -1,6 +1,10 @@
 import { collectComposerModelMentions } from "t3-sdk/client-runtime/composer-model-mentions";
-import type { ProviderMentionSkill } from "t3-sdk/client-runtime/providerSkills";
-import type { EnvironmentId, ScopedThreadRef } from "t3-sdk/contracts";
+import {
+  providerSkillHasFile,
+  type ProviderMentionSkill,
+} from "t3-sdk/client-runtime/providerSkills";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { formatProviderSkillDisplayName } from "t3-sdk/shared/inlineSkills";
 import { T, useGT } from "gt-react";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
@@ -117,7 +121,7 @@ export function skillInstructionsOpener(
   skill: Pick<ProviderMentionSkill, "path"> | undefined,
 ) {
   const path = skill?.path;
-  if (!threadRef || !path) return undefined;
+  if (!threadRef || !path || !providerSkillHasFile({ path })) return undefined;
   return () => useRightPanelStore.getState().openFile(threadRef, path);
 }
 

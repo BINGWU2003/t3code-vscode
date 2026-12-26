@@ -1,4 +1,4 @@
-import type { DesktopAppActivationRequest } from "t3-sdk/contracts";
+import type { DesktopAppActivationRequest } from "t3-sdk/contracts/desktopAppActivation";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { useWorkspaceSync } from "../../../useWorkspaceSync";

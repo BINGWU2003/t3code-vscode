@@ -2,23 +2,23 @@ import type { ProviderMentionSkill } from "t3-sdk/client-runtime/providerSkills"
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
 import type { SideThreadOpenIntent } from "t3-sdk/client-runtime/side-thread";
 import type { ThreadRunSummary } from "t3-sdk/client-runtime/state/models";
-import type {
-  ProviderApprovalDecision,
-  ResponseContextRecord,
-  RuntimeRequestId,
-  WorktreeSetupSnapshot,
-} from "t3-sdk/contracts";
 import {
+  type RuntimeRequestId,
   type EnvironmentId,
   type MessageId,
-  type OrchestrationV2TurnItem,
   type RunAttemptId,
-  type ScopedThreadRef,
   type RunId,
-  ThreadId,
   type TurnItemId,
-} from "t3-sdk/contracts";
-import type { AsyncResult, Atom } from "effect/reactivity";
+  ThreadId,
+} from "t3-sdk/contracts/baseSchemas";
+import type { AssistantCitation } from "t3-sdk/contracts/assistantCitations";
+import type { ResponseContextRecord } from "t3-sdk/contracts/composerContext";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import type { OrchestrationV2TurnItem } from "t3-sdk/contracts/orchestrationV2";
+import type { ProviderApprovalDecision } from "t3-sdk/contracts/providerPolicy";
+import type { WorktreeSetupSnapshot } from "t3-sdk/contracts/worktreeSetup";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
 import type { CommandOutputView } from "t3-sdk/client-runtime/state/command-output";
 import type { WorkflowOpening } from "t3-sdk/client-runtime/state/subagentRuntime";
 import { createContext, type MouseEvent, type ReactNode } from "react";
@@ -53,6 +53,8 @@ export interface TimelineRowSharedState {
   onRespondToApproval:
     | ((requestId: RuntimeRequestId, decision: ProviderApprovalDecision) => Promise<unknown>)
     | undefined;
+  onCiteAssistantText: ((citation: AssistantCitation) => boolean) | undefined;
+  onAskAssistantTextInSideChat: ((citation: AssistantCitation) => boolean) | undefined;
   citationRequest: AssistantCitationTarget | null;
   /** Absent hides "Reply", as in the guest view. */
   onReplyToResponse: ((response: ResponseContextRecord) => boolean) | undefined;
@@ -60,11 +62,14 @@ export interface TimelineRowSharedState {
   timestampFormat: TimestampFormat;
   routeThreadKey: string;
   threadRef: ScopedThreadRef | null;
+  readAloudEnabled: boolean;
   markdownCwd: string | undefined;
   resolvedTheme: "light" | "dark";
   workspaceRoot: string | undefined;
   /** Bare commands on this host run in cmd or PowerShell. */
   windowsHost?: boolean;
+  /** The host's `windowsDrivePaths` capability; on `false` a prose `C:\x` is read aloud as written. */
+  windowsDrivePaths?: boolean | undefined;
   skills: ReadonlyArray<ProviderMentionSkill>;
   runs: ReadonlyArray<HandoffTimelineRun>;
   activeThreadEnvironmentId: EnvironmentId;

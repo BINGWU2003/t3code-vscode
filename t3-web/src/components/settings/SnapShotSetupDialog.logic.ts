@@ -1,4 +1,4 @@
-import type { DesktopSnapShotState } from "t3-sdk/contracts";
+import type { DesktopSnapShotState } from "t3-sdk/contracts/ipc";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";

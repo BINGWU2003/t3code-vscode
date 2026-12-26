@@ -1,5 +1,5 @@
 import { pullRequestChecksRefreshIntervalMs } from "t3-sdk/client-runtime/pull-request-checks";
-import type { PullRequestCheck } from "t3-sdk/contracts";
+import type { PullRequestCheck } from "t3-sdk/contracts/pullRequest";
 
 import { useLiveRefresh } from "./useLiveRefresh";
 

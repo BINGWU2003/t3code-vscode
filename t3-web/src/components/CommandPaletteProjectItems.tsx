@@ -1,4 +1,5 @@
-import type { EnvironmentId, EnvironmentMachineKind } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "t3-sdk/contracts/environment";
 import { groupIconFallbacks } from "t3-sdk/client-runtime/state/project-grouping";
 import { projectSearchPathTerm } from "t3-sdk/shared/paletteSearch";
 import { mSource, T, useGT } from "gt-react";
@@ -163,7 +164,9 @@ function ProjectLocationDescription(props: {
         </span>
       </span>
       <CommandPaletteMetaDot />
-      <span className="min-w-0 flex-1 truncate">{props.workspaceRoot}</span>
+      <span dir="ltr" className="min-w-0 flex-1 truncate">
+        {props.workspaceRoot}
+      </span>
     </span>
   );
 }

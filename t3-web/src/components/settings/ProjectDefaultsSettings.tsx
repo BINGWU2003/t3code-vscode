@@ -1,9 +1,7 @@
 import { managedRuntimeModeDenial } from "t3-sdk/client-runtime/contract-labels";
-import {
-  DEFAULT_SERVER_SETTINGS,
-  type ModelSelection,
-  type WorktreeSubmodules,
-} from "t3-sdk/contracts";
+import type { WorktreeSubmodules } from "t3-sdk/contracts/environment";
+import type { ModelSelection } from "t3-sdk/contracts/modelSelection";
+import { DEFAULT_SERVER_SETTINGS } from "t3-sdk/contracts/settings";
 import { createModelSelection, pickModelSelection } from "t3-sdk/shared/model";
 import { resolveProjectSettings } from "t3-sdk/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
@@ -129,7 +127,11 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
     ? resolveProjectSettings(target.settings, null, null, null).settings
     : null;
 
-  const modelDisabledReason = useScopedModelDisabledReason(settings, entries);
+  const modelDisabledReason = useScopedModelDisabledReason(
+    "defaultModelSelection",
+    settings,
+    entries,
+  );
   const effortDisabledReason = selection
     ? modelDisabledReason(selection.instanceId, selection.model)
     : null;

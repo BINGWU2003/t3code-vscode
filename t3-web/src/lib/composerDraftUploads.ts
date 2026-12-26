@@ -1,4 +1,4 @@
-import type { ScopedProjectRef, ScopedThreadRef } from "t3-sdk/contracts";
+import type { ScopedProjectRef, ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { scopedThreadKey } from "t3-sdk/client-runtime/environment";
 
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";

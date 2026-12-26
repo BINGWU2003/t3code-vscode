@@ -3,7 +3,7 @@ import type {
   DesktopBridge,
   DesktopUpdateActionResult,
   DesktopUpdateState,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/ipc";
 import { desktopUpdateChannelOf } from "t3-sdk/shared/cliRelease";
 import { mSource, msg } from "gt-react";
 

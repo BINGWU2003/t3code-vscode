@@ -1,7 +1,7 @@
 import type { EnvironmentThreadShell } from "t3-sdk/client-runtime/state/models";
 import { scopedThreadKey, scopeThreadRef } from "t3-sdk/client-runtime/environment";
 import { groupIconFallbacks } from "t3-sdk/client-runtime/state/project-grouping";
-import type { ContextMenuSource } from "t3-sdk/contracts";
+import type { ContextMenuSource } from "t3-sdk/contracts/ipc";
 import { ChevronDownIcon, PinIcon, PlusIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { memo, useState } from "react";

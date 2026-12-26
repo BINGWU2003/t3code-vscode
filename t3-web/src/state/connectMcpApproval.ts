@@ -3,7 +3,7 @@ import {
   createConnectMcpApprovalCommand,
 } from "t3-sdk/client-runtime/state/connectMcpApproval";
 import { runAtomCommand, squashAtomCommandFailure } from "t3-sdk/client-runtime/state/runtime";
-import type { EnvironmentId } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import * as Result from "effect/Result";
 
 import { connectionAtomRuntime } from "../connection/runtime";

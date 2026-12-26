@@ -1,4 +1,4 @@
-import type { SnapShotAccessibilityNode, SnapShotSource } from "t3-sdk/contracts";
+import type { SnapShotAccessibilityNode, SnapShotSource } from "t3-sdk/contracts/chatAttachment";
 
 export function resizeSnapShotSource(
   source: SnapShotSource,

@@ -11,12 +11,9 @@ import {
   staleLinkChoices,
   linkRequestFailureMessage,
 } from "t3-sdk/client-runtime/link-request";
-import {
-  AuthAccessWriteScope,
-  type AuthMcpClientAccess,
-  type EnvironmentId,
-  type PeerLinkSummary,
-} from "t3-sdk/contracts";
+import { AuthAccessWriteScope, type AuthMcpClientAccess } from "t3-sdk/contracts/auth";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { PeerLinkSummary } from "t3-sdk/contracts/peerLink";
 import {
   isAtomCommandInterrupted,
   atomCommandFailureMessage,

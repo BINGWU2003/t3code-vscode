@@ -1,7 +1,7 @@
-import type { EnvironmentId } from "t3-sdk/contracts";
+import { resolveAccessEnvironmentId } from "t3-sdk/client-runtime/environment-access";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 
 import { useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
-import { resolveAccessEnvironmentId } from "./ConnectionsSettings.logic";
 import { settingsScopeEnvironmentLabel } from "./settingsScopeAxis";
 
 /**

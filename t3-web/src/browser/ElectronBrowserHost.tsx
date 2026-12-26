@@ -1,11 +1,8 @@
 import { parseScopedThreadKey } from "t3-sdk/client-runtime/environment";
-import {
-  AuthPreviewOperateScope,
-  type DesktopPreviewBridge,
-  type DesktopPreviewOpenLinkEvent,
-  type EnvironmentId,
-  FILL_PREVIEW_VIEWPORT,
-} from "t3-sdk/contracts";
+import { AuthPreviewOperateScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { DesktopPreviewBridge, DesktopPreviewOpenLinkEvent } from "t3-sdk/contracts/ipc";
+import { FILL_PREVIEW_VIEWPORT } from "t3-sdk/contracts/preview";
 import { useAtomValue } from "@effect/atom-react";
 import { runAtomCommand } from "t3-sdk/client-runtime/state/runtime";
 import { type ComponentProps, useState } from "react";

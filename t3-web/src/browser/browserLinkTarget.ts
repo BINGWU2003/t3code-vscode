@@ -1,13 +1,11 @@
-import {
-  AuthPreviewOperateScope,
-  type BrowserLinkTarget,
-  type ScopedThreadRef,
-} from "t3-sdk/contracts";
+import { AuthPreviewOperateScope } from "t3-sdk/contracts/auth";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import type { BrowserLinkTarget } from "t3-sdk/contracts/settings";
 
 import { ensureClientSettingsHydrated, getClientSettings } from "~/hooks/useSettings";
 import { readEnvironmentScope } from "~/state/session";
 import { isPreviewAvailableFor } from "./previewRuntime";
-import { isWebUrl } from "./webUrl";
+import { isWebUrl } from "t3-sdk/shared/url";
 
 export { isWebUrl };
 

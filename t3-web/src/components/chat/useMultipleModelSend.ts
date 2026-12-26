@@ -1,12 +1,9 @@
 import { useMessages, msg, plural, part } from "gt-react";
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 
-import {
-  type EnvironmentId,
-  type ModelSelection,
-  type RuntimeMode,
-  type ThreadId,
-} from "t3-sdk/contracts";
+import type { EnvironmentId, ThreadId } from "t3-sdk/contracts/baseSchemas";
+import type { ModelSelection } from "t3-sdk/contracts/modelSelection";
+import type { RuntimeMode } from "t3-sdk/contracts/providerPolicy";
 import { scopeThreadRef } from "t3-sdk/client-runtime/environment";
 import { settlePromise, squashAtomCommandFailure } from "t3-sdk/client-runtime/state/runtime";
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/shell";

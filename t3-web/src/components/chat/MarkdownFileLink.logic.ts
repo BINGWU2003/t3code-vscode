@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import { splitFilePathPosition } from "t3-sdk/shared/fileLinks";
 import { type M, msg } from "gt-react";
 

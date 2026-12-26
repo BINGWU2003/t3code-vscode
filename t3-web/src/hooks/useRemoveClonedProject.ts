@@ -1,7 +1,7 @@
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 import { useRouter } from "@tanstack/react-router";
 import { squashAtomCommandFailure } from "t3-sdk/client-runtime/state/runtime";
-import type { ScopedProjectRef } from "t3-sdk/contracts";
+import type { ScopedProjectRef } from "t3-sdk/contracts/environment";
 import { useMessages, msg } from "gt-react";
 
 import { useComposerDraftStore } from "../composerDraftStore";

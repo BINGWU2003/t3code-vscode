@@ -1,4 +1,6 @@
-import type { ModelSelection, ProjectId, ServerProvider } from "t3-sdk/contracts";
+import type { ProjectId } from "t3-sdk/contracts/baseSchemas";
+import type { ModelSelection } from "t3-sdk/contracts/modelSelection";
+import type { ServerProvider } from "t3-sdk/contracts/server";
 import type { UnifiedSettings } from "t3-sdk/contracts/settings";
 import { mSource, msg } from "gt-react";
 

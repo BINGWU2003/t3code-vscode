@@ -1,5 +1,5 @@
 import type { PreparedConnection } from "t3-sdk/client-runtime/connection";
-import type { EnvironmentId } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import { isLoopbackHost } from "t3-sdk/shared/preview";
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";

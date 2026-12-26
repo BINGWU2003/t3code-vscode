@@ -1,10 +1,10 @@
 import { translatableError, thrownErrorMessage } from "t3-sdk/client-runtime/errors";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import {
   type DeviceHostSummary,
   type DevicePlatformAvailability,
-  type EnvironmentId,
   SshDeviceHostConfig,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/device";
 import * as Schema from "effect/Schema";
 import { getMessages, msg } from "gt-react";
 

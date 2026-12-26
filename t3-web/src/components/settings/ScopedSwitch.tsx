@@ -1,4 +1,4 @@
-import type { ServerSettings } from "t3-sdk/contracts";
+import type { ServerSettings } from "t3-sdk/contracts/settings";
 import type { ComponentProps } from "react";
 
 import { Switch } from "../ui/switch";

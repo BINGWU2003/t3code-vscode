@@ -1,4 +1,4 @@
-import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "t3-sdk/contracts";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "t3-sdk/contracts/chatAttachment";
 import { expandAssistantCitationsForProvider } from "t3-sdk/shared/assistantCitations";
 import { mSource, getLocale, msg, plural, part } from "gt-react";
 

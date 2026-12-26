@@ -1,4 +1,4 @@
-import { isLocalEditorFileUrl } from "t3-sdk/contracts";
+import { isLocalEditorFileUrl } from "t3-sdk/contracts/editor";
 import { fileBasename, isAbsolutePath, workspaceRelativeFilePath } from "t3-sdk/shared/path";
 import {
   inlineCodeFilePathCandidate,

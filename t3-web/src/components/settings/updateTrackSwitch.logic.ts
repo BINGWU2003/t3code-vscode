@@ -1,5 +1,9 @@
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
-import type { DesktopBridge, DesktopUpdateChannel, DesktopUpdateState } from "t3-sdk/contracts";
+import type {
+  DesktopBridge,
+  DesktopUpdateChannel,
+  DesktopUpdateState,
+} from "t3-sdk/contracts/ipc";
 import { acceptsTrackSwitchRelease } from "t3-sdk/shared/cliRelease";
 import { mSource, getMessages, msg } from "gt-react";
 

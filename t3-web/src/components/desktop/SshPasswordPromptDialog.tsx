@@ -1,6 +1,6 @@
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 import { settlePromise } from "t3-sdk/client-runtime/state/runtime";
-import type { DesktopSshPasswordPromptRequest } from "t3-sdk/contracts";
+import type { DesktopSshPasswordPromptRequest } from "t3-sdk/contracts/ipc";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
 import { type M, msg, T, useGT, Var, useMessages } from "gt-react";

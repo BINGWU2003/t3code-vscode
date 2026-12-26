@@ -1,4 +1,4 @@
-import type { ResolvedKeybindingsConfig } from "t3-sdk/contracts";
+import type { ResolvedKeybindingsConfig } from "t3-sdk/contracts/keybindings";
 import {
   parseScopedThreadKey,
   scopedThreadKey,

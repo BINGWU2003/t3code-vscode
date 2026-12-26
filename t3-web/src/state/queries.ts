@@ -16,28 +16,29 @@ import {
   type ThreadSearchScope,
 } from "t3-sdk/client-runtime/state/thread-search";
 import {
+  trimAsciiWhitespace,
+  type EnvironmentId,
+  type ThreadId,
+  type TurnItemId,
+} from "t3-sdk/contracts/baseSchemas";
+import type { VcsListRefsResult, VcsRef } from "t3-sdk/contracts/git";
+import type { OrchestrationV2GetTurnItemResult } from "t3-sdk/contracts/orchestrationV2";
+import {
   ProjectSearchContentsError,
   PROJECT_SEARCH_CONTENTS_QUERY_MAX_LENGTH,
-  trimAsciiWhitespace,
-} from "t3-sdk/contracts";
+  type ProjectContentMatch,
+  type ProjectEntry,
+  type ProjectEntryKind,
+} from "t3-sdk/contracts/project";
 import { messageSearchTokens } from "t3-sdk/shared/paletteSearch";
 import { normalizeThreadSearchQuery } from "t3-sdk/shared/String";
 import { mergeBranchRefPages, type VcsRefTarget } from "t3-sdk/client-runtime/state/vcs";
-import type {
-  EnvironmentId,
-  OrchestrationV2GetTurnItemResult,
-  ProjectContentMatch,
-  ProjectEntry,
-  ProjectEntryKind,
-  ThreadId,
-  TurnItemId,
-  VcsListRefsResult,
-  VcsRef,
-} from "t3-sdk/contracts";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
-import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useEffect, useState } from "react";
 
 import type { MessageResolver } from "../i18n/messages";

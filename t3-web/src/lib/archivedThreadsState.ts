@@ -10,8 +10,9 @@ import {
   createArchivedThreadSnapshotsAtomFamily,
   makeArchivedThreadsEnvironmentKey,
 } from "t3-sdk/client-runtime/state/threads";
-import type { EnvironmentId, ScopedProjectRef, ScopedThreadRef } from "t3-sdk/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedProjectRef, ScopedThreadRef } from "t3-sdk/contracts/environment";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { orchestrationEnvironment } from "../state/orchestration";
 import { serverEnvironment } from "../state/server";

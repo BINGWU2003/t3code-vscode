@@ -1,9 +1,9 @@
+import { SecretProviderId } from "t3-sdk/contracts/secretReference";
 import {
-  SecretProviderId,
   SecretProviderKind,
   SecretProviderLabel,
   type SecretProviderConfig,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/settings";
 import {
   OnePasswordSecretProviderConfig,
   type OnePasswordAccount,

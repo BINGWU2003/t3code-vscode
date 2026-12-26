@@ -1,4 +1,4 @@
-import type { ChatAttachment } from "t3-sdk/contracts";
+import type { ChatAttachment } from "t3-sdk/contracts/chatAttachment";
 import { useGT, useMessages } from "gt-react";
 import { formatAttachmentSize } from "t3-sdk/client-runtime/state/attachments";
 import { useFormattingLocale } from "~/i18n/I18nProvider";

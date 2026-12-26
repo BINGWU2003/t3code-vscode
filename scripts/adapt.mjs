@@ -53,8 +53,8 @@ patch(
 )
 patch(
   'environments/primary/desktopAuth.ts',
-  'const bridge = window.desktopBridge;',
-  'if (window.t3Host) return Promise.resolve(window.t3Host.token);\n  const bridge = window.desktopBridge;',
+  'const bridge = typeof window === "undefined" ? undefined : window.desktopBridge;',
+  'if (typeof window !== "undefined" && window.t3Host) return Promise.resolve(window.t3Host.token);\n  const bridge = typeof window === "undefined" ? undefined : window.desktopBridge;',
 )
 patch(
   'environments/primary/httpLayer.ts',
@@ -132,31 +132,53 @@ patch(
 )
 const landing = 'routes/_chat.index.tsx'
 const landingSource = fs.readFileSync(`t3-web/src/${landing}`, 'utf8')
-// Older releases inline the sorted list. Preserve newer releases' startup gates.
-if (!landingSource.includes('const recentProjects = sortScopedProjectsForSidebar(')) {
+// Older releases inline the sorted list; v0.1.18+ delegates to pickHomeProject. Preserve startup gates.
+const needsSidebarSort = !landingSource.includes('const recentProjects = sortScopedProjectsForSidebar(')
+if (needsSidebarSort && landingSource.includes('const homeProject = pickHomeProject(')) {
   patch(
     landing,
-    `  const mostRecentProject =
-    sortScopedProjectsForSidebar(
-      projects.filter((project) => project.archivedAt == null),
-      threads,
-      "updated_at",
-    )[0] ?? null;`,
+    'import { useNewThreadHandler } from "../hooks/useHandleNewThread";',
+    `import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
+import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { useWorkspaceLanding } from "../../useWorkspaceLanding";`,
+  )
+  patch(
+    landing,
+    '  const mostRecentProject =',
     `  const recentProjects = sortScopedProjectsForSidebar(
     projects.filter((project) => project.archivedAt == null),
     threads,
     "updated_at",
   );
-  const mostRecentProject = recentProjects[0] ?? null;`,
+  const defaultProject =`,
   )
 }
-patch(
-  landing,
-  'import { useNewThreadHandler } from "../hooks/useHandleNewThread";',
-  `import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+else {
+  if (needsSidebarSort) {
+    patch(
+      landing,
+      `  const mostRecentProject =
+    sortScopedProjectsForSidebar(
+      projects.filter((project) => project.archivedAt == null),
+      threads,
+      "updated_at",
+    )[0] ?? null;`,
+      `  const recentProjects = sortScopedProjectsForSidebar(
+    projects.filter((project) => project.archivedAt == null),
+    threads,
+    "updated_at",
+  );
+  const mostRecentProject = recentProjects[0] ?? null;`,
+    )
+  }
+  patch(
+    landing,
+    'import { useNewThreadHandler } from "../hooks/useHandleNewThread";',
+    `import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { useWorkspaceLanding } from "../../useWorkspaceLanding";`,
-)
-patch(landing, '  const mostRecentProject =', '  const defaultProject =')
+  )
+  patch(landing, '  const mostRecentProject =', '  const defaultProject =')
+}
 patch(
   landing,
   '  const attempt = startState.retryRequest;',
@@ -357,12 +379,12 @@ patch(
 )
 patch(
   'components/ChatMarkdown.tsx',
-  '        onOpenInPanel={(path) => openFileInPanel(fileLinkMeta, path)}',
-  `        onOpenInPanel={async (path) => {
-          if (isClientHost && await window.t3Host?.openChatFile(
+  '        onOpenInPanel={(path, isDirectory) => openFileInPanel(fileLinkMeta, path, isDirectory)}',
+  `        onOpenInPanel={async (path, isDirectory) => {
+          if (!isDirectory && isClientHost && await window.t3Host?.openChatFile(
             environmentId, async () => markdownFileEditorTarget(fileLinkMeta, await resolveHostPath()), cwd,
           )) return;
-          openFileInPanel(fileLinkMeta, path);
+          openFileInPanel(fileLinkMeta, path, isDirectory);
         }}`,
 )
 patch(

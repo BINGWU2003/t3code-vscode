@@ -8,7 +8,8 @@ import {
   squashAtomCommandFailure,
 } from "t3-sdk/client-runtime/state/runtime";
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/shell";
-import type { EnvironmentId, ScopedProjectRef } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedProjectRef } from "t3-sdk/contracts/environment";
 import { type M, msg, useMessages } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";

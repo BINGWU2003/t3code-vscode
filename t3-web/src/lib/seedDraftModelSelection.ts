@@ -1,4 +1,4 @@
-import type { ScopedProjectRef } from "t3-sdk/contracts";
+import type { ScopedProjectRef } from "t3-sdk/contracts/environment";
 import { resolveProjectSettings } from "t3-sdk/shared/projectSettings";
 import { resolveNewThreadModelSelection } from "t3-sdk/shared/usageLimits";
 

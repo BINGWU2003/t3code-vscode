@@ -1,11 +1,8 @@
 import { scopeProjectRef } from "t3-sdk/client-runtime/environment";
 import type { EnvironmentThreadShell } from "t3-sdk/client-runtime/state/shell";
-import type {
-  EnvironmentId,
-  ModelSelection,
-  ProjectId,
-  ScopedProjectRef,
-} from "t3-sdk/contracts";
+import type { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedProjectRef } from "t3-sdk/contracts/environment";
+import type { ModelSelection } from "t3-sdk/contracts/modelSelection";
 import type { ComposerThreadDraftState, DraftThreadEnvMode } from "../composerDraftStore";
 
 type ComposerModelSelectionState = Pick<

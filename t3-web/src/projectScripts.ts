@@ -1,11 +1,11 @@
+import type { ProjectId } from "t3-sdk/contracts/baseSchemas";
 import {
   MAX_SCRIPT_ID_LENGTH,
   SCRIPT_RUN_COMMAND_PATTERN,
   type KeybindingCommand,
-  type ProjectId,
-  type ProjectScript,
-  type ServerSettings,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/keybindings";
+import type { ProjectScript } from "t3-sdk/contracts/project";
+import type { ServerSettings } from "t3-sdk/contracts/settings";
 import { resolveProjectScripts } from "t3-sdk/shared/projectScripts";
 import * as Schema from "effect/Schema";
 const isScriptRunCommand = Schema.is(SCRIPT_RUN_COMMAND_PATTERN);

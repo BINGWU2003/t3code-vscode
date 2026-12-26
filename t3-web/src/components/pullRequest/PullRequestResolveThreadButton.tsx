@@ -1,9 +1,9 @@
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   PullRequestDetailView,
   PullRequestRef,
   PullRequestConversationThread,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/pullRequest";
 import { canResolvePullRequestThread } from "t3-sdk/client-runtime/pull-request-editing";
 import { useMessages, msg, useGT } from "gt-react";
 import { useState } from "react";

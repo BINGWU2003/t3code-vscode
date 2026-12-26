@@ -1,5 +1,5 @@
 import { rankComposerModelMentions } from "t3-sdk/client-runtime/composer-model-mentions";
-import type { ProviderInstanceId } from "t3-sdk/contracts";
+import type { ProviderInstanceId } from "t3-sdk/contracts/providerInstance";
 
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";
 import type { ComposerCommandItem } from "./ComposerCommandMenu";

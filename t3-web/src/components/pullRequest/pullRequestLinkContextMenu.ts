@@ -1,4 +1,4 @@
-import type { ContextMenuItem, ContextMenuSource } from "t3-sdk/contracts";
+import type { ContextMenuItem, ContextMenuSource } from "t3-sdk/contracts/ipc";
 import {
   type SourceControlDefinition,
   UNKNOWN_SOURCE_CONTROL_CLIENT,

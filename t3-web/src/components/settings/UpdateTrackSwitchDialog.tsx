@@ -2,12 +2,12 @@ import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 
 import { useAtomValue } from "@effect/atom-react";
 import { settlePromise, squashAtomCommandFailure } from "t3-sdk/client-runtime/state/runtime";
-import type { DesktopUpdateChannel } from "t3-sdk/contracts";
+import type { DesktopUpdateChannel } from "t3-sdk/contracts/ipc";
 import { acceptsTrackSwitchRelease, desktopUpdateChannelOf } from "t3-sdk/shared/cliRelease";
 import { isMacPlatform } from "t3-sdk/shared/keybindings";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { APP_VERSION } from "~/branding";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";

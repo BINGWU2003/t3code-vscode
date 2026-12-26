@@ -4,7 +4,7 @@
 
 [English](README.md) · **简体中文**
 
-[![T3 Code v0.1.17 Stable](https://img.shields.io/badge/T3_Code-v0.1.17_Stable-27864a)](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17)
+[![T3 Code v0.1.18 Stable](https://img.shields.io/badge/T3_Code-v0.1.18_Stable-27864a)](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18)
 
 在 VS Code 侧边栏或编辑器标签页中与 T3 Code 编程助手对话。按 **Ctrl+Alt+L** 将当前文件或选区加入草稿。连接本机服务时，点击输入框中插入的代码片段即可跳回原文件并选中对应代码。
 

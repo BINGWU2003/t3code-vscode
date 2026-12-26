@@ -8,8 +8,8 @@ import {
   squashAtomCommandFailure,
 } from "t3-sdk/client-runtime/state/runtime";
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/shell";
-import type { EnvironmentId } from "t3-sdk/contracts";
-import type { AtomRegistry } from "effect/reactivity";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { getMessages, msg } from "gt-react";
 import { useContext } from "react";
 

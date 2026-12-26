@@ -1,4 +1,4 @@
-import type { ProjectEntry } from "t3-sdk/contracts";
+import type { ProjectEntry } from "t3-sdk/contracts/project";
 import { normalizeSearchQuery, PATH_QUERY_PREFIX_PATTERN } from "t3-sdk/shared/searchRanking";
 
 export const PROJECT_FILE_PICKER_RESULT_LIMIT = 200;

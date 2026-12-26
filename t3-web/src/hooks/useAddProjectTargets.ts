@@ -1,6 +1,7 @@
 import { canCreateProjectInEnvironment } from "t3-sdk/client-runtime/operations/projects";
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/shell";
-import { AuthSourceControlWriteScope, resolveEnvironmentMachineKind } from "t3-sdk/contracts";
+import { AuthSourceControlWriteScope } from "t3-sdk/contracts/auth";
+import { resolveEnvironmentMachineKind } from "t3-sdk/contracts/server";
 
 import type { EnvironmentOption } from "../components/BranchToolbar.logic";
 import { useEnvironments } from "../state/environments";

@@ -1,5 +1,5 @@
 import { PROJECT_ICON_COLORS } from "./projectIconColors";
-import type { ProjectIconColor } from "t3-sdk/contracts";
+import type { ProjectIconColor } from "t3-sdk/contracts/project";
 import { projectMonogram } from "t3-sdk/shared/projectMonogram";
 
 export interface ProjectIdentity {

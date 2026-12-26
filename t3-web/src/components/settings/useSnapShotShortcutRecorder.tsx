@@ -4,7 +4,7 @@ import {
   isModifierPairShortcut,
   type SnapShotModifier,
   type SnapShotShortcut,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/settings";
 import { parseKeybindingShortcut } from "t3-sdk/shared/keybindings";
 import { useMessages, useGT } from "gt-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";

@@ -1,4 +1,7 @@
-import { ASSISTANT_CITATION_MAX_COMMENT_LENGTH, type AssistantCitation } from "t3-sdk/contracts";
+import {
+  ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
+  type AssistantCitation,
+} from "t3-sdk/contracts/assistantCitations";
 import { T, useGT, Var } from "gt-react";
 import {
   use,

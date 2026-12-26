@@ -1,6 +1,6 @@
 import type { WorkEntryIconName } from "t3-sdk/client-runtime/work-log/entry-icon";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { type ToolActivityIcon } from "t3-sdk/contracts";
+import type { ToolActivityIcon } from "t3-sdk/contracts/providerRuntime";
 import { toolActivityFaviconUrl } from "t3-sdk/shared/favicon";
 import { getProjectFaviconCacheKey } from "t3-sdk/shared/projectFavicon";
 import { use, useState } from "react";

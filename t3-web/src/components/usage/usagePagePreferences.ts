@@ -1,4 +1,4 @@
-import { UsageProviderKind } from "t3-sdk/contracts";
+import { UsageProviderKind } from "t3-sdk/contracts/usage";
 import * as Schema from "effect/Schema";
 
 import { getLocalStorageItem, setLocalStorageItem } from "../../hooks/useLocalStorage";

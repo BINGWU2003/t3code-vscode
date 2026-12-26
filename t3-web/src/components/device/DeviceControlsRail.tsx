@@ -1,4 +1,4 @@
-import type { DeviceHostSummary, DevicePlatform } from "t3-sdk/contracts";
+import type { DeviceHostSummary, DevicePlatform } from "t3-sdk/contracts/device";
 import {
   Camera,
   ChevronLeft,

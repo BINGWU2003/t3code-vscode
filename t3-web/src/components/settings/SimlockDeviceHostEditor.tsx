@@ -1,15 +1,16 @@
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { useId, useState, type ReactNode } from "react";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { SimlockDeviceHostConfig } from "t3-sdk/contracts/device";
 import {
   isSecretReference,
-  type EnvironmentId,
   type SettingsSecretValue,
-  type SimlockDeviceHostConfig,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/settingsSecretValue";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { XIcon } from "lucide-react";
 import { type M, T, useGT, useMessages } from "gt-react";
 

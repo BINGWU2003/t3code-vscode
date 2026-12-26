@@ -1,11 +1,10 @@
+import { AuthSettingsWriteScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import {
-  AuthSettingsWriteScope,
   ENVIRONMENT_MACHINE_KINDS,
   isEnvironmentMachineKind,
-  resolveEnvironmentMachineKind,
-  type EnvironmentId,
-  type ServerConfig,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/environment";
+import { resolveEnvironmentMachineKind, type ServerConfig } from "t3-sdk/contracts/server";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";

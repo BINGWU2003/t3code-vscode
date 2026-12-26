@@ -1,4 +1,5 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
+import { readNewThreadProjectRef } from "../lib/newThreadProject";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { deadlineAfter } from "t3-sdk/client-runtime/clock";
 import { scopeProjectRef } from "t3-sdk/client-runtime/environment";
@@ -8,13 +9,14 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { isElectron } from "../env";
 import { NoProjectsHero } from "../components/NoProjectsHero";
-import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { Button } from "../components/ui/button";
 import { HostedEmptyState } from "../components/HostedEmptyState";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
+import { pickHomeProject } from "../homeDraft";
 import { useDeadlinePassed } from "../hooks/useDeadline";
+import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { useWorkspaceLanding } from "../../useWorkspaceLanding";
 import {
@@ -70,20 +72,18 @@ function IndexDraftLanding() {
     expectsPrimaryEnvironment();
   const timedOut = useDeadlinePassed(waitingForPrimary ? deadline : null);
 
+  const homeProject = pickHomeProject({
+    projects,
+    threads,
+    connectedEnvironmentIds: connected,
+    primary,
+  });
   const recentProjects = sortScopedProjectsForSidebar(
     projects.filter((project) => project.archivedAt == null),
     threads,
     "updated_at",
   );
-  // Keep the primary's cached projects usable while it connects. If every
-  // machine is offline, preserve the existing recency order.
-  const availableProject = recentProjects.find(
-    (project) =>
-      connected.includes(project.environmentId) ||
-      (starting && project.environmentId === primary?.environmentId),
-  );
-  const defaultProject =
-    waitingForPrimary && !timedOut ? null : (availableProject ?? recentProjects[0] ?? null);
+  const defaultProject = waitingForPrimary && !timedOut ? null : homeProject;
   const { mostRecentProject, latestWorkspaceThread } = useWorkspaceLanding(defaultProject, recentProjects, threads);
   const attempt = startState.retryRequest;
 
@@ -106,7 +106,7 @@ function IndexDraftLanding() {
       });
       return;
     }
-    void handleNewThread(projectRef, { replace: true })
+    void handleNewThread(readNewThreadProjectRef(projectRef), { replace: true })
       .then((opened) => {
         if (opened === null) {
           setStartState((state) => ({ ...state, retryRequest: state.retryRequest + 1 }));

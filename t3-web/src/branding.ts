@@ -1,4 +1,4 @@
-import type { DesktopAppBranding } from "t3-sdk/contracts";
+import type { DesktopAppBranding } from "t3-sdk/contracts/ipc";
 import {
   formatAppDisplayName,
   resolveHostedAppChannelLabel,

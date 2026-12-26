@@ -6,9 +6,14 @@ const { preferredEditor, openInEditor } = vi.hoisted(() => ({
   openInEditor: vi.fn(async () => ({ _tag: 'Success' })),
 }))
 
-vi.mock('t3-sdk/contracts', async () => {
+vi.mock('t3-sdk/contracts/auth', () => ({ AuthOrchestrationOperateScope: 'operate' }))
+vi.mock('t3-sdk/contracts/baseSchemas', async () => {
   const Schema = await import('effect/Schema')
-  return { EditorId: Schema.String, EnvironmentId: Schema.String, AuthOrchestrationOperateScope: 'operate' }
+  return { EnvironmentId: Schema.String }
+})
+vi.mock('t3-sdk/contracts/editor', async () => {
+  const Schema = await import('effect/Schema')
+  return { EDITORS: [], EditorId: Schema.String }
 })
 vi.mock('t3-sdk/client-runtime/state/runtime', () => ({ mapAtomCommandResult: (_, select) => select() }))
 vi.mock('t3-sdk/client-runtime/errors', () => ({}))

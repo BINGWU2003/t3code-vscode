@@ -1,10 +1,7 @@
-import type {
-  EnvironmentId,
-  OrchestrationV2ProviderFailureClass,
-  ProviderInstanceId,
-  ServerProvider,
-  ThreadId,
-} from "t3-sdk/contracts";
+import type { EnvironmentId, ThreadId } from "t3-sdk/contracts/baseSchemas";
+import type { OrchestrationV2ProviderFailureClass } from "t3-sdk/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "t3-sdk/contracts/providerInstance";
+import type { ServerProvider } from "t3-sdk/contracts/server";
 import type { Dispatch, SetStateAction } from "react";
 import {
   dismissProviderStatusBannerForSession,
