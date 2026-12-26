@@ -1,5 +1,5 @@
 import { scopeThreadRef } from "t3-sdk/client-runtime/environment";
-import type { ScopedThreadRef } from "t3-sdk/contracts";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
 
 import { type LinkedThreadSurface, linkedThreadRouteParams } from "../linkedThreadSurface";

@@ -1,4 +1,4 @@
-import type { ProjectIconColor } from "t3-sdk/contracts";
+import type { ProjectIconColor } from "t3-sdk/contracts/project";
 import { projectIconColorClassName } from "../projectIconColors";
 import { cn } from "~/lib/utils";
 

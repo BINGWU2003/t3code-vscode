@@ -1,4 +1,5 @@
-import type { DeviceServiceState, EnvironmentId } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { DeviceServiceState } from "t3-sdk/contracts/device";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 import { Button } from "~/components/ui/button";

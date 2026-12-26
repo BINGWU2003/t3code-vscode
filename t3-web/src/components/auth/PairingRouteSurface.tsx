@@ -1,5 +1,5 @@
 import { Alert, AlertDescription } from "../ui/alert";
-import type { AuthSessionState } from "t3-sdk/contracts";
+import type { AuthSessionState } from "t3-sdk/contracts/auth";
 import { squashAtomCommandFailure } from "t3-sdk/client-runtime/state/runtime";
 import { errorDisplayMessage } from "t3-sdk/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, Var } from "gt-react";

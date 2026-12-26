@@ -1,15 +1,11 @@
 import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 
-import type {
-  KeybindingCommand,
-  ProjectId,
-  ProjectScript,
-  EnvironmentId,
-  ServerSettings,
-} from "t3-sdk/contracts";
-import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "t3-sdk/contracts";
-import type { UnifiedSettings } from "t3-sdk/contracts/settings";
+import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "t3-sdk/contracts/auth";
+import type { ProjectId, EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { KeybindingCommand } from "t3-sdk/contracts/keybindings";
+import type { ProjectScript } from "t3-sdk/contracts/project";
+import type { ServerSettings, UnifiedSettings } from "t3-sdk/contracts/settings";
 import {
   isAtomCommandInterrupted,
   mapAtomCommandResult,
@@ -19,7 +15,7 @@ import {
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/shell";
 import { resolveProjectScripts } from "t3-sdk/shared/projectScripts";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useRef } from "react";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import {

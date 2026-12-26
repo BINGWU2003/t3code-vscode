@@ -3,7 +3,8 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "t3-sdk/client-runtime/state/runtime";
-import type { EnvironmentId, ResolvedKeybindingsConfig } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { ResolvedKeybindingsConfig } from "t3-sdk/contracts/keybindings";
 import { useMessages, msg } from "gt-react";
 import type { KeyboardEvent } from "react";
 

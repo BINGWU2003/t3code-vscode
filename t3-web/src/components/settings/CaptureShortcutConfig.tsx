@@ -1,9 +1,9 @@
-import {
-  isModifierPairShortcut,
-  type DesktopCaptureConfigApplied,
-  type DesktopCaptureConfigPreview,
-  type DesktopSnapShotState,
-} from "t3-sdk/contracts";
+import type {
+  DesktopCaptureConfigApplied,
+  DesktopCaptureConfigPreview,
+  DesktopSnapShotState,
+} from "t3-sdk/contracts/ipc";
+import { isModifierPairShortcut } from "t3-sdk/contracts/settings";
 import { parseKeybindingShortcut } from "t3-sdk/shared/keybindings";
 import { FileDiff } from "@pierre/diffs/react";
 import { T, useGT, Var } from "gt-react";

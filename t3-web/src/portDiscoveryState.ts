@@ -1,10 +1,9 @@
+import type { EnvironmentId, ThreadId } from "t3-sdk/contracts/baseSchemas";
 import {
   CONFIGURED_LOCAL_SERVER_URLS_MAX_ITEMS,
   PREVIEW_URL_MAX_LENGTH,
   type DiscoveredLocalServer,
-  type EnvironmentId,
-  type ThreadId,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/preview";
 import { isLoopbackHost } from "t3-sdk/shared/preview";
 
 import { previewEnvironment } from "./state/preview";

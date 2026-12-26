@@ -1,4 +1,4 @@
-import type { OrchestrationV2ProviderFailureClass } from "t3-sdk/contracts";
+import type { OrchestrationV2ProviderFailureClass } from "t3-sdk/contracts/orchestrationV2";
 import {
   CHATGPT_USAGE_LIMIT_CODE,
   CHATGPT_WORKSPACE_ADMIN_REQUEST,

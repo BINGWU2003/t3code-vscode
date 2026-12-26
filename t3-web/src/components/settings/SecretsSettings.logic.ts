@@ -1,21 +1,24 @@
+import { EasDeviceHostConfig, SimlockDeviceHostConfig } from "t3-sdk/contracts/device";
 import {
-  CLOUD_SPEECH_LABELS,
-  CloudSpeechProvider,
-  EasDeviceHostConfig,
-  isSecretReference,
-  secretReferencesInSettings,
   type ServerSettings,
-  SimlockDeviceHostConfig,
   TextGeneratorConfig,
   UsageLimitSourceConfig,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/settings";
+import {
+  isSecretReference,
+  secretReferencesInSettings,
+} from "t3-sdk/contracts/settingsSecretValue";
+import { CLOUD_SPEECH_LABELS, CloudSpeechProvider } from "t3-sdk/contracts/speech";
 import { getProviderClient } from "t3-sdk/client-runtime/provider-clients";
 import { sourceControlClients } from "t3-sdk/client-runtime/source-control-clients";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";
 
-import { deriveProviderSettingsFields, type SettingsFormDefinition } from "./ProviderSettingsForm";
+import {
+  deriveProviderSettingsFields,
+  type SettingsFormDefinition,
+} from "t3-sdk/client-runtime/provider-settings-form";
 
 type SecretUseSettings = Pick<
   ServerSettings,

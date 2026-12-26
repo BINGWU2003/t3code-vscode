@@ -1,7 +1,7 @@
 {
   "name": "t3-sdk",
   "type": "module",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "private": true,
   "license": "MIT",
   "exports": {
@@ -9,17 +9,349 @@
       "types": "./index.d.ts",
       "import": "./index.js"
     },
-    "./contracts": {
-      "types": "./dist/contracts/src/index.d.ts",
-      "import": "./dist/contracts/src/index.js"
+    "./contracts/acpRegistry": {
+      "types": "./dist/contracts/src/acpRegistry.d.ts",
+      "import": "./dist/contracts/src/acpRegistry.js"
+    },
+    "./contracts/agentFeedback": {
+      "types": "./dist/contracts/src/agentFeedback.d.ts",
+      "import": "./dist/contracts/src/agentFeedback.js"
+    },
+    "./contracts/agentSessions": {
+      "types": "./dist/contracts/src/agentSessions.d.ts",
+      "import": "./dist/contracts/src/agentSessions.js"
+    },
+    "./contracts/agentTools": {
+      "types": "./dist/contracts/src/agentTools.d.ts",
+      "import": "./dist/contracts/src/agentTools.js"
+    },
+    "./contracts/applicationEvent": {
+      "types": "./dist/contracts/src/applicationEvent.d.ts",
+      "import": "./dist/contracts/src/applicationEvent.js"
+    },
+    "./contracts/assets": {
+      "types": "./dist/contracts/src/assets.d.ts",
+      "import": "./dist/contracts/src/assets.js"
+    },
+    "./contracts/assistantCitations": {
+      "types": "./dist/contracts/src/assistantCitations.d.ts",
+      "import": "./dist/contracts/src/assistantCitations.js"
+    },
+    "./contracts/auth": {
+      "types": "./dist/contracts/src/auth.d.ts",
+      "import": "./dist/contracts/src/auth.js"
+    },
+    "./contracts/background": {
+      "types": "./dist/contracts/src/background.d.ts",
+      "import": "./dist/contracts/src/background.js"
+    },
+    "./contracts/baseSchemas": {
+      "types": "./dist/contracts/src/baseSchemas.d.ts",
+      "import": "./dist/contracts/src/baseSchemas.js"
+    },
+    "./contracts/browserImport": {
+      "types": "./dist/contracts/src/browserImport.d.ts",
+      "import": "./dist/contracts/src/browserImport.js"
+    },
+    "./contracts/browserProfile": {
+      "types": "./dist/contracts/src/browserProfile.d.ts",
+      "import": "./dist/contracts/src/browserProfile.js"
+    },
+    "./contracts/canonicalDigest": {
+      "types": "./dist/contracts/src/canonicalDigest.d.ts",
+      "import": "./dist/contracts/src/canonicalDigest.js"
+    },
+    "./contracts/chatAttachment": {
+      "types": "./dist/contracts/src/chatAttachment.d.ts",
+      "import": "./dist/contracts/src/chatAttachment.js"
+    },
+    "./contracts/checkpointDiff": {
+      "types": "./dist/contracts/src/checkpointDiff.d.ts",
+      "import": "./dist/contracts/src/checkpointDiff.js"
+    },
+    "./contracts/clientRpcPermissions": {
+      "types": "./dist/contracts/src/clientRpcPermissions.d.ts",
+      "import": "./dist/contracts/src/clientRpcPermissions.js"
+    },
+    "./contracts/composerContext": {
+      "types": "./dist/contracts/src/composerContext.d.ts",
+      "import": "./dist/contracts/src/composerContext.js"
+    },
+    "./contracts/composerContextClipboard": {
+      "types": "./dist/contracts/src/composerContextClipboard.d.ts",
+      "import": "./dist/contracts/src/composerContextClipboard.js"
+    },
+    "./contracts/desktopAppActivation": {
+      "types": "./dist/contracts/src/desktopAppActivation.d.ts",
+      "import": "./dist/contracts/src/desktopAppActivation.js"
+    },
+    "./contracts/desktopBootstrap": {
+      "types": "./dist/contracts/src/desktopBootstrap.d.ts",
+      "import": "./dist/contracts/src/desktopBootstrap.js"
+    },
+    "./contracts/desktopBrowser": {
+      "types": "./dist/contracts/src/desktopBrowser.d.ts",
+      "import": "./dist/contracts/src/desktopBrowser.js"
+    },
+    "./contracts/device": {
+      "types": "./dist/contracts/src/device.d.ts",
+      "import": "./dist/contracts/src/device.js"
+    },
+    "./contracts/editor": {
+      "types": "./dist/contracts/src/editor.d.ts",
+      "import": "./dist/contracts/src/editor.js"
+    },
+    "./contracts/environment": {
+      "types": "./dist/contracts/src/environment.d.ts",
+      "import": "./dist/contracts/src/environment.js"
+    },
+    "./contracts/environmentConnectHttp": {
+      "types": "./dist/contracts/src/environmentConnectHttp.d.ts",
+      "import": "./dist/contracts/src/environmentConnectHttp.js"
+    },
+    "./contracts/environmentHttp": {
+      "types": "./dist/contracts/src/environmentHttp.d.ts",
+      "import": "./dist/contracts/src/environmentHttp.js"
+    },
+    "./contracts/filesystem": {
+      "types": "./dist/contracts/src/filesystem.d.ts",
+      "import": "./dist/contracts/src/filesystem.js"
+    },
+    "./contracts/git": {
+      "types": "./dist/contracts/src/git.d.ts",
+      "import": "./dist/contracts/src/git.js"
+    },
+    "./contracts/guestShare": {
+      "types": "./dist/contracts/src/guestShare.d.ts",
+      "import": "./dist/contracts/src/guestShare.js"
+    },
+    "./contracts/guestStream": {
+      "types": "./dist/contracts/src/guestStream.d.ts",
+      "import": "./dist/contracts/src/guestStream.js"
+    },
+    "./contracts/homeWidget": {
+      "types": "./dist/contracts/src/homeWidget.d.ts",
+      "import": "./dist/contracts/src/homeWidget.js"
+    },
+    "./contracts/ipc": {
+      "types": "./dist/contracts/src/ipc.d.ts",
+      "import": "./dist/contracts/src/ipc.js"
+    },
+    "./contracts/issue": {
+      "types": "./dist/contracts/src/issue.d.ts",
+      "import": "./dist/contracts/src/issue.js"
+    },
+    "./contracts/keybindings": {
+      "types": "./dist/contracts/src/keybindings.d.ts",
+      "import": "./dist/contracts/src/keybindings.js"
+    },
+    "./contracts/managedPolicy": {
+      "types": "./dist/contracts/src/managedPolicy.d.ts",
+      "import": "./dist/contracts/src/managedPolicy.js"
+    },
+    "./contracts/mcpApps": {
+      "types": "./dist/contracts/src/mcpApps.d.ts",
+      "import": "./dist/contracts/src/mcpApps.js"
+    },
+    "./contracts/milestones": {
+      "types": "./dist/contracts/src/milestones.d.ts",
+      "import": "./dist/contracts/src/milestones.js"
+    },
+    "./contracts/model": {
+      "types": "./dist/contracts/src/model.d.ts",
+      "import": "./dist/contracts/src/model.js"
+    },
+    "./contracts/modelSelection": {
+      "types": "./dist/contracts/src/modelSelection.d.ts",
+      "import": "./dist/contracts/src/modelSelection.js"
+    },
+    "./contracts/orchestrationDispatch": {
+      "types": "./dist/contracts/src/orchestrationDispatch.d.ts",
+      "import": "./dist/contracts/src/orchestrationDispatch.js"
+    },
+    "./contracts/orchestrationProject": {
+      "types": "./dist/contracts/src/orchestrationProject.d.ts",
+      "import": "./dist/contracts/src/orchestrationProject.js"
+    },
+    "./contracts/orchestrationV2": {
+      "types": "./dist/contracts/src/orchestrationV2.d.ts",
+      "import": "./dist/contracts/src/orchestrationV2.js"
+    },
+    "./contracts/orchestratorMcp": {
+      "types": "./dist/contracts/src/orchestratorMcp.d.ts",
+      "import": "./dist/contracts/src/orchestratorMcp.js"
+    },
+    "./contracts/peerLink": {
+      "types": "./dist/contracts/src/peerLink.d.ts",
+      "import": "./dist/contracts/src/peerLink.js"
+    },
+    "./contracts/preview": {
+      "types": "./dist/contracts/src/preview.d.ts",
+      "import": "./dist/contracts/src/preview.js"
+    },
+    "./contracts/previewAutomation": {
+      "types": "./dist/contracts/src/previewAutomation.d.ts",
+      "import": "./dist/contracts/src/previewAutomation.js"
+    },
+    "./contracts/previewCapture": {
+      "types": "./dist/contracts/src/previewCapture.d.ts",
+      "import": "./dist/contracts/src/previewCapture.js"
+    },
+    "./contracts/project": {
+      "types": "./dist/contracts/src/project.d.ts",
+      "import": "./dist/contracts/src/project.js"
+    },
+    "./contracts/projectClone": {
+      "types": "./dist/contracts/src/projectClone.d.ts",
+      "import": "./dist/contracts/src/projectClone.js"
+    },
+    "./contracts/provider": {
+      "types": "./dist/contracts/src/provider.d.ts",
+      "import": "./dist/contracts/src/provider.js"
+    },
+    "./contracts/providerInstance": {
+      "types": "./dist/contracts/src/providerInstance.d.ts",
+      "import": "./dist/contracts/src/providerInstance.js"
+    },
+    "./contracts/providerPolicy": {
+      "types": "./dist/contracts/src/providerPolicy.d.ts",
+      "import": "./dist/contracts/src/providerPolicy.js"
+    },
+    "./contracts/providerRuntime": {
+      "types": "./dist/contracts/src/providerRuntime.d.ts",
+      "import": "./dist/contracts/src/providerRuntime.js"
+    },
+    "./contracts/providerSetup": {
+      "types": "./dist/contracts/src/providerSetup.d.ts",
+      "import": "./dist/contracts/src/providerSetup.js"
+    },
+    "./contracts/providerUsageLimits": {
+      "types": "./dist/contracts/src/providerUsageLimits.d.ts",
+      "import": "./dist/contracts/src/providerUsageLimits.js"
+    },
+    "./contracts/pullRequest": {
+      "types": "./dist/contracts/src/pullRequest.d.ts",
+      "import": "./dist/contracts/src/pullRequest.js"
+    },
+    "./contracts/pullRequestReviewGuide": {
+      "types": "./dist/contracts/src/pullRequestReviewGuide.d.ts",
+      "import": "./dist/contracts/src/pullRequestReviewGuide.js"
+    },
+    "./contracts/readAloud": {
+      "types": "./dist/contracts/src/readAloud.d.ts",
+      "import": "./dist/contracts/src/readAloud.js"
+    },
+    "./contracts/relay": {
+      "types": "./dist/contracts/src/relay.d.ts",
+      "import": "./dist/contracts/src/relay.js"
+    },
+    "./contracts/relayClient": {
+      "types": "./dist/contracts/src/relayClient.d.ts",
+      "import": "./dist/contracts/src/relayClient.js"
+    },
+    "./contracts/remoteAccess": {
+      "types": "./dist/contracts/src/remoteAccess.d.ts",
+      "import": "./dist/contracts/src/remoteAccess.js"
+    },
+    "./contracts/resourceTelemetry": {
+      "types": "./dist/contracts/src/resourceTelemetry.d.ts",
+      "import": "./dist/contracts/src/resourceTelemetry.js"
+    },
+    "./contracts/review": {
+      "types": "./dist/contracts/src/review.d.ts",
+      "import": "./dist/contracts/src/review.js"
+    },
+    "./contracts/rpc": {
+      "types": "./dist/contracts/src/rpc.d.ts",
+      "import": "./dist/contracts/src/rpc.js"
+    },
+    "./contracts/scheduledTask": {
+      "types": "./dist/contracts/src/scheduledTask.d.ts",
+      "import": "./dist/contracts/src/scheduledTask.js"
+    },
+    "./contracts/secretReference": {
+      "types": "./dist/contracts/src/secretReference.d.ts",
+      "import": "./dist/contracts/src/secretReference.js"
+    },
+    "./contracts/secretRequest": {
+      "types": "./dist/contracts/src/secretRequest.d.ts",
+      "import": "./dist/contracts/src/secretRequest.js"
+    },
+    "./contracts/server": {
+      "types": "./dist/contracts/src/server.d.ts",
+      "import": "./dist/contracts/src/server.js"
     },
     "./contracts/settings": {
       "types": "./dist/contracts/src/settings.d.ts",
       "import": "./dist/contracts/src/settings.js"
     },
-    "./contracts/relay": {
-      "types": "./dist/contracts/src/relay.d.ts",
-      "import": "./dist/contracts/src/relay.js"
+    "./contracts/settingsSecretValue": {
+      "types": "./dist/contracts/src/settingsSecretValue.d.ts",
+      "import": "./dist/contracts/src/settingsSecretValue.js"
+    },
+    "./contracts/sourceControl": {
+      "types": "./dist/contracts/src/sourceControl.d.ts",
+      "import": "./dist/contracts/src/sourceControl.js"
+    },
+    "./contracts/speech": {
+      "types": "./dist/contracts/src/speech.d.ts",
+      "import": "./dist/contracts/src/speech.js"
+    },
+    "./contracts/t3ProjectFile": {
+      "types": "./dist/contracts/src/t3ProjectFile.d.ts",
+      "import": "./dist/contracts/src/t3ProjectFile.js"
+    },
+    "./contracts/terminal": {
+      "types": "./dist/contracts/src/terminal.d.ts",
+      "import": "./dist/contracts/src/terminal.js"
+    },
+    "./contracts/threadMetadataMcp": {
+      "types": "./dist/contracts/src/threadMetadataMcp.d.ts",
+      "import": "./dist/contracts/src/threadMetadataMcp.js"
+    },
+    "./contracts/threadPullRequest": {
+      "types": "./dist/contracts/src/threadPullRequest.d.ts",
+      "import": "./dist/contracts/src/threadPullRequest.js"
+    },
+    "./contracts/threadSearch": {
+      "types": "./dist/contracts/src/threadSearch.d.ts",
+      "import": "./dist/contracts/src/threadSearch.js"
+    },
+    "./contracts/threadTitle": {
+      "types": "./dist/contracts/src/threadTitle.d.ts",
+      "import": "./dist/contracts/src/threadTitle.js"
+    },
+    "./contracts/usage": {
+      "types": "./dist/contracts/src/usage.d.ts",
+      "import": "./dist/contracts/src/usage.js"
+    },
+    "./contracts/usageLimitSourceId": {
+      "types": "./dist/contracts/src/usageLimitSourceId.d.ts",
+      "import": "./dist/contracts/src/usageLimitSourceId.js"
+    },
+    "./contracts/vcs": {
+      "types": "./dist/contracts/src/vcs.d.ts",
+      "import": "./dist/contracts/src/vcs.js"
+    },
+    "./contracts/workflow": {
+      "types": "./dist/contracts/src/workflow.d.ts",
+      "import": "./dist/contracts/src/workflow.js"
+    },
+    "./contracts/workspaceFolders": {
+      "types": "./dist/contracts/src/workspaceFolders.d.ts",
+      "import": "./dist/contracts/src/workspaceFolders.js"
+    },
+    "./contracts/worktreeMcp": {
+      "types": "./dist/contracts/src/worktreeMcp.d.ts",
+      "import": "./dist/contracts/src/worktreeMcp.js"
+    },
+    "./contracts/worktreeSetup": {
+      "types": "./dist/contracts/src/worktreeSetup.d.ts",
+      "import": "./dist/contracts/src/worktreeSetup.js"
+    },
+    "./contracts/wrapped": {
+      "types": "./dist/contracts/src/wrapped.d.ts",
+      "import": "./dist/contracts/src/wrapped.js"
     },
     "./shared/directoryEntries": {
       "types": "./dist/shared/src/directoryEntries.d.ts",
@@ -68,6 +400,14 @@
     "./shared/delimitedPreview": {
       "types": "./dist/shared/src/delimitedPreview.d.ts",
       "import": "./dist/shared/src/delimitedPreview.js"
+    },
+    "./shared/rtf": {
+      "types": "./dist/shared/src/rtf.d.ts",
+      "import": "./dist/shared/src/rtf.js"
+    },
+    "./shared/rtfFormField": {
+      "types": "./dist/shared/src/rtfFormField.d.ts",
+      "import": "./dist/shared/src/rtfFormField.js"
     },
     "./shared/socketFrameParts": {
       "types": "./dist/shared/src/socketFrameParts.d.ts",
@@ -277,6 +617,14 @@
       "types": "./dist/shared/src/backgroundActivitySettings.d.ts",
       "import": "./dist/shared/src/backgroundActivitySettings.js"
     },
+    "./shared/scriptNumber": {
+      "types": "./dist/shared/src/scriptNumber.d.ts",
+      "import": "./dist/shared/src/scriptNumber.js"
+    },
+    "./shared/graphemes": {
+      "types": "./dist/shared/src/graphemes.d.ts",
+      "import": "./dist/shared/src/graphemes.js"
+    },
     "./shared/String": {
       "types": "./dist/shared/src/String.d.ts",
       "import": "./dist/shared/src/String.js"
@@ -324,6 +672,14 @@
     "./shared/telemetryId": {
       "types": "./dist/shared/src/telemetryId.d.ts",
       "import": "./dist/shared/src/telemetryId.js"
+    },
+    "./shared/fileContentRevision": {
+      "types": "./dist/shared/src/fileContentRevision.d.ts",
+      "import": "./dist/shared/src/fileContentRevision.js"
+    },
+    "./shared/telemetryScrub": {
+      "types": "./dist/shared/src/telemetryScrub.d.ts",
+      "import": "./dist/shared/src/telemetryScrub.js"
     },
     "./shared/relayAuth": {
       "types": "./dist/shared/src/relayAuth.d.ts",
@@ -529,6 +885,18 @@
       "types": "./dist/shared/src/usageMerge.d.ts",
       "import": "./dist/shared/src/usageMerge.js"
     },
+    "./shared/wrappedEveryone": {
+      "types": "./dist/shared/src/wrappedEveryone.d.ts",
+      "import": "./dist/shared/src/wrappedEveryone.js"
+    },
+    "./shared/wrappedMachines": {
+      "types": "./dist/shared/src/wrappedMachines.d.ts",
+      "import": "./dist/shared/src/wrappedMachines.js"
+    },
+    "./shared/wrappedReport": {
+      "types": "./dist/shared/src/wrappedReport.d.ts",
+      "import": "./dist/shared/src/wrappedReport.js"
+    },
     "./shared/usageFormat": {
       "types": "./dist/shared/src/usageFormat.d.ts",
       "import": "./dist/shared/src/usageFormat.js"
@@ -633,6 +1001,10 @@
       "types": "./dist/shared/src/codexMarkdownDirectives.d.ts",
       "import": "./dist/shared/src/codexMarkdownDirectives.js"
     },
+    "./shared/codexQuestionBlocks": {
+      "types": "./dist/shared/src/codexQuestionBlocks.d.ts",
+      "import": "./dist/shared/src/codexQuestionBlocks.js"
+    },
     "./shared/markdownGithubAlerts": {
       "types": "./dist/shared/src/markdownGithubAlerts.d.ts",
       "import": "./dist/shared/src/markdownGithubAlerts.js"
@@ -640,6 +1012,10 @@
     "./shared/markdownChunks": {
       "types": "./dist/shared/src/markdownChunks.d.ts",
       "import": "./dist/shared/src/markdownChunks.js"
+    },
+    "./shared/markdownStreamBlocks": {
+      "types": "./dist/shared/src/markdownStreamBlocks.d.ts",
+      "import": "./dist/shared/src/markdownStreamBlocks.js"
     },
     "./shared/markdownHast": {
       "types": "./dist/shared/src/markdownHast.d.ts",
@@ -672,6 +1048,10 @@
     "./shared/markdownPipeline": {
       "types": "./dist/shared/src/markdownPipeline.d.ts",
       "import": "./dist/shared/src/markdownPipeline.js"
+    },
+    "./shared/markdownRanges": {
+      "types": "./dist/shared/src/markdownRanges.d.ts",
+      "import": "./dist/shared/src/markdownRanges.js"
     },
     "./shared/threadFindText": {
       "types": "./dist/shared/src/threadFindText.d.ts",
@@ -732,6 +1112,10 @@
     "./shared/cloneUrl": {
       "types": "./dist/shared/src/cloneUrl.d.ts",
       "import": "./dist/shared/src/cloneUrl.js"
+    },
+    "./shared/m4a": {
+      "types": "./dist/shared/src/m4a.d.ts",
+      "import": "./dist/shared/src/m4a.js"
     },
     "./shared/speech": {
       "types": "./dist/shared/src/speech.d.ts",
@@ -805,6 +1189,50 @@
       "types": "./dist/shared/src/turnFoldReplies.d.ts",
       "import": "./dist/shared/src/turnFoldReplies.js"
     },
+    "./client-runtime/thread-message-jump": {
+      "types": "./dist/client-runtime/src/threadMessageJump.d.ts",
+      "import": "./dist/client-runtime/src/threadMessageJump.js"
+    },
+    "./client-runtime/html-render-citation": {
+      "types": "./dist/client-runtime/src/htmlRenderCitation.d.ts",
+      "import": "./dist/client-runtime/src/htmlRenderCitation.js"
+    },
+    "./client-runtime/access-matrix": {
+      "types": "./dist/client-runtime/src/accessMatrix.d.ts",
+      "import": "./dist/client-runtime/src/accessMatrix.js"
+    },
+    "./client-runtime/access-settings": {
+      "types": "./dist/client-runtime/src/accessSettings.d.ts",
+      "import": "./dist/client-runtime/src/accessSettings.js"
+    },
+    "./client-runtime/scoped-switch": {
+      "types": "./dist/client-runtime/src/scopedSwitch.d.ts",
+      "import": "./dist/client-runtime/src/scopedSwitch.js"
+    },
+    "./client-runtime/machine-symbols": {
+      "types": "./dist/client-runtime/src/machineSymbols.d.ts",
+      "import": "./dist/client-runtime/src/machineSymbols.js"
+    },
+    "./client-runtime/scoped-choice": {
+      "types": "./dist/client-runtime/src/scopedChoice.d.ts",
+      "import": "./dist/client-runtime/src/scopedChoice.js"
+    },
+    "./client-runtime/provider-advanced": {
+      "types": "./dist/client-runtime/src/providerAdvanced.d.ts",
+      "import": "./dist/client-runtime/src/providerAdvanced.js"
+    },
+    "./client-runtime/created-pairing-links": {
+      "types": "./dist/client-runtime/src/createdPairingLinks.d.ts",
+      "import": "./dist/client-runtime/src/createdPairingLinks.js"
+    },
+    "./client-runtime/cloud-link": {
+      "types": "./dist/client-runtime/src/cloudLink.d.ts",
+      "import": "./dist/client-runtime/src/cloudLink.js"
+    },
+    "./client-runtime/t3-connect-state": {
+      "types": "./dist/client-runtime/src/t3ConnectState.d.ts",
+      "import": "./dist/client-runtime/src/t3ConnectState.js"
+    },
     "./client-runtime/mobile-terminal-input": {
       "types": "./dist/client-runtime/src/mobileTerminalInput.d.ts",
       "import": "./dist/client-runtime/src/mobileTerminalInput.js"
@@ -845,6 +1273,10 @@
       "types": "./dist/client-runtime/src/highlightingExtensions.d.ts",
       "import": "./dist/client-runtime/src/highlightingExtensions.js"
     },
+    "./client-runtime/xml-document": {
+      "types": "./dist/client-runtime/src/xmlDocument.d.ts",
+      "import": "./dist/client-runtime/src/xmlDocument.js"
+    },
     "./client-runtime/zip/bounded-zip": {
       "types": "./dist/client-runtime/src/zip/boundedZip.d.ts",
       "import": "./dist/client-runtime/src/zip/boundedZip.js"
@@ -861,9 +1293,21 @@
       "types": "./dist/client-runtime/src/zip/zipErrorMessages.d.ts",
       "import": "./dist/client-runtime/src/zip/zipErrorMessages.js"
     },
+    "./client-runtime/zip/tree": {
+      "types": "./dist/client-runtime/src/zip/zipTree.d.ts",
+      "import": "./dist/client-runtime/src/zip/zipTree.js"
+    },
+    "./client-runtime/project-entry-path": {
+      "types": "./dist/client-runtime/src/projectEntryPath.d.ts",
+      "import": "./dist/client-runtime/src/projectEntryPath.js"
+    },
     "./client-runtime/workspace-basename-lookup": {
       "types": "./dist/client-runtime/src/workspaceBasenameLookup.d.ts",
       "import": "./dist/client-runtime/src/workspaceBasenameLookup.js"
+    },
+    "./client-runtime/relative-time": {
+      "types": "./dist/client-runtime/src/relativeTime.d.ts",
+      "import": "./dist/client-runtime/src/relativeTime.js"
     },
     "./client-runtime/weekday-label": {
       "types": "./dist/client-runtime/src/weekdayLabel.d.ts",
@@ -885,6 +1329,10 @@
       "types": "./dist/client-runtime/src/composerThreadItems.d.ts",
       "import": "./dist/client-runtime/src/composerThreadItems.js"
     },
+    "./client-runtime/keybinding-when": {
+      "types": "./dist/client-runtime/src/keybindingWhen.d.ts",
+      "import": "./dist/client-runtime/src/keybindingWhen.js"
+    },
     "./client-runtime/composer-shortcut-context": {
       "types": "./dist/client-runtime/src/composerShortcutContext.d.ts",
       "import": "./dist/client-runtime/src/composerShortcutContext.js"
@@ -897,6 +1345,62 @@
       "types": "./dist/client-runtime/src/contractLabels.d.ts",
       "import": "./dist/client-runtime/src/contractLabels.js"
     },
+    "./client-runtime/mcp-server-form": {
+      "types": "./dist/client-runtime/src/mcpServerForm.d.ts",
+      "import": "./dist/client-runtime/src/mcpServerForm.js"
+    },
+    "./client-runtime/typed-text": {
+      "types": "./dist/client-runtime/src/typedText.d.ts",
+      "import": "./dist/client-runtime/src/typedText.js"
+    },
+    "./client-runtime/argument-rows": {
+      "types": "./dist/client-runtime/src/argumentRows.d.ts",
+      "import": "./dist/client-runtime/src/argumentRows.js"
+    },
+    "./client-runtime/custom-model-editor": {
+      "types": "./dist/client-runtime/src/customModelEditor.d.ts",
+      "import": "./dist/client-runtime/src/customModelEditor.js"
+    },
+    "./client-runtime/grouped-row-drag": {
+      "types": "./dist/client-runtime/src/groupedRowDrag.d.ts",
+      "import": "./dist/client-runtime/src/groupedRowDrag.js"
+    },
+    "./client-runtime/model-option-memory": {
+      "types": "./dist/client-runtime/src/modelOptionMemory.d.ts",
+      "import": "./dist/client-runtime/src/modelOptionMemory.js"
+    },
+    "./client-runtime/model-ordering": {
+      "types": "./dist/client-runtime/src/modelOrdering.d.ts",
+      "import": "./dist/client-runtime/src/modelOrdering.js"
+    },
+    "./client-runtime/provider-models": {
+      "types": "./dist/client-runtime/src/providerModels.d.ts",
+      "import": "./dist/client-runtime/src/providerModels.js"
+    },
+    "./client-runtime/tools-settings": {
+      "types": "./dist/client-runtime/src/toolsSettings.d.ts",
+      "import": "./dist/client-runtime/src/toolsSettings.js"
+    },
+    "./client-runtime/tools-matrix": {
+      "types": "./dist/client-runtime/src/toolsMatrix.d.ts",
+      "import": "./dist/client-runtime/src/toolsMatrix.js"
+    },
+    "./client-runtime/acp-agents": {
+      "types": "./dist/client-runtime/src/acpAgents.d.ts",
+      "import": "./dist/client-runtime/src/acpAgents.js"
+    },
+    "./client-runtime/acp-sessions": {
+      "types": "./dist/client-runtime/src/acpSessions.d.ts",
+      "import": "./dist/client-runtime/src/acpSessions.js"
+    },
+    "./client-runtime/environment-form": {
+      "types": "./dist/client-runtime/src/environmentForm.d.ts",
+      "import": "./dist/client-runtime/src/environmentForm.js"
+    },
+    "./client-runtime/environment-matrix": {
+      "types": "./dist/client-runtime/src/environmentMatrix.d.ts",
+      "import": "./dist/client-runtime/src/environmentMatrix.js"
+    },
     "./client-runtime/workflows": {
       "types": "./dist/client-runtime/src/workflows.d.ts",
       "import": "./dist/client-runtime/src/workflows.js"
@@ -908,6 +1412,10 @@
     "./client-runtime/model-search": {
       "types": "./dist/client-runtime/src/modelSearch.d.ts",
       "import": "./dist/client-runtime/src/modelSearch.js"
+    },
+    "./client-runtime/speech-model-search": {
+      "types": "./dist/client-runtime/src/speechModelSearch.d.ts",
+      "import": "./dist/client-runtime/src/speechModelSearch.js"
     },
     "./client-runtime/upload-progress": {
       "types": "./dist/client-runtime/src/uploadProgress.d.ts",
@@ -933,6 +1441,10 @@
       "types": "./dist/client-runtime/src/device/hubAccess.d.ts",
       "import": "./dist/client-runtime/src/device/hubAccess.js"
     },
+    "./client-runtime/preview/epub-location": {
+      "types": "./dist/client-runtime/src/preview/epubLocation.d.ts",
+      "import": "./dist/client-runtime/src/preview/epubLocation.js"
+    },
     "./client-runtime/preview/server-browser-stream": {
       "types": "./dist/client-runtime/src/preview/serverBrowserStream.d.ts",
       "import": "./dist/client-runtime/src/preview/serverBrowserStream.js"
@@ -957,9 +1469,77 @@
       "types": "./dist/client-runtime/src/userMessage.d.ts",
       "import": "./dist/client-runtime/src/userMessage.js"
     },
+    "./client-runtime/new-provider": {
+      "types": "./dist/client-runtime/src/newProvider.d.ts",
+      "import": "./dist/client-runtime/src/newProvider.js"
+    },
     "./client-runtime/prompt-links": {
       "types": "./dist/client-runtime/src/promptLinks.d.ts",
       "import": "./dist/client-runtime/src/promptLinks.js"
+    },
+    "./client-runtime/provider-environment-variables": {
+      "types": "./dist/client-runtime/src/providerEnvironmentVariables.d.ts",
+      "import": "./dist/client-runtime/src/providerEnvironmentVariables.js"
+    },
+    "./client-runtime/provider-install": {
+      "types": "./dist/client-runtime/src/providerInstall.d.ts",
+      "import": "./dist/client-runtime/src/providerInstall.js"
+    },
+    "./client-runtime/provider-page-text": {
+      "types": "./dist/client-runtime/src/providerPageText.d.ts",
+      "import": "./dist/client-runtime/src/providerPageText.js"
+    },
+    "./client-runtime/provider-update": {
+      "types": "./dist/client-runtime/src/providerUpdate.d.ts",
+      "import": "./dist/client-runtime/src/providerUpdate.js"
+    },
+    "./client-runtime/provider-update-all": {
+      "types": "./dist/client-runtime/src/providerUpdateAll.d.ts",
+      "import": "./dist/client-runtime/src/providerUpdateAll.js"
+    },
+    "./client-runtime/text-generators": {
+      "types": "./dist/client-runtime/src/textGenerators.d.ts",
+      "import": "./dist/client-runtime/src/textGenerators.js"
+    },
+    "./client-runtime/usage-sources": {
+      "types": "./dist/client-runtime/src/usageSources.d.ts",
+      "import": "./dist/client-runtime/src/usageSources.js"
+    },
+    "./client-runtime/chatgpt-accounts": {
+      "types": "./dist/client-runtime/src/chatGptAccounts.d.ts",
+      "import": "./dist/client-runtime/src/chatGptAccounts.js"
+    },
+    "./client-runtime/provider-sign-in": {
+      "types": "./dist/client-runtime/src/providerSignIn.d.ts",
+      "import": "./dist/client-runtime/src/providerSignIn.js"
+    },
+    "./client-runtime/provider-instance-draft": {
+      "types": "./dist/client-runtime/src/providerInstanceDraft.d.ts",
+      "import": "./dist/client-runtime/src/providerInstanceDraft.js"
+    },
+    "./client-runtime/provider-instance-saves": {
+      "types": "./dist/client-runtime/src/providerInstanceSaves.d.ts",
+      "import": "./dist/client-runtime/src/providerInstanceSaves.js"
+    },
+    "./client-runtime/provider-instance-settings": {
+      "types": "./dist/client-runtime/src/providerInstanceSettings.d.ts",
+      "import": "./dist/client-runtime/src/providerInstanceSettings.js"
+    },
+    "./client-runtime/provider-secret-forms": {
+      "types": "./dist/client-runtime/src/providerSecretForms.d.ts",
+      "import": "./dist/client-runtime/src/providerSecretForms.js"
+    },
+    "./client-runtime/provider-settings-form": {
+      "types": "./dist/client-runtime/src/providerSettingsForm.d.ts",
+      "import": "./dist/client-runtime/src/providerSettingsForm.js"
+    },
+    "./client-runtime/provider-status": {
+      "types": "./dist/client-runtime/src/providerStatus.d.ts",
+      "import": "./dist/client-runtime/src/providerStatus.js"
+    },
+    "./client-runtime/providers-matrix": {
+      "types": "./dist/client-runtime/src/providersMatrix.d.ts",
+      "import": "./dist/client-runtime/src/providersMatrix.js"
     },
     "./client-runtime/secret-request": {
       "types": "./dist/client-runtime/src/secretRequest.d.ts",
@@ -972,6 +1552,14 @@
     "./client-runtime/handoff-request": {
       "types": "./dist/client-runtime/src/handoffRequest.d.ts",
       "import": "./dist/client-runtime/src/handoffRequest.js"
+    },
+    "./client-runtime/environment-access": {
+      "types": "./dist/client-runtime/src/environmentAccess.d.ts",
+      "import": "./dist/client-runtime/src/environmentAccess.js"
+    },
+    "./client-runtime/qr-code-path": {
+      "types": "./dist/client-runtime/src/qrCodePath.d.ts",
+      "import": "./dist/client-runtime/src/qrCodePath.js"
     },
     "./client-runtime/environments-map": {
       "types": "./dist/client-runtime/src/environmentsMap.d.ts",
@@ -997,6 +1585,10 @@
       "types": "./dist/client-runtime/src/sideThread.d.ts",
       "import": "./dist/client-runtime/src/sideThread.js"
     },
+    "./client-runtime/thread-origin": {
+      "types": "./dist/client-runtime/src/threadOrigin.d.ts",
+      "import": "./dist/client-runtime/src/threadOrigin.js"
+    },
     "./client-runtime/unconfirmed-side-chat-fork": {
       "types": "./dist/client-runtime/src/unconfirmedSideChatFork.d.ts",
       "import": "./dist/client-runtime/src/unconfirmedSideChatFork.js"
@@ -1009,9 +1601,17 @@
       "types": "./dist/client-runtime/src/scheduledTaskSendMode.d.ts",
       "import": "./dist/client-runtime/src/scheduledTaskSendMode.js"
     },
+    "./client-runtime/scheduled-task-templates": {
+      "types": "./dist/client-runtime/src/scheduledTaskTemplates.d.ts",
+      "import": "./dist/client-runtime/src/scheduledTaskTemplates.js"
+    },
     "./client-runtime/scheduled-task-time-zone": {
       "types": "./dist/client-runtime/src/scheduledTaskTimeZone.d.ts",
       "import": "./dist/client-runtime/src/scheduledTaskTimeZone.js"
+    },
+    "./client-runtime/scheduled-task-model": {
+      "types": "./dist/client-runtime/src/scheduledTaskModel.d.ts",
+      "import": "./dist/client-runtime/src/scheduledTaskModel.js"
     },
     "./client-runtime/scheduled-task-worktree": {
       "types": "./dist/client-runtime/src/scheduledTaskWorktree.d.ts",
@@ -1032,6 +1632,14 @@
     "./client-runtime/host-pressure-dismissals": {
       "types": "./dist/client-runtime/src/hostPressureDismissals.d.ts",
       "import": "./dist/client-runtime/src/hostPressureDismissals.js"
+    },
+    "./client-runtime/host-storage": {
+      "types": "./dist/client-runtime/src/hostStorage.d.ts",
+      "import": "./dist/client-runtime/src/hostStorage.js"
+    },
+    "./client-runtime/app-store": {
+      "types": "./dist/client-runtime/src/appStore.d.ts",
+      "import": "./dist/client-runtime/src/appStore.js"
     },
     "./client-runtime/github-star-prompt": {
       "types": "./dist/client-runtime/src/githubStarPrompt.d.ts",
@@ -1113,6 +1721,10 @@
       "types": "./dist/client-runtime/src/state/auth.d.ts",
       "import": "./dist/client-runtime/src/state/auth.js"
     },
+    "./client-runtime/state/asset-image-cache-key": {
+      "types": "./dist/client-runtime/src/state/assetImageCacheKey.d.ts",
+      "import": "./dist/client-runtime/src/state/assetImageCacheKey.js"
+    },
     "./client-runtime/state/assets": {
       "types": "./dist/client-runtime/src/state/assets.d.ts",
       "import": "./dist/client-runtime/src/state/assets.js"
@@ -1140,6 +1752,14 @@
     "./client-runtime/clock": {
       "types": "./dist/client-runtime/src/clock.d.ts",
       "import": "./dist/client-runtime/src/clock.js"
+    },
+    "./client-runtime/thread-jump-hints": {
+      "types": "./dist/client-runtime/src/threadJumpHints.d.ts",
+      "import": "./dist/client-runtime/src/threadJumpHints.js"
+    },
+    "./client-runtime/time-order": {
+      "types": "./dist/client-runtime/src/timeOrder.d.ts",
+      "import": "./dist/client-runtime/src/timeOrder.js"
     },
     "./client-runtime/delayed-status": {
       "types": "./dist/client-runtime/src/delayedStatus.d.ts",
@@ -1176,6 +1796,10 @@
     "./client-runtime/state/models": {
       "types": "./dist/client-runtime/src/state/models.d.ts",
       "import": "./dist/client-runtime/src/state/models.js"
+    },
+    "./client-runtime/state/new-thread-project": {
+      "types": "./dist/client-runtime/src/state/newThreadProject.d.ts",
+      "import": "./dist/client-runtime/src/state/newThreadProject.js"
     },
     "./client-runtime/state/orchestration": {
       "types": "./dist/client-runtime/src/state/orchestration.d.ts",
@@ -1249,6 +1873,10 @@
       "types": "./dist/client-runtime/src/state/projectGrouping.d.ts",
       "import": "./dist/client-runtime/src/state/projectGrouping.js"
     },
+    "./client-runtime/state/scratch-project-title": {
+      "types": "./dist/client-runtime/src/state/scratchProjectTitle.d.ts",
+      "import": "./dist/client-runtime/src/state/scratchProjectTitle.js"
+    },
     "./client-runtime/state/relay": {
       "types": "./dist/client-runtime/src/state/relayDiscovery.d.ts",
       "import": "./dist/client-runtime/src/state/relayDiscovery.js"
@@ -1284,6 +1912,14 @@
     "./client-runtime/state/session": {
       "types": "./dist/client-runtime/src/state/session.d.ts",
       "import": "./dist/client-runtime/src/state/session.js"
+    },
+    "./client-runtime/state/wrapped": {
+      "types": "./dist/client-runtime/src/state/wrapped.d.ts",
+      "import": "./dist/client-runtime/src/state/wrapped.js"
+    },
+    "./client-runtime/state/wrapped-notice": {
+      "types": "./dist/client-runtime/src/state/wrappedNotice.d.ts",
+      "import": "./dist/client-runtime/src/state/wrappedNotice.js"
     },
     "./client-runtime/state/usage-access": {
       "types": "./dist/client-runtime/src/state/usageAccess.d.ts",
@@ -1345,6 +1981,10 @@
       "types": "./dist/client-runtime/src/state/workspace.d.ts",
       "import": "./dist/client-runtime/src/state/workspace.js"
     },
+    "./client-runtime/icon-search": {
+      "types": "./dist/client-runtime/src/iconSearch.d.ts",
+      "import": "./dist/client-runtime/src/iconSearch.js"
+    },
     "./client-runtime/thread-group-editor": {
       "types": "./dist/client-runtime/src/threadGroupEditor.d.ts",
       "import": "./dist/client-runtime/src/threadGroupEditor.js"
@@ -1368,6 +2008,10 @@
     "./client-runtime/state/thread-list-environments": {
       "types": "./dist/client-runtime/src/state/threadListEnvironments.d.ts",
       "import": "./dist/client-runtime/src/state/threadListEnvironments.js"
+    },
+    "./client-runtime/state/saved-drafts": {
+      "types": "./dist/client-runtime/src/state/savedDrafts.d.ts",
+      "import": "./dist/client-runtime/src/state/savedDrafts.js"
     },
     "./client-runtime/state/thread-outbox": {
       "types": "./dist/client-runtime/src/state/threadOutbox.d.ts",
@@ -1441,9 +2085,17 @@
       "types": "./dist/client-runtime/src/state/threadSearch.d.ts",
       "import": "./dist/client-runtime/src/state/threadSearch.js"
     },
+    "./client-runtime/state/thread-alert-kinds": {
+      "types": "./dist/client-runtime/src/state/threadAlertKinds.d.ts",
+      "import": "./dist/client-runtime/src/state/threadAlertKinds.js"
+    },
     "./client-runtime/state/thread-visits": {
       "types": "./dist/client-runtime/src/state/threadVisits.d.ts",
       "import": "./dist/client-runtime/src/state/threadVisits.js"
+    },
+    "./client-runtime/state/triage-target": {
+      "types": "./dist/client-runtime/src/state/triageTarget.d.ts",
+      "import": "./dist/client-runtime/src/state/triageTarget.js"
     },
     "./client-runtime/state/turn-item-presentation": {
       "types": "./dist/client-runtime/src/state/turnItemPresentation.d.ts",
@@ -1464,6 +2116,10 @@
     "./client-runtime/work-log/thread-feed": {
       "types": "./dist/client-runtime/src/work-log/threadFeed.d.ts",
       "import": "./dist/client-runtime/src/work-log/threadFeed.js"
+    },
+    "./client-runtime/work-log/run-folds": {
+      "types": "./dist/client-runtime/src/work-log/runFolds.d.ts",
+      "import": "./dist/client-runtime/src/work-log/runFolds.js"
     },
     "./client-runtime/work-log/entry-icon": {
       "types": "./dist/client-runtime/src/work-log/entryIcon.d.ts",
@@ -1561,6 +2217,10 @@
       "types": "./dist/client-runtime/src/diffCount.d.ts",
       "import": "./dist/client-runtime/src/diffCount.js"
     },
+    "./client-runtime/word-diff-coverage": {
+      "types": "./dist/client-runtime/src/wordDiffCoverage.d.ts",
+      "import": "./dist/client-runtime/src/wordDiffCoverage.js"
+    },
     "./client-runtime/mcp-apps": {
       "types": "./dist/client-runtime/src/mcpApps/host.d.ts",
       "import": "./dist/client-runtime/src/mcpApps/host.js"
@@ -1585,6 +2245,10 @@
       "types": "./dist/client-runtime/src/pullRequestReviewDrafts.d.ts",
       "import": "./dist/client-runtime/src/pullRequestReviewDrafts.js"
     },
+    "./client-runtime/review-diff-reuse": {
+      "types": "./dist/client-runtime/src/reviewDiffReuse.d.ts",
+      "import": "./dist/client-runtime/src/reviewDiffReuse.js"
+    },
     "./client-runtime/review-guide-tour": {
       "types": "./dist/client-runtime/src/reviewGuideTour.d.ts",
       "import": "./dist/client-runtime/src/reviewGuideTour.js"
@@ -1600,6 +2264,10 @@
     "./client-runtime/pull-request-checks": {
       "types": "./dist/client-runtime/src/pullRequestChecks.d.ts",
       "import": "./dist/client-runtime/src/pullRequestChecks.js"
+    },
+    "./client-runtime/pull-request-actions": {
+      "types": "./dist/client-runtime/src/pullRequestActions.d.ts",
+      "import": "./dist/client-runtime/src/pullRequestActions.js"
     },
     "./client-runtime/pull-request-editing": {
       "types": "./dist/client-runtime/src/pullRequestEditing.d.ts",
@@ -1644,6 +2312,10 @@
     "./client-runtime/pull-request-reviewers": {
       "types": "./dist/client-runtime/src/pullRequestReviewers.d.ts",
       "import": "./dist/client-runtime/src/pullRequestReviewers.js"
+    },
+    "./client-runtime/checkout-branch": {
+      "types": "./dist/client-runtime/src/checkoutBranch.d.ts",
+      "import": "./dist/client-runtime/src/checkoutBranch.js"
     },
     "./client-runtime/issue-links": {
       "types": "./dist/client-runtime/src/issueLinks.d.ts",
@@ -1708,6 +2380,10 @@
     "./client-runtime/composer-editor/mentions": {
       "types": "./dist/client-runtime/src/composerEditor/mentions.d.ts",
       "import": "./dist/client-runtime/src/composerEditor/mentions.js"
+    },
+    "./client-runtime/composer-editor/trigger-continuation": {
+      "types": "./dist/client-runtime/src/composerEditor/triggerContinuation.d.ts",
+      "import": "./dist/client-runtime/src/composerEditor/triggerContinuation.js"
     },
     "./client-runtime/composer-editor/inline-context-references": {
       "types": "./dist/client-runtime/src/composerEditor/inlineContextReferences.d.ts",
@@ -1829,11 +2505,11 @@
     "@types/three": "^0.180.0",
     "@zip.js/zip.js": "2.25.0",
     "culori": "^4.0.2",
-    "effect": "4.2.0",
+    "effect": "4.2.2",
     "emoji-regex": "10.6.0",
     "emojibase-data": "18.0.0",
-    "get-east-asian-width": "^1.6.0",
-    "gt-i18n": "12.0.0-samsara.21",
+    "entities": "8.1.0",
+    "gt-i18n": "12.0.0",
     "hast-util-sanitize": "^5.0.2",
     "jsonc-parser": "3.3.1",
     "jszip": "3.10.1",
@@ -1841,9 +2517,11 @@
     "lucide": "0.564.0",
     "mdast-util-directive": "3.1.0",
     "mdast-util-to-hast": "^13.2.1",
+    "micromark": "4.0.2",
     "micromark-extension-directive": "4.0.0",
     "micromark-util-character": "2.1.1",
     "micromark-util-decode-string": "2.0.1",
+    "micromark-util-subtokenize": "2.1.0",
     "property-information": "^7.2.0",
     "rehype-raw": "7.0.0",
     "rehype-sanitize": "6.0.0",

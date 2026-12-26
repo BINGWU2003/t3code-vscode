@@ -1,9 +1,6 @@
-import type {
-  EnvironmentId,
-  ProjectId,
-  ScopedThreadRef,
-  ThreadHandoffProjectChoice,
-} from "t3-sdk/contracts";
+import type { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import type { ThreadHandoffProjectChoice } from "t3-sdk/contracts/rpc";
 import { useGT } from "gt-react";
 import { useState } from "react";
 

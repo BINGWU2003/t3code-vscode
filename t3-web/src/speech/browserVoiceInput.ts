@@ -20,8 +20,9 @@ import type {
   SpeechTranscriptionOptions,
   SpeechStreamText,
   EnvironmentSpeechStatus,
-} from "t3-sdk/contracts";
-import type { CloudSpeechModelId, CloudSpeechProvider } from "t3-sdk/contracts";
+  CloudSpeechModelId,
+  CloudSpeechProvider,
+} from "t3-sdk/contracts/speech";
 import * as Schema from "effect/Schema";
 
 import { readAppleSpeechLocales, resolveAppleSpeechLocale } from "./appleSpeech";

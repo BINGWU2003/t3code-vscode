@@ -1,4 +1,4 @@
-import type { ThreadId } from "t3-sdk/contracts";
+import type { ThreadId } from "t3-sdk/contracts/baseSchemas";
 import { msg } from "gt-react";
 import {
   formatComposerContextReference,

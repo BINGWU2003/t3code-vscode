@@ -1,5 +1,6 @@
 import { T } from "gt-react";
-import type { EnvironmentId, ScopedThreadRef } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { parseUrl } from "t3-sdk/shared/url";
 import { Globe, History, RadioTower } from "lucide-react";
 

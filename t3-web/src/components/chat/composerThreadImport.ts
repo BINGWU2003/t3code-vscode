@@ -1,4 +1,4 @@
-import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "t3-sdk/contracts";
+import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "t3-sdk/contracts/chatAttachment";
 
 export function remainingComposerAttachmentSlots(
   attachmentCount: number,

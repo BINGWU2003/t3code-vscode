@@ -3,10 +3,10 @@ import type {
   ContextMenuItem,
   ContextMenuSource,
   LocalApi,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/ipc";
 import { getMessages, msg } from "gt-react";
 
-import { isWebUrl } from "./browser/webUrl";
+import { isWebUrl } from "t3-sdk/shared/url";
 import { requestConfirmDialog } from "./confirmDialog";
 import { dismissContextMenu, showContextMenuFallback } from "./contextMenuFallback";
 import { readBrowserClientSettings, writeBrowserClientSettings } from "./clientPersistenceStorage";

@@ -1,4 +1,5 @@
-import type { ExecutionEnvironmentPlatformOs, FileManagerRevealKind } from "t3-sdk/contracts";
+import type { FileManagerRevealKind } from "t3-sdk/contracts/editor";
+import type { ExecutionEnvironmentPlatformOs } from "t3-sdk/contracts/environment";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "~/i18n/messages";

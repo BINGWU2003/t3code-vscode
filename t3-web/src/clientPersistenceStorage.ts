@@ -1,4 +1,4 @@
-import { ClientSettingsSchema, type ClientSettings } from "t3-sdk/contracts";
+import { ClientSettingsSchema, type ClientSettings } from "t3-sdk/contracts/settings";
 
 import { getLocalStorageItem, setLocalStorageItem } from "./hooks/useLocalStorage";
 

@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "t3-sdk/contracts";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { withoutPromptLinkParams } from "t3-sdk/shared/promptLinks";
 import { parseThreadLinkPrompt } from "t3-sdk/shared/promptLinksCopy";
 import { useLocation, useNavigate } from "@tanstack/react-router";

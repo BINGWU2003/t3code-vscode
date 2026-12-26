@@ -1,0 +1,34 @@
+--- a/shared/src/relayJwt.ts
++++ b/shared/src/relayJwt.ts
+@@ -80,3 +80,4 @@
+ const requireRelayAlgorithm = <K extends Jwk.PrivateKey | Jwk.PublicKey>(key: K) =>
+-  key.algorithm === "EdDSA" || key.algorithm === "ML-DSA-65"
++  // Extension adapter: upstream patches effect@4.2.2 to add ML-DSA-65/AKP to effect/jose/Jwk.
++  key.algorithm === "EdDSA" || (key.algorithm as string) === "ML-DSA-65"
+     ? Effect.succeed(key)
+@@ -205,3 +206,3 @@
+   importRelayPublicKey(pem).pipe(
+-    Effect.catch(() => Jwk.importSpki(normalizePem(pem), "ML-DSA-65")),
++    Effect.catch(() => Jwk.importSpki(normalizePem(pem), "ML-DSA-65" as Jwk.AsymmetricAlgorithm)),
+   );
+@@ -214,4 +215,4 @@
+   const kid = yield* Jwk.thumbprint(key);
+-  if (key.jwk.kty === "AKP") {
+-    const { kty, alg, pub } = key.jwk;
++  if ((key.jwk.kty as string) === "AKP") {
++    const { kty, alg, pub } = key.jwk as unknown as { kty: string; alg: string; pub: string };
+     return { kid, alg, jwk: { kty, alg, pub } };
+@@ -224,3 +225,3 @@
+ export const supportedRelayMintKeyAlgorithms = Jwk.generateKeyPair({
+-  algorithm: "ML-DSA-65",
++  algorithm: "ML-DSA-65" as Jwk.AsymmetricAlgorithm,
+ }).pipe(
+@@ -236,5 +237,5 @@
+  */
+-const MINT_KEY_ALGORITHMS: ReadonlyMap<string, Jwk.AsymmetricAlgorithm> = new Map([
++const MINT_KEY_ALGORITHMS: ReadonlyMap<string, Jwk.AsymmetricAlgorithm> = new Map<string, Jwk.AsymmetricAlgorithm>([
+   ["EdDSA", "EdDSA"],
+   ["Ed25519", "EdDSA"],
+-  ["ML-DSA-65", "ML-DSA-65"],
++  ["ML-DSA-65", "ML-DSA-65" as Jwk.AsymmetricAlgorithm],
+ ]);

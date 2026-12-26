@@ -1,13 +1,10 @@
-import type { SnapShotSource } from "t3-sdk/contracts";
+import type { AssetCreateUrlResult, AssetResource } from "t3-sdk/contracts/assets";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { SnapShotSource } from "t3-sdk/contracts/chatAttachment";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 
 import type { ComposerFileAttachment } from "../../composerDraftStore";
 import { type ChatFileAttachment, type ChatImageAttachment, isVideoAttachment } from "../../types";
-import type {
-  AssetCreateUrlResult,
-  AssetResource,
-  EnvironmentId,
-  ScopedThreadRef,
-} from "t3-sdk/contracts";
 import { imageMimeType } from "t3-sdk/shared/image";
 import { videoMimeType } from "t3-sdk/shared/video";
 import { getMessages, msg } from "gt-react";

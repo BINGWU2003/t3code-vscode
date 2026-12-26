@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "t3-sdk/contracts";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { type ReactNode, useState } from "react";
 
 import { useFaviconForThreadUrl } from "~/browserFaviconStore";

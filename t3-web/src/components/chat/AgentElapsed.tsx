@@ -2,7 +2,7 @@ import {
   workflowMemberCachedLabel,
   type RuntimeSubagent,
 } from "t3-sdk/client-runtime/state/subagentRuntime";
-import { isOrchestrationV2WorkActive } from "t3-sdk/contracts";
+import { isOrchestrationV2WorkActive } from "t3-sdk/contracts/orchestrationV2";
 import { deriveSubagentElapsedMs } from "t3-sdk/shared/orchestrationTiming";
 import { msg, useMessages } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";

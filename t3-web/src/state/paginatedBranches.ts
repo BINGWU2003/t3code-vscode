@@ -1,6 +1,6 @@
-import type { VcsListRefsResult } from "t3-sdk/contracts";
+import type { VcsListRefsResult } from "t3-sdk/contracts/git";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 export function isPaginatedBranchesNextPagePending<E>(
   results: ReadonlyArray<AsyncResult.AsyncResult<VcsListRefsResult, E>>,

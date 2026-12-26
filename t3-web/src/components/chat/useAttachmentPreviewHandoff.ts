@@ -1,4 +1,4 @@
-import { type EnvironmentId, type MessageId, type ThreadId } from "t3-sdk/contracts";
+import type { EnvironmentId, MessageId, ThreadId } from "t3-sdk/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
 import { type Dispatch, type SetStateAction, useEffect } from "react";
 import { selectHandoffImageResources } from "../../session-logic";

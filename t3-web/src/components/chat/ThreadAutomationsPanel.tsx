@@ -7,13 +7,9 @@ import type { MessageResolver } from "~/i18n/messages";
 import { CalendarClockIcon, PencilIcon, PlayIcon, Settings2Icon } from "lucide-react";
 import { useState } from "react";
 import { textDirection } from "~/textDirection";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ScheduledTask,
-  type ThreadId,
-  reportedScheduledRunStatus,
-} from "t3-sdk/contracts";
+import { AuthOrchestrationOperateScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId, ThreadId } from "t3-sdk/contracts/baseSchemas";
+import { type ScheduledTask, reportedScheduledRunStatus } from "t3-sdk/contracts/scheduledTask";
 import type { TimestampFormat } from "t3-sdk/contracts/settings";
 import {
   isAtomCommandInterrupted,

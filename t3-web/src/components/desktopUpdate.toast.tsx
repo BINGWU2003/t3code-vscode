@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopUpdateState } from "t3-sdk/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "t3-sdk/contracts/ipc";
 import { type M, getMessages, msg, T } from "gt-react";
 import { ArrowRightIcon } from "lucide-react";
 

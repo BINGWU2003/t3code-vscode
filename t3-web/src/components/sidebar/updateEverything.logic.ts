@@ -3,14 +3,12 @@ import {
   managedUpdatesDenial,
 } from "t3-sdk/client-runtime/contract-labels";
 import type { ServerUpdateState } from "t3-sdk/client-runtime/state/server";
-import {
-  type DesktopUpdateChannel,
-  type EnvironmentId,
-  PROVIDER_DISPLAY_NAMES,
-  type ProviderDriverKind,
-  type ServerConfig,
-  type ServerSelfUpdateCapability,
-} from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { ServerSelfUpdateCapability } from "t3-sdk/contracts/environment";
+import type { DesktopUpdateChannel } from "t3-sdk/contracts/ipc";
+import { PROVIDER_DISPLAY_NAMES } from "t3-sdk/contracts/model";
+import type { ProviderDriverKind } from "t3-sdk/contracts/providerInstance";
+import type { ServerConfig } from "t3-sdk/contracts/server";
 import { cliReleaseChannelOf, desktopUpdateChannelOf } from "t3-sdk/shared/cliRelease";
 import { compareSemverVersions } from "t3-sdk/shared/semver";
 import { formatConjunctionList } from "t3-sdk/client-runtime/list-format";
@@ -25,7 +23,7 @@ import {
 import {
   countUpdatedProviders,
   type ProviderUpdateRunOutcome,
-} from "../ProviderUpdateLaunchNotification.logic";
+} from "t3-sdk/client-runtime/provider-update-all";
 import type { ServerUpdateOutcome, ServerUpdateTarget } from "../ServerUpdateAction";
 
 export interface UpdateEverythingMachine {

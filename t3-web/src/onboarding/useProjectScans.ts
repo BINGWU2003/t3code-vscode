@@ -1,6 +1,6 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "t3-sdk/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMessages } from "gt-react";
 import { useContext } from "react";
 

@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import { appSignInTargetForRemote } from "t3-sdk/client-runtime/source-control-clients";
 import { runAtomCommand } from "t3-sdk/client-runtime/state/runtime";
 import { getMessages, msg } from "gt-react";

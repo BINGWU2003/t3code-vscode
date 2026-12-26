@@ -2,8 +2,9 @@ import { thrownErrorMessage } from "t3-sdk/client-runtime/errors";
 
 import { useScopedSettingsWriteAllowed } from "./useScopedSettings";
 import { scopedSettingsTargetMember } from "./scopedSettings";
-import { AuthSettingsWriteScope } from "t3-sdk/contracts";
-import { EnvironmentId, type T3ProjectFileScript } from "t3-sdk/contracts";
+import { AuthSettingsWriteScope } from "t3-sdk/contracts/auth";
+import { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { T3ProjectFileScript } from "t3-sdk/contracts/t3ProjectFile";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

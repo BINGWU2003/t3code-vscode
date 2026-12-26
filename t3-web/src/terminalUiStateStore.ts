@@ -1,5 +1,5 @@
 import { parseScopedThreadKey, scopedThreadKey } from "t3-sdk/client-runtime/environment";
-import { type ScopedThreadRef } from "t3-sdk/contracts";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { resolveStorage } from "./lib/storage";

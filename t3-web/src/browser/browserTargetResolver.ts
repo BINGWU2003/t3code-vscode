@@ -1,8 +1,8 @@
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import type {
   BrowserNavigationTarget,
-  EnvironmentId,
   PreviewUrlResolution,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/previewAutomation";
 import { isLoopbackHost, normalizePreviewUrl } from "t3-sdk/shared/preview";
 import {
   isLocalLoopbackHost,

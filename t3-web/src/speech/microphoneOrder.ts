@@ -1,4 +1,4 @@
-import type { ClientSettings, VoiceMicrophoneEntry } from "t3-sdk/contracts";
+import type { ClientSettings, VoiceMicrophoneEntry } from "t3-sdk/contracts/settings";
 
 import type { BrowserMicrophone } from "./browserMicrophones";
 

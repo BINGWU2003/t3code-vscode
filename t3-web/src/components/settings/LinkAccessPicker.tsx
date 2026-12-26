@@ -1,4 +1,4 @@
-import { AuthMcpClientAccess } from "t3-sdk/contracts";
+import { AuthMcpClientAccess } from "t3-sdk/contracts/auth";
 import { T, useMessages } from "gt-react";
 import { useId } from "react";
 

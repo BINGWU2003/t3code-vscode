@@ -4,12 +4,9 @@ import {
   request,
   type EnvironmentRpcSubscriptionObservation,
 } from "t3-sdk/client-runtime/rpc";
-import {
-  type BackgroundScope,
-  type ClientActivityReportInput,
-  type EnvironmentId,
-  WS_METHODS,
-} from "t3-sdk/contracts";
+import type { BackgroundScope, ClientActivityReportInput } from "t3-sdk/contracts/background";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import { WS_METHODS } from "t3-sdk/contracts/rpc";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

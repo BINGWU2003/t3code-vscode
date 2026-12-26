@@ -1,8 +1,8 @@
-import { AuthSettingsWriteScope } from "t3-sdk/contracts";
+import { AuthSettingsWriteScope } from "t3-sdk/contracts/auth";
+import type { SshDeviceHostConfig } from "t3-sdk/contracts/device";
 import { readEnvironmentScope } from "../../state/session";
 import { useRef, useState } from "react";
 import { squashAtomCommandFailure } from "t3-sdk/client-runtime/state/runtime";
-import type { SshDeviceHostConfig } from "t3-sdk/contracts";
 import { deviceEnvironment } from "../../state/device";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {

@@ -3,11 +3,8 @@ import {
   createPeerPairingCodeCommand,
 } from "t3-sdk/client-runtime/state/peerPairingCode";
 import { runAtomCommand, squashAtomCommandFailure } from "t3-sdk/client-runtime/state/runtime";
-import type {
-  AuthMcpClientAccess,
-  AuthPairingCredentialResult,
-  EnvironmentId,
-} from "t3-sdk/contracts";
+import type { AuthMcpClientAccess, AuthPairingCredentialResult } from "t3-sdk/contracts/auth";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import * as Result from "effect/Result";
 
 import { connectionAtomRuntime } from "../connection/runtime";

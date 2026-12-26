@@ -1,4 +1,5 @@
-import type { ContextMenuItem, ScopedThreadRef } from "t3-sdk/contracts";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import type { ContextMenuItem } from "t3-sdk/contracts/ipc";
 import {
   ArchiveIcon,
   CheckIcon,

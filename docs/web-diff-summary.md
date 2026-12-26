@@ -20,13 +20,13 @@
 | 路由、图标、主题与样式 | `appInit.tsx`、`components/T3AppIcon.tsx`、`hooks/useTheme.ts`、`index.css` | 固定使用 Hash 路由；改用本地 `public` 图标；监听 `body` 的 VS Code 主题类；重写 Tailwind `@source` 指向本地 SDK 终端源码 |
 | 鉴权、配对与环境管理 | `environments/primary/{auth,desktopAuth,httpLayer}.ts`、`routes/pair.tsx`、`components/auth/PairingRouteSurface.tsx`、`hostedPairing.ts`、`components/settings/ConnectionsSettings.logic.ts`、`components/settings/AddEnvironmentDialog.tsx` | 通过 `window.t3Host` 提供 Bearer 鉴权、配对与宿主重载；配对输入框改为密码类型；禁用完整配对 URL 自动填充，要求分开输入地址与一次性 Token |
 | 工作区同步、侧栏与首页 | `components/desktop/DesktopAppActivationCoordinator.tsx`、`components/Sidebar.tsx`、`routes/_chat.index.tsx` | 接入 `window.t3Host.appActivation` 并挂载 `useWorkspaceSync`；按 VS Code 工作区计算侧栏项目筛选；首页通过 `useWorkspaceLanding` 优先恢复未结束顶层会话 |
-| 文件、网页与 PR 链接 | `editorPreferences.ts`、`components/ChatMarkdown.tsx`、`localApi.ts`、`lib/openPullRequestLink.ts` | 首选编辑器为 VS Code 且本机环境时直接在当前窗口打开文件；聊天文件链接交由 `openChatFile` 按 `t3code.fileOpenMode` 处理；外部网页与 Webview 中修饰键/中键 PR 点击交给宿主打开 |
+| 文件、网页与 PR 链接 | `editorPreferences.ts`、`components/ChatMarkdown.tsx`、`localApi.ts`、`lib/openPullRequestLink.ts` | 首选编辑器为 VS Code 且本机环境时直接在当前窗口打开文件；聊天文件链接（不含目录）交由 `openChatFile` 按 `t3code.fileOpenMode` 处理，目录链接继续在 T3 右侧面板打开；外部网页与 Webview 中修饰键/中键 PR 点击交给宿主打开 |
 | 输入框引用与片段跳转 | `components/chat/ChatComposer.tsx`、`components/composerContextPresentation.tsx`、`components/contextChipParts.tsx` | 挂载 `useVscodeComposerInsert` 接收宿主插入；本机扩展插入的 `vscode-*` 卡片点击触发 `openQuote` 跳转并在失败时回退 Popover 预览 |
 | 关于页构建信息 | `components/settings/AboutVersionTitle.tsx`、`components/settings/SettingsPanels.tsx` | 展示 Extension 版本、T3 Web 版本、短提交哈希与 `Stable` 通道，点击复制完整版本详情 |
 
 ## 链接与引用行为规则
 
-- **聊天文件链接**：默认在 T3 面板预览。宿主依据 `t3code.fileOpenMode`（`preview` / `auto` / `vscode`）尝试打开本机文件并返回结果，远程文件或打开失败时保留 T3 预览。按住 `Ctrl`（macOS 上为 `Cmd`）单击时，沿用 T3 首选编辑器打开。
+- **聊天文件链接**：默认在 T3 内预览（文件以弹窗打开并支持行内编辑，目录在右侧面板打开）。宿主仅对文件链接依据 `t3code.fileOpenMode`（`preview` / `auto` / `vscode`）尝试打开本机文件并返回结果，目录链接、远程文件或打开失败时保留 T3 原生预览。按住 `Ctrl`（macOS 上为 `Cmd`）单击时，沿用 T3 首选编辑器打开。
 - **PR 与外部网页链接**：PR 链接优先遵循 `pullRequestLinksOpenInApp` 设置，未被详情面板接管的链接按 `browserLinkTarget` 和预览可用性处理；Webview 中带修饰键或中键的 PR 点击沿用外部打开流程，避免依赖浏览器原生新标签页。
 - **本机代码片段跳转**：沿用上游原生卡片，仅由扩展插入且以 `vscode-` 为 ID 前缀的本机引用向宿主请求跳转。宿主在 VS Code `workspaceState` 中保留最近 256 条定位记录（包含 ID、原始路径、选区与内容摘要），打开前先核对选区内容，未命中记录或打开失败时自动显示原生预览。
 

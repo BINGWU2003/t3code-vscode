@@ -1,4 +1,5 @@
-import type { EnvironmentId, PullRequestAction } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { PullRequestAction } from "t3-sdk/contracts/pullRequest";
 import { type EnvironmentPullRequestEntry } from "t3-sdk/client-runtime/pull-request-list-merge";
 import { EyeIcon, LayersIcon, PenLineIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import { useMessages } from "gt-react";

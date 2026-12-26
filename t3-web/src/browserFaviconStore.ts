@@ -4,7 +4,8 @@ import {
   scopedThreadKey,
   scopeProjectRef,
 } from "t3-sdk/client-runtime/environment";
-import type { DesktopPreviewFavicon, ScopedProjectRef, ScopedThreadRef } from "t3-sdk/contracts";
+import type { ScopedProjectRef, ScopedThreadRef } from "t3-sdk/contracts/environment";
+import type { DesktopPreviewFavicon } from "t3-sdk/contracts/ipc";
 import * as Option from "effect/Option";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";

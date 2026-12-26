@@ -1,5 +1,5 @@
 import { scopedThreadKey } from "t3-sdk/client-runtime/environment";
-import type { ScopedThreadRef } from "t3-sdk/contracts";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { useSyncExternalStore } from "react";
 
 import { createMemoryStorage } from "./lib/storage";

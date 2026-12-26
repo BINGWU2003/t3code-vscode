@@ -1,4 +1,4 @@
-import { MessageId, ProjectId, ThreadId } from "t3-sdk/contracts";
+import { MessageId, ProjectId, ThreadId } from "t3-sdk/contracts/baseSchemas";
 import { isMacPlatform } from "t3-sdk/shared/keybindings";
 import { normalizeSearchText } from "t3-sdk/shared/searchRanking";
 import { type CxOptions, cx } from "class-variance-authority";

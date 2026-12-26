@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 
 /**

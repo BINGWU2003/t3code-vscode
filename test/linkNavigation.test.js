@@ -9,10 +9,16 @@ const { settings, preview, external } = vi.hoisted(() => ({
 }))
 
 // CI runs tests before building the SDK. Keep the same project available with a built SDK.
-vi.mock('t3-sdk/contracts', () => ({
-  EnvironmentId: { make: String },
-  ThreadId: { make: String },
+vi.mock('t3-sdk/contracts/auth', () => ({
   AuthPreviewOperateScope: 'preview',
+}))
+vi.mock('t3-sdk/contracts/baseSchemas', () => ({
+  EnvironmentId: { make: String },
+  RunId: { make: String },
+  ThreadId: { make: String },
+}))
+vi.mock('t3-sdk/shared/url', () => ({
+  isWebUrl: url => /^https?:\/\//i.test(url),
 }))
 vi.mock('t3-sdk/client-runtime/environment', () => ({
   scopeThreadRef: (environmentId, threadId) => ({ environmentId, threadId }),

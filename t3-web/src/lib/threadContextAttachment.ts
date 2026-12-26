@@ -1,4 +1,5 @@
-import type { EnvironmentId, OrchestrationV2ThreadTranscript } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { OrchestrationV2ThreadTranscript } from "t3-sdk/contracts/orchestrationV2";
 import { splitsSurrogatePair } from "t3-sdk/shared/assistantCitations";
 import { toKindScopedComposerContextId } from "t3-sdk/shared/composerContextReferences";
 import { threadTranscriptHeader } from "t3-sdk/shared/threadTranscript";

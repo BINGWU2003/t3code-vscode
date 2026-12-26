@@ -1,9 +1,7 @@
-import {
-  AuthFilesystemReadScope,
-  FILESYSTEM_METADATA_PATH_MAX_LENGTH,
-  type EnvironmentId,
-  type ScopedThreadRef,
-} from "t3-sdk/contracts";
+import { AuthFilesystemReadScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import { FILESYSTEM_METADATA_PATH_MAX_LENGTH } from "t3-sdk/contracts/filesystem";
 import {
   joinPath,
   parseFileUrlHref,

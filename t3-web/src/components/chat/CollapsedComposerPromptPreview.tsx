@@ -1,6 +1,6 @@
 import "../../composer-markdown-math";
 import { isProviderSkillUserInvocable } from "t3-sdk/client-runtime/providerSkills";
-import type { ServerProviderSkill } from "t3-sdk/contracts";
+import type { ServerProviderSkill } from "t3-sdk/contracts/server";
 import { assistantCitationLabel } from "t3-sdk/shared/assistantCitations";
 import { formatProviderSkillDisplayName } from "t3-sdk/shared/inlineSkills";
 import { voiceMessageDuration } from "t3-sdk/shared/speech";

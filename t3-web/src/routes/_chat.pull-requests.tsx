@@ -1,4 +1,4 @@
-import { EnvironmentId, ProjectId } from "t3-sdk/contracts";
+import { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
 import { createFileRoute } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

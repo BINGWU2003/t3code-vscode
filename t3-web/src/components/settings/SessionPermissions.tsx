@@ -1,4 +1,5 @@
-import { type EnvironmentId, sessionGrantsScope } from "t3-sdk/contracts";
+import { sessionGrantsScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import {
   AUTH_SCOPE_OPTIONS,
   sessionPermissionsUnavailableMessage,

@@ -1,4 +1,4 @@
-import type { KeybindingCommand } from "t3-sdk/contracts";
+import type { KeybindingCommand } from "t3-sdk/contracts/keybindings";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { BranchToolbarHandle } from "../BranchToolbar";
 import { closeOpenPopups } from "../ui/open-popups";

@@ -1,4 +1,5 @@
-import type { EnvironmentId, UsageLimitsReport } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { UsageLimitsReport } from "t3-sdk/contracts/providerUsageLimits";
 import type { TimestampFormat } from "t3-sdk/contracts/settings";
 import { limitsNotice } from "t3-sdk/shared/usageLimitsCopy";
 import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";

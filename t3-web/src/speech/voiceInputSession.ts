@@ -10,18 +10,18 @@ import {
   type VoiceInputState,
 } from "t3-sdk/client-runtime/voice-input";
 import type { PreparedConnection } from "t3-sdk/client-runtime/connection";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import { EnvironmentInternalError } from "t3-sdk/contracts/environmentHttp";
+import { type ClientSettings, DEFAULT_CLIENT_SETTINGS } from "t3-sdk/contracts/settings";
 import type {
   CloudSpeechModelId,
   CloudSpeechProvider,
-  ClientSettings,
-  EnvironmentId,
   EnvironmentSpeechStatus,
   SpeechCustomWords,
   SpeechPostProcessingOptions,
   SpeechStreamText,
   SpeechTranscriptionOptions,
-} from "t3-sdk/contracts";
-import { DEFAULT_CLIENT_SETTINGS, EnvironmentInternalError } from "t3-sdk/contracts";
+} from "t3-sdk/contracts/speech";
 import { resolveSpeechVocabulary } from "t3-sdk/shared/speech";
 import * as Schema from "effect/Schema";
 import { useEffect, useSyncExternalStore } from "react";

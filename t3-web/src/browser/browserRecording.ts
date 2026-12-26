@@ -1,12 +1,13 @@
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "t3-sdk/contracts/chatAttachment";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import {
   DESKTOP_PREVIEW_RECORDING_CAPTURE_TRIGGER,
-  PreviewCaptureFailure,
-  PROVIDER_SEND_TURN_MAX_FILE_BYTES,
-} from "t3-sdk/contracts";
-import type { DesktopPreviewRecordingArtifact, ScopedThreadRef } from "t3-sdk/contracts";
+  type DesktopPreviewRecordingArtifact,
+} from "t3-sdk/contracts/ipc";
+import { PreviewCaptureFailure } from "t3-sdk/contracts/previewCapture";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { previewBridge } from "~/components/preview/previewBridge";
 import { ensureClientSettingsHydrated, getClientSettings } from "~/hooks/useSettings";

@@ -1,9 +1,9 @@
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import type {
-  EnvironmentId,
-  ServerConfig,
   ServerInstallation,
   ServerSelfUpdateCapability,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/environment";
+import type { ServerConfig } from "t3-sdk/contracts/server";
 import type { ServerUpdateState } from "t3-sdk/client-runtime/state/server";
 import { compareSemverVersions, parseSemver } from "t3-sdk/shared/semver";
 import * as Schema from "effect/Schema";

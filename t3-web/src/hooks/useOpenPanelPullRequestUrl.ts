@@ -1,7 +1,9 @@
 import { pullRequestReferenceHostTarget } from "t3-sdk/client-runtime/change-request-links";
 import { scopeProjectRef } from "t3-sdk/client-runtime/environment";
-import { EnvironmentId, ProjectId, type ScopedThreadRef } from "t3-sdk/contracts";
-import { AsyncResult, type AtomRegistry } from "effect/reactivity";
+import { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import {
   readPullRequestDetailSnapshot,

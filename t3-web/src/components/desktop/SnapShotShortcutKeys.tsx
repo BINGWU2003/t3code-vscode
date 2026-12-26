@@ -1,4 +1,4 @@
-import type { SnapShotShortcut } from "t3-sdk/contracts";
+import type { SnapShotShortcut } from "t3-sdk/contracts/settings";
 import { snapShotShortcutKeyLabels } from "../../lib/snapShotShortcut";
 import { Kbd, KbdGroup } from "../ui/kbd";
 

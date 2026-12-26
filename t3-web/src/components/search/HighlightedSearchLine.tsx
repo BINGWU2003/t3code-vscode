@@ -1,5 +1,5 @@
 import { getFiletypeFromFileName } from "@pierre/diffs";
-import type { ProjectContentMatch } from "t3-sdk/contracts";
+import type { ProjectContentMatch } from "t3-sdk/contracts/project";
 import { splitMatchedLine } from "t3-sdk/client-runtime/project-content-search";
 import { memo, Suspense, use, type CSSProperties } from "react";
 

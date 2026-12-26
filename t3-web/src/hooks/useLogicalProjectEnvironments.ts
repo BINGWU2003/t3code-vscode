@@ -1,11 +1,8 @@
 import { availableScratchWorkspaceRoot } from "t3-sdk/client-runtime/operations/projects";
 import { isScratchProject } from "t3-sdk/client-runtime/state/projects";
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/shell";
-import {
-  type EnvironmentId,
-  type ProjectId,
-  resolveEnvironmentMachineKind,
-} from "t3-sdk/contracts";
+import type { EnvironmentId, ProjectId } from "t3-sdk/contracts/baseSchemas";
+import { resolveEnvironmentMachineKind } from "t3-sdk/contracts/server";
 
 import type { EnvironmentOption } from "../components/BranchToolbar.logic";
 import {

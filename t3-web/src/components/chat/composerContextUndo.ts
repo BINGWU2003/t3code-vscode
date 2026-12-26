@@ -1,10 +1,10 @@
+import type { ChatAttachment } from "t3-sdk/contracts/chatAttachment";
 import type {
-  ChatAttachment,
   ComposerContextId,
   EnvironmentContextRecord,
-  PreviewAnnotationPayload,
   ThreadContextRecord,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/composerContext";
+import type { PreviewAnnotationPayload } from "t3-sdk/contracts/ipc";
 import { useEffect, useState } from "react";
 
 import type { ComposerFileAttachment, ComposerImageAttachment } from "../../composerDraftStore";

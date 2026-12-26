@@ -1,10 +1,10 @@
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   PullRequestAction,
   PullRequestMergeMethod,
   PullRequestRef,
   PullRequestUpdateMethod,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/pullRequest";
 import { squashAtomCommandFailure } from "t3-sdk/client-runtime/state/runtime";
 import {
   CheckIcon,
@@ -84,7 +84,9 @@ export function ActOnEnvironmentPicker({
                 kind={environment.machine ?? "server"}
                 className="size-3.5 shrink-0"
               />
-              <span className="truncate">{environment.label}</span>
+              <span dir="auto" className="truncate">
+                {environment.label}
+              </span>
             </span>
           </MenuRadioItem>
         ))}

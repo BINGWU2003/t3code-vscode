@@ -3,7 +3,7 @@ import {
   createPreviewStreamClient,
   type PreviewStreamClient,
 } from "t3-sdk/client-runtime/preview/server-browser-stream";
-import type { EnvironmentId, ThreadId } from "t3-sdk/contracts";
+import type { EnvironmentId, ThreadId } from "t3-sdk/contracts/baseSchemas";
 import { scopedThreadKey } from "t3-sdk/client-runtime/environment";
 import { previewPdfAssetUrl } from "t3-sdk/shared/preview";
 import { useSyncExternalStore } from "react";

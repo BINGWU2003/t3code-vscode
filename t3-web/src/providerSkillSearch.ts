@@ -1,5 +1,5 @@
 import { formatProviderSkillDisplayName } from "t3-sdk/shared/inlineSkills";
-import type { ServerProviderSkill } from "t3-sdk/contracts";
+import type { ServerProviderSkill } from "t3-sdk/contracts/server";
 import {
   dedupeProviderSkillsByName,
   isProviderSkillUserInvocable,

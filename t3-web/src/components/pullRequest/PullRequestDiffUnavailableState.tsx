@@ -1,4 +1,5 @@
-import type { ScopedThreadRef, SourceControlProviderKind } from "t3-sdk/contracts";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import type { SourceControlProviderKind } from "t3-sdk/contracts/sourceControl";
 import { T, useMessages, Var } from "gt-react";
 import { ExternalLinkIcon, TriangleAlertIcon } from "lucide-react";
 

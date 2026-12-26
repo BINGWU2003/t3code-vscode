@@ -5,7 +5,8 @@ import {
 } from "t3-sdk/client-runtime/state/subagentRuntime";
 import type { SideThreadOpenIntent } from "t3-sdk/client-runtime/side-thread";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-import type { ProviderDriverKind, ProviderInstanceId, ServerProvider } from "t3-sdk/contracts";
+import type { ProviderDriverKind, ProviderInstanceId } from "t3-sdk/contracts/providerInstance";
+import type { ServerProvider } from "t3-sdk/contracts/server";
 import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
 import { ChevronDownIcon, SquareIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";

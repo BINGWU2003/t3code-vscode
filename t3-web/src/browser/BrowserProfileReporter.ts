@@ -1,7 +1,8 @@
 import { type AtomCommandResult, runAtomCommand } from "t3-sdk/client-runtime/state/runtime";
-import { AuthPreviewOperateScope, type EnvironmentId } from "t3-sdk/contracts";
+import { AuthPreviewOperateScope } from "t3-sdk/contracts/auth";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import type { ClientSettings } from "t3-sdk/contracts/settings";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { environmentCatalog } from "~/connection/catalog";
 import {
@@ -138,8 +139,25 @@ export function dispatchDueProfileReports(
 
 function sameReportInput(left: ProfileReport, right: ProfileReport): boolean {
   return (
-    left.profiles === right.profiles &&
+    sameBrowserProfiles(left.profiles, right.profiles) &&
     left.defaultProfileId === right.defaultProfileId &&
     left.recordingFrameRate === right.recordingFrameRate
   );
+}
+
+function sameBrowserProfiles(
+  left: ProfileReport["profiles"],
+  right: ProfileReport["profiles"],
+): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  return left.every((profile, index) => {
+    const other = right[index];
+    return (
+      other !== undefined &&
+      profile.id === other.id &&
+      profile.name === other.name &&
+      profile.kind === other.kind
+    );
+  });
 }

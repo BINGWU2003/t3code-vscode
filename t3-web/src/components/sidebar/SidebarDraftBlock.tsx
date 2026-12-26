@@ -1,5 +1,6 @@
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
-import type { ContextMenuSource } from "t3-sdk/contracts";
+import type { EnvironmentId, ThreadId } from "t3-sdk/contracts/baseSchemas";
+import type { ContextMenuSource } from "t3-sdk/contracts/ipc";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { assistantCitationsToPlainText } from "t3-sdk/shared/assistantCitations";
 import { replaceComposerContextReferences } from "t3-sdk/shared/composerContextReferences";
@@ -14,7 +15,6 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import type { EnvironmentProject } from "t3-sdk/client-runtime/state/shell";
-import type { EnvironmentId, ThreadId } from "t3-sdk/contracts";
 import { useShallow } from "zustand/react/shallow";
 import { terminalContextDisplayLabels } from "~/lib/terminalContext";
 import { cn } from "~/lib/utils";

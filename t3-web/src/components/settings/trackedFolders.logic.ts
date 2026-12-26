@@ -1,4 +1,4 @@
-import type { ProjectTrackedFolder } from "t3-sdk/contracts";
+import type { ProjectTrackedFolder } from "t3-sdk/contracts/project";
 import {
   hasTrailingPathSeparator,
   resolveProjectPathForDispatch,

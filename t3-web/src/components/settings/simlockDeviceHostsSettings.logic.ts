@@ -1,9 +1,9 @@
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import {
   SimlockDeviceHostConfig,
-  type EnvironmentId,
-  type SettingsSecretValue,
   type SimlockDeviceHostConfig as SimlockDeviceHostConfigType,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/device";
+import type { SettingsSecretValue } from "t3-sdk/contracts/settingsSecretValue";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { mSource, msg, plural, part } from "gt-react";

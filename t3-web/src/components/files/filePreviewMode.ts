@@ -1,4 +1,6 @@
-import type { AssetResource, ProjectReadFileError, ScopedThreadRef } from "t3-sdk/contracts";
+import type { AssetResource } from "t3-sdk/contracts/assets";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
+import type { ProjectReadFileError } from "t3-sdk/contracts/project";
 import { mediaFileReference } from "t3-sdk/client-runtime/media-reference";
 import { isHostPath, workspaceRelativeFilePath } from "t3-sdk/shared/path";
 import { mSource, msg } from "gt-react";
@@ -9,6 +11,9 @@ export function resolveFilePreviewPath(path: string | null, cwd: string): string
   if (path === null) return null;
   return path === "." || workspaceRelativeFilePath(path, cwd) === "." ? null : path;
 }
+
+export const RENDER_MARKDOWN_STORAGE_KEY = "t3code.renderMarkdown";
+export const RENDER_MARKDOWN_IN_DIALOG_STORAGE_KEY = "t3code.renderMarkdownInDialog";
 
 export const isMarkdownPreviewFile = (path: string): boolean =>
   /\.(?:md|mdx|markdown|mdown|mkd)$/i.test(path);

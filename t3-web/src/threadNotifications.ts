@@ -1,4 +1,4 @@
-import type { EnvironmentId, ThreadId } from "t3-sdk/contracts";
+import type { EnvironmentId, ThreadId } from "t3-sdk/contracts/baseSchemas";
 import type { ClientSettings } from "t3-sdk/contracts/settings";
 import { msg, type Msg } from "gt-react";
 

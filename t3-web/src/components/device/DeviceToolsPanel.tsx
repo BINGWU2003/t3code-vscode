@@ -1,5 +1,5 @@
 import type { DeviceHubAccess } from "t3-sdk/client-runtime/state/deviceHubAccess";
-import type { DevicePermission, DeviceSummary, DeviceTextSize } from "t3-sdk/contracts";
+import type { DevicePermission, DeviceSummary, DeviceTextSize } from "t3-sdk/contracts/device";
 import { ChevronDown, X } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { msg, T, useGT, useMessages } from "gt-react";

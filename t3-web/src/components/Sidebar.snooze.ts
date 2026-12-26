@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "t3-sdk/contracts";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
 import type { TimestampFormat } from "t3-sdk/contracts/settings";
 import { mSource, msg } from "gt-react";
 import {

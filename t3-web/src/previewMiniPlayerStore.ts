@@ -1,5 +1,7 @@
 import { scopedThreadKey, scopeThreadRef } from "t3-sdk/client-runtime/environment";
-import type { DevicePlatform, ScopedThreadRef, ThreadId } from "t3-sdk/contracts";
+import type { ThreadId } from "t3-sdk/contracts/baseSchemas";
+import type { DevicePlatform } from "t3-sdk/contracts/device";
+import type { ScopedThreadRef } from "t3-sdk/contracts/environment";
 import { create } from "zustand";
 
 export interface PreviewMiniPlayerPosition {

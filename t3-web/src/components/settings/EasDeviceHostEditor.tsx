@@ -4,13 +4,12 @@ import { type M, msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { useId, useRef, useState } from "react";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
+import type { EnvironmentId } from "t3-sdk/contracts/baseSchemas";
+import type { DeviceEasAccount, EasDeviceHostConfig } from "t3-sdk/contracts/device";
 import {
   isSecretReference,
-  type DeviceEasAccount,
-  type EasDeviceHostConfig,
-  type EnvironmentId,
   type SettingsSecretValue,
-} from "t3-sdk/contracts";
+} from "t3-sdk/contracts/settingsSecretValue";
 import { XIcon } from "lucide-react";
 
 import { deviceEasAccountCheck, deviceEnvironment } from "../../state/device";

@@ -1,4 +1,5 @@
-import type { OrchestrationV2RunStatus, RunId } from "t3-sdk/contracts";
+import type { RunId } from "t3-sdk/contracts/baseSchemas";
+import type { OrchestrationV2RunStatus } from "t3-sdk/contracts/orchestrationV2";
 import {
   backgroundWorkHoldsCompletion,
   monitorHoldsWakeCompletion,
