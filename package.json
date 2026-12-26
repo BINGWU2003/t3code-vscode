@@ -86,10 +86,10 @@
         "icon": "$(new-folder)"
       },
       {
-        "command": "t3code.pair",
-        "title": "Pair Server",
+        "command": "t3code.refresh",
+        "title": "Refresh",
         "category": "T3 Code",
-        "icon": "$(plug)"
+        "icon": "$(refresh)"
       },
       {
         "command": "t3code.insert",
@@ -120,7 +120,7 @@
           "group": "navigation@0"
         },
         {
-          "command": "t3code.pair",
+          "command": "t3code.refresh",
           "when": "view == t3code.chat",
           "group": "navigation@1"
         },

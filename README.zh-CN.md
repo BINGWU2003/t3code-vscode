@@ -18,7 +18,7 @@
 
 1. **安装**：通过 [VS Code 扩展市场](https://marketplace.visualstudio.com/items?itemName=BINGWU2003.t3code-vscode) 或 [Open VSX](https://open-vsx.org/extension/BINGWU2003/t3code-vscode) 安装；也可从 [GitHub Releases](https://github.com/BINGWU2003/t3code-vscode/releases/latest) 下载 VSIX，在扩展视图菜单选择「从 VSIX 安装」。
 2. **打开**：点击活动栏中的 T3 Code（`T3 Code: Open Sidebar`），或在命令面板运行 `T3 Code: Open in Editor`。
-3. **配对**：在 T3 Code 的 **设置 → 共享与访问（Sharing & access）** 复制一次性配对 Token，粘贴到插件配对页或运行 `T3 Code: Pair Server` 输入（请勿粘贴完整链接）。
+3. **配对**：在 T3 Code 的 **设置 → 共享与访问（Sharing & access）** 复制一次性配对 Token，粘贴到 VS Code 中的 T3 配对页（请勿粘贴完整链接）。
 
 ## 常用操作
 
@@ -35,7 +35,7 @@
 | `T3 Code: Open Sidebar` | 活动栏图标 | 打开并聚焦 T3 Code 侧边栏视图 |
 | `T3 Code: Open in Editor` | 侧边栏标题栏 | 在编辑器标签页中打开 T3 Code |
 | `T3 Code: Add Project` | 侧边栏标题栏 | 选择并添加本机目录到已配对的本机服务 |
-| `T3 Code: Pair Server` | 侧边栏标题栏 | 使用一次性 Token 与当前发现或配置的服务配对 |
+| `T3 Code: Refresh` | 侧边栏标题栏 | 重新检测服务、验证会话并重载 T3 侧边栏和已打开的 T3 编辑器标签页，保留配对凭据 |
 | `Reference in T3 Code` | `Ctrl+Alt+L` / 编辑器与资源管理器右键（**Reference in T3 Code**） | 将当前文件、选区或资源管理器选中文件加入草稿 |
 | `T3 Code: Forget Pairing` | 命令面板 | 从 VS Code SecretStorage 删除当前已发现服务的本地令牌 |
 

@@ -2,8 +2,10 @@ import process from 'node:process'
 import { afterEach, expect, it, vi } from 'vitest'
 import { activate } from '../src/index'
 
-const { register, getConfig, runtime } = vi.hoisted(() => ({
+const { register, registerCommand, createWebviewPanel, getConfig, runtime } = vi.hoisted(() => ({
   register: vi.fn(),
+  registerCommand: vi.fn(),
+  createWebviewPanel: vi.fn(),
   runtime: { port: 3773 },
   getConfig: vi.fn(() => 'https://server.example'),
 }))
@@ -14,13 +16,13 @@ vi.mock('node:fs/promises', () => ({
 
 vi.mock('vscode', () => ({
   ViewColumn: { Active: -1, Beside: -2 },
-  window: { registerWebviewViewProvider: register },
+  window: { registerWebviewViewProvider: register, createWebviewPanel },
   workspace: {
     getConfiguration: () => ({ get: getConfig }),
     onDidChangeWorkspaceFolders: vi.fn(),
     onDidChangeConfiguration: vi.fn(),
   },
-  commands: { registerCommand: vi.fn() },
+  commands: { registerCommand },
   Uri: { joinPath: () => ({ fsPath: '.', toString: () => 'asset' }) },
 }))
 
@@ -28,6 +30,36 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
+})
+
+it('refreshes both T3 views immediately and reuses the saved session', async () => {
+  vi.useFakeTimers()
+  getConfig.mockReturnValue('https://server.example')
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => Response.json(url.endsWith('/session')
+    ? { authenticated: new Headers(init.headers).get('Authorization') === 'Bearer saved' }
+    : { environmentId: 'env' }))
+  const get = vi.fn(async () => 'saved')
+  activate({ workspaceState: { get: () => [] }, secrets: { get }, subscriptions: [] } as any)
+  const commands = Object.fromEntries(registerCommand.mock.calls)
+  expect(commands).not.toHaveProperty(['t3code.pair'])
+  const makeView = () => ({ html: '', onDidReceiveMessage: vi.fn(), postMessage: vi.fn(), asWebviewUri: String })
+  const sidebar = makeView()
+  const editor = makeView()
+  register.mock.calls[0][1].resolveWebviewView({ webview: sidebar, onDidDispose: vi.fn() })
+  createWebviewPanel.mockReturnValueOnce({ webview: editor, onDidDispose: vi.fn(), onDidChangeViewState: vi.fn() })
+  commands['t3code.editor']()
+  await vi.advanceTimersByTimeAsync(0)
+  const views = [sidebar, editor]
+  const before = views.map(view => view.html)
+  get.mockClear()
+  await commands['t3code.refresh']()
+  expect(get).toHaveBeenCalledWith('t3code:https://server.example:env')
+  for (const [index, view] of views.entries()) {
+    expect(view.html).not.toBe(before[index])
+    const channel = view.html.match(/t3-channel" content="([^"]+)/)?.[1]
+    await view.onDidReceiveMessage.mock.calls[0][0]({ kind: 'event', type: 'ready', channel })
+    expect(view.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'start', token: 'saved' }))
+  }
 })
 
 it.each([
