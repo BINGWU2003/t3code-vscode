@@ -18,7 +18,7 @@ Primarily built and verified on Windows (other platforms are not fully verified;
 
 1. **Install** from [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=BINGWU2003.t3code-vscode) or [Open VSX](https://open-vsx.org/extension/BINGWU2003/t3code-vscode), or download a VSIX from [GitHub Releases](https://github.com/BINGWU2003/t3code-vscode/releases/latest) and run `Extensions: Install from VSIX...`.
 2. **Open** T3 Code from the Activity Bar (`T3 Code: Open Sidebar`) or run `T3 Code: Open in Editor` from the Command Palette.
-3. **Pair** by opening **Settings → Sharing & access** in T3 Code and copying a one-time pairing token. Paste only the token into the extension's pairing page or run `T3 Code: Pair Server` (full links are rejected).
+3. **Pair** by opening **Settings → Sharing & access** in T3 Code and copying a one-time pairing token. Paste only the token into the T3 Code pairing page in VS Code. Full links are rejected.
 
 ## Working with projects and code
 
@@ -35,7 +35,7 @@ Primarily built and verified on Windows (other platforms are not fully verified;
 | `T3 Code: Open Sidebar` | Activity Bar | Focus the T3 Code sidebar view |
 | `T3 Code: Open in Editor` | Sidebar title bar | Open T3 Code in an editor tab |
 | `T3 Code: Add Project` | Sidebar title bar | Pick and add a local folder to the paired local server |
-| `T3 Code: Pair Server` | Sidebar title bar | Pair with the detected or configured server using a one-time token |
+| `T3 Code: Refresh` | Sidebar title bar | Reload the T3 Code sidebar and any open T3 Code editor tab, recheck the server and session, and keep the saved pairing |
 | `Reference in T3 Code` | `Ctrl+Alt+L` / Editor & Explorer context menu (**Reference in T3 Code**) | Add the active file, selection, or Explorer files to the draft |
 | `T3 Code: Forget Pairing` | Command Palette | Remove the currently detected server's token from VS Code SecretStorage |
 

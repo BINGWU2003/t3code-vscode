@@ -25,7 +25,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   const connection = createConnection(ctx, () => views.size > 0, syncAll, () => {
     for (const view of views.keys()) render(view)
   })
-  const { refresh, connect, reloadViews, exchangeAndStore } = connection
+  const { refresh, reloadViews, exchangeAndStore } = connection
   const approvals = new Map<string, ReturnType<typeof workspaceDecision>>()
   function approve(folder: string) {
     if (!connection.endpoint?.local || !connection.endpoint.token)
@@ -189,10 +189,10 @@ export function activate(ctx: vscode.ExtensionContext) {
     })
     attach(panel)
   })
-  command('pair', async () => {
+  command('refresh', async () => {
     if (!views.size)
-      await open()
-    await connect()
+      return open()
+    await reloadViews()
   })
   command('disconnect', () => connection.reset(true))
   command('insert', async (arg?: unknown, selectedUris?: unknown[]) => {

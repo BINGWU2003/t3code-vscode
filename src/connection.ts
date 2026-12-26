@@ -1,6 +1,6 @@
 import type { ExtensionContext } from 'vscode'
 import type { ConnectState } from './connectPage'
-import { window, workspace } from 'vscode'
+import { workspace } from 'vscode'
 import { discover, pair, request, sessionToken } from './server'
 
 export interface Endpoint {
@@ -82,41 +82,8 @@ export function createConnection(ctx: ExtensionContext, hasViews: () => boolean,
     await refresh()
   }
 
-  async function connect() {
-    await refresh()
-    const server = endpoint
-    if (!server) {
-      void window.showWarningMessage('T3 服务不可用，请启动桌面端或检查 t3code.serverUrl。')
-      return
-    }
-    if (pairing)
-      return
-    try {
-      const raw = await window.showInputBox({
-        password: true,
-        title: `配对 ${server.origin}`,
-        prompt: '输入该服务器的一次性配对 Token',
-        ignoreFocusOut: true,
-      })
-      if (!raw)
-        return
-      if (server.origin !== endpoint?.origin || server.key !== endpoint?.key)
-        throw new Error('服务地址已变更，请重新配对。')
-      await exchangeAndStore(raw)
-      await reloadViews()
-    }
-    catch (error) {
-      void window.showErrorMessage(
-        error instanceof Error && error.message
-          ? `配对失败：${error.message}`
-          : '配对失败，请检查服务器及 Token 是否有效或已过期。',
-      )
-    }
-  }
-
   return {
     refresh,
-    connect,
     reloadViews,
     exchangeAndStore,
     get endpoint() { return endpoint },
