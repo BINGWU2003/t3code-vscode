@@ -1,5 +1,11 @@
 # t3code-vscode
 
+## 0.4.0
+
+### Minor Changes
+
+- d4ebfcf: 侧边栏的配对按钮改为刷新按钮，可同时重载侧边栏和已打开的 T3 编辑器标签页，并保留已保存的配对凭据。移除 `T3 Code: Pair Server` 命令，首次配对或凭据失效时请在 T3 配对页输入一次性 Token。
+
 ## 0.3.3
 
 ### Patch Changes
