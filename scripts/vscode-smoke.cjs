@@ -23,6 +23,7 @@ exports.run = async function () {
     throw new Error(`Missing webview control ${selector}`)
   }
   try {
+    assert.equal(vscode.workspace.getConfiguration('t3code').get('fileOpenMode'), 'auto')
     await command('t3code.editor')
     const token = await find('#pairing-token')
     const file = path.join(process.env.T3_TEST_DIR, 'pair')
@@ -58,6 +59,29 @@ exports.run = async function () {
     editor.selection = new vscode.Selection(1, 0, 1, 16)
     await command('t3code.insert')
     await input.locator('xpath=ancestor::form').getByText('sample.ts', { exact: false }).nth(1).waitFor({ timeout: 6000 })
+    // Move the original quote in an unsaved editor, then follow the real draft chip.
+    await editor.edit(edit => edit.insert(new vscode.Position(0, 0), '// inserted\n'))
+    editor.selection = new vscode.Selection(0, 0, 0, 0)
+    await input.locator('xpath=ancestor::form').getByText('sample.ts', { exact: false }).nth(1).click()
+    for (let i = 0; i < 60 && editor.selection.start.line !== 2; i++)
+      await delay(100)
+    assert.equal(editor.document.getText(editor.selection), 'const second = 2')
+    console.log('Relocated a draft reference after an unsaved edit')
+    const openedDiff = await input.evaluate(() => {
+      const host = window.t3Host
+      return host.openDiff(host.environmentId, host.folders[0], async () => ({
+        oldFile: { name: 'sample.ts', contents: 'const sample = 1\n' },
+        newFile: { name: 'sample.ts', contents: 'const sample = 2\n' },
+      }))
+    })
+    assert.equal(openedDiff, true)
+    const diffTab = vscode.window.tabGroups.all.flatMap(group => group.tabs)
+      .find(tab => tab.input instanceof vscode.TabInputTextDiff && tab.input.original.scheme === 't3code-diff')
+    assert.ok(diffTab)
+    assert.equal((await vscode.workspace.openTextDocument(diffTab.input.original)).getText().trim(), 'const sample = 1')
+    assert.equal((await vscode.workspace.openTextDocument(diffTab.input.modified)).getText().trim(), 'const sample = 2')
+    await vscode.window.tabGroups.close(diffTab)
+    console.log('Opened both immutable snapshots in a native VS Code diff')
     const channel = await input.evaluate(() => document.querySelector('meta[name="t3-channel"]').content)
     await command('t3code.refresh')
     await find(`html:has(meta[name="t3-channel"]:not([content="${channel}"])) ${composer}`)

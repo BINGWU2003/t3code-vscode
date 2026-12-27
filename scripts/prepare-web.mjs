@@ -9,11 +9,13 @@ const web = `${root}/apps/web`
 const stamp = `${webCache}/.version`
 
 function cacheKey(release) {
-  return createHash('sha256')
+  const hash = createHash('sha256')
     .update(release.commit)
     .update(fs.readFileSync('scripts/prepare-web.mjs'))
     .update(fs.readFileSync('scripts/adapt.mjs'))
-    .digest('hex')
+  for (const file of fs.readdirSync('scripts/patches').sort())
+    hash.update(file).update(fs.readFileSync(path.join('scripts/patches', file)))
+  return hash.digest('hex')
 }
 
 // The caller owns the backup during a full sync.

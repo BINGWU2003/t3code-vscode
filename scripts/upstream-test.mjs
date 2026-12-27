@@ -77,6 +77,7 @@ test('Web cache is reusable, invalidates on adapter changes and rolls back faile
   write('t3-web/package.json', '{}')
   write('scripts/prepare-web.mjs', '')
   write('scripts/adapt.mjs', '')
+  write('scripts/patches/test.mjs', '')
   prepareWeb()
   const cached = 't3-web/.cache/src/bootstrap.ts'
   assert.equal(fs.readFileSync(cached, 'utf8'), 'import "t3-sdk/contracts/foo"')
@@ -85,6 +86,10 @@ test('Web cache is reusable, invalidates on adapter changes and rolls back faile
   write('t3-web/.cache/marker', '')
   prepareWeb()
   assert.ok(fs.existsSync('t3-web/.cache/marker'))
+  write('scripts/patches/test.mjs', '// revised')
+  prepareWeb()
+  assert.ok(!fs.existsSync('t3-web/.cache/marker'))
+  write('t3-web/.cache/marker', '')
   write('scripts/adapt.mjs', 'process.exit(1)')
   assert.throws(() => prepareWeb(), /adapt.mjs/)
   assert.ok(fs.existsSync('t3-web/.cache/marker'))

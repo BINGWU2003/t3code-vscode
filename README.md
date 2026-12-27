@@ -24,7 +24,8 @@ Primarily built and verified on Windows (other platforms are not fully verified;
 
 - **Projects** — Matches projects to your current workspace. Run `T3 Code: Add Project` (or click the folder-plus button in the sidebar title bar) to open a local folder without switching workspaces. For remote servers, add projects inside T3 Code.
 - **Threads** — The sidebar and editor can show different threads. VS Code and Desktop share projects and saved threads on the same server, while drafts and client preferences stay local to each client.
-- **Code references** — Select code in an editor and press `Ctrl+Alt+L` or right-click **Reference in T3 Code** to insert a snippet into the draft. Without a selection, `Ctrl+Alt+L` references the whole file, while the editor context menu or Command Palette quotes the current non-blank line (or the whole file on a blank line). Review the draft before sending. With a local server, clicking an inserted snippet jumps back and selects the original lines; if the lines changed or cannot be located, it falls back to T3's preview.
+- **Code references** — Select code in an editor and press `Ctrl+Alt+L` or right-click **Reference in T3 Code** to insert a snippet into the draft. Without a selection, `Ctrl+Alt+L` references the whole file, while the editor context menu or Command Palette quotes the current non-blank line (or the whole file on a blank line). Review the draft before sending. A local draft quote follows uniquely matching text after edits. Ambiguous or changed text falls back to T3 preview.
+- **Native Git diffs** — Click a file name in a Git diff header to compare two read-only snapshots. The new `auto` default applies to workspace files only. Explicit preferences are preserved. Remote, binary, oversized and incomplete comparisons retain the T3 action.
 - **Explorer references** — Select one or more files in the Explorer, right-click, and choose **Reference in T3 Code** to add them to the draft.
 - **Git worktrees** — With a local server, opening a worktree or its subdirectory prioritizes resuming an unsettled top-level thread for that worktree. In multi-root workspaces, the first matching folder selects the initial thread while the sidebar displays matches for all folders. Remote servers match by project root only.
 
@@ -35,6 +36,7 @@ Primarily built and verified on Windows (other platforms are not fully verified;
 | `T3 Code: Open Sidebar` | Activity Bar | Focus the T3 Code sidebar view |
 | `T3 Code: Open in Editor` | Sidebar title bar | Open T3 Code in an editor tab |
 | `T3 Code: Add Project` | Sidebar title bar | Pick and add a local folder to the paired local server |
+| `T3 Code: Connection Status` | Command Palette | Inspect server discovery, credential access and pairing. Retry or open server settings. |
 | `T3 Code: Refresh` | Sidebar title bar | Reload the T3 Code sidebar and any open T3 Code editor tab, recheck the server and session, and keep the saved pairing |
 | `Reference in T3 Code` | `Ctrl+Alt+L` / Editor & Explorer context menu (**Reference in T3 Code**) | Add the active file, selection, or Explorer files to the draft |
 | `T3 Code: Forget Pairing` | Command Palette | Remove the currently detected server's token from VS Code SecretStorage |
@@ -45,7 +47,7 @@ Primarily built and verified on Windows (other platforms are not fully verified;
 | --- | --- | --- | --- |
 | `t3code.serverUrl` | User / Machine | `""` | Leave empty to auto-detect local T3 Desktop. Set an HTTPS origin or local loopback HTTP origin (without path, query, hash, or credentials) before pairing with another server. |
 | `t3code.autoOpenWorkspace` | User / Machine | `prompt` | Controls adding unmatched workspace folders to a paired local server: `prompt` asks first, `always` adds automatically, and `never` requires manual addition. Local folders are never auto-added to remote servers. |
-| `t3code.fileOpenMode` | User / Workspace | `preview` | Controls chat file links: `preview` opens them in T3's panel, `auto` opens workspace files in VS Code, and `vscode` also opens other local files after confirmation. Remote files or failed opens fall back to T3 preview. |
+| `t3code.fileOpenMode` | User / Workspace | `auto` | Controls chat file links, draft quotes and Git diffs: `preview` opens them in T3's panel, `auto` opens workspace files in VS Code, and `vscode` also opens other local files after confirmation. Remote files or failed opens fall back to T3 preview. |
 
 ## Connection, security, and notes
 

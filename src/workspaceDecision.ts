@@ -1,4 +1,4 @@
-import type { Settings } from './protocol'
+import type { Settings } from '../shared/protocol'
 
 export function workspaceDecision(prompt: (folder: string) => Promise<boolean>) {
   const seen = new Set<string>()

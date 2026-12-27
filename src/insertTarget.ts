@@ -10,9 +10,11 @@ export async function resolveInsertTarget<T>(
   sidebar: () => T | undefined,
   connection: () => 'connecting' | 'offline' | 'unpaired' | 'paired',
 ) {
-  let target = active && views.get(active)?.visible()
-    ? active
-    : [...views].find(([, state]) => state.visible())?.[0]
+  const visible = [...views].filter(([, state]) => state.visible())
+  const recent = visible.find(([view]) => view === active)
+  let target: T | undefined = recent?.[1].composerReady
+    ? recent[0]
+    : (visible.find(([, state]) => state.composerReady) ?? recent ?? visible[0])?.[0]
   if (!target)
     await open()
 

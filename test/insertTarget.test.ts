@@ -6,6 +6,15 @@ describe('resolveInsertTarget', () => {
     vi.useRealTimers()
   })
 
+  it('prefers the most recent visible composer, skipping a view with no input', async () => {
+    const panel = { visible: () => true, composerReady: true }
+    const views = new Map([['sidebar', { ...panel }], ['editor', panel]])
+    const pick = () => resolveInsertTarget(views, 'editor', vi.fn(), () => 'sidebar', () => 'paired')
+    expect(await pick()).toBe('editor')
+    panel.composerReady = false
+    expect(await pick()).toBe('sidebar')
+  })
+
   it('reveals a retained hidden sidebar', async () => {
     let visible = false
     const views = new Map([['sidebar', { visible: () => visible, composerReady: true }]])

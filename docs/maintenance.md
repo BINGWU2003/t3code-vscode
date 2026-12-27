@@ -7,6 +7,7 @@
 | 路径 | 职责 |
 | --- | --- |
 | `src/` | VS Code 扩展宿主源码（服务发现、配对鉴权、Webview 通信、编辑器与工作区操作） |
+| `shared/` | 双端消息协议、运行时校验与请求生命周期 |
 | `t3-web/` | 独立 Web 适配外壳（`bridge.js`、Hook、`vite.config.mjs`），上游源码和静态资源仅在本地 `t3-web/.cache/` 生成 |
 | `packages/t3-sdk/` | 从上游子模块构建的内部 SDK；手工维护的补丁位于 `packages/t3-sdk/patches/` |
 | `scripts/` | 上游同步、源码适配、生成一致性校验与集成测试脚本 |
@@ -17,6 +18,9 @@
 | 命令 | 用途 |
 | --- | --- |
 | `pnpm build` | 构建 `t3-sdk`、打包扩展宿主（`tsdown`）、校验 SDK 并构建 `t3-web` |
+| `pnpm build:extension` | 单独编译宿主。tsdown 会清空 dist，随后需要构建 Web |
+| `pnpm build:web` | 复用已构建的 SDK，校验并构建页面，兼容命令为 `pnpm dev:web` |
+| `pnpm check:vsix` | 校验本地包的清单、上游记录、静态文件、许可证及打包范围 |
 | `pnpm dev` | 执行完整构建后开启扩展宿主 watch 模式 |
 | `pnpm lint` | 运行 ESLint 检查（`pnpm format` 可自动修复） |
 | `pnpm typecheck` | 运行 TypeScript 类型检查（`tsc --noEmit`） |
@@ -88,7 +92,7 @@ pnpm ext:package
 
 [Upstream compatibility](../.github/workflows/upstream.yml) 每天 UTC 06:23 查询 GitHub 标记的最新正式版，也可从 Actions 手动触发。版本与锁定记录相同时校验后退出；有新正式版时在临时运行器上校验标签与提交、同步 Web 与 SDK、安装依赖、构建并测试。该工作流仅具备只读权限（`contents: read`），不提交或发布升级结果。
 
-检查失败时优先查看日志中首个报错的文件：Web 补丁失配时对照上游变更调整 [scripts/adapt.mjs](../scripts/adapt.mjs)，SDK 补丁失配时检查 [packages/t3-sdk/patches](../packages/t3-sdk/patches)。通过检查后仍需在 VS Code 中验证工作区切换、会话恢复和文件引用。
+检查失败时优先查看日志中首个报错的文件：Web 补丁失配时对照上游变更调整 [补丁模块](../scripts/patches)，SDK 补丁失配时检查 [packages/t3-sdk/patches](../packages/t3-sdk/patches)。通过检查后仍需在 VS Code 中验证工作区切换、会话恢复和文件引用。
 
 ## 自动发布
 
