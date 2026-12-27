@@ -15,6 +15,7 @@ export function createConnection(ctx: ExtensionContext, hasViews: () => boolean,
   let endpoint: Endpoint | undefined
   let busy = false
   let pairing = false
+  let expired = false
   let connectState: ConnectState = { mode: 'searching' }
 
   function setConnectState(next: ConnectState) {
@@ -27,13 +28,21 @@ export function createConnection(ctx: ExtensionContext, hasViews: () => boolean,
       return
     busy = true
     const custom = workspace.getConfiguration('t3code').get('serverUrl', '').trim()
+    let failure = custom ? '服务地址格式无效，请使用 HTTPS 或本机 HTTP 根地址。' : '未发现运行中的 T3 Desktop，请启动桌面端或配置服务地址。'
+    let customUrl: string | undefined
     try {
       const origin = await discover(custom)
+      customUrl = custom ? origin : undefined
+      failure = '无法读取服务环境，请检查服务地址、网络和服务版本。'
       const descriptor = await request(origin, '/.well-known/t3/environment')
       if (typeof descriptor.environmentId !== 'string')
         throw new Error('Missing environmentId')
       const key = `t3code:${custom ? origin : 'desktop'}:${descriptor.environmentId}`
-      const token = await sessionToken(origin, await ctx.secrets.get(key))
+      failure = '无法读取 VS Code 凭据存储，请检查系统钥匙串。'
+      const saved = await ctx.secrets.get(key)
+      failure = '无法验证会话，请检查服务是否可用。'
+      const token = await sessionToken(origin, saved)
+      expired = Boolean(saved && !token)
       const local = !custom || ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)
       endpoint = {
         environmentId: descriptor.environmentId,
@@ -42,13 +51,14 @@ export function createConnection(ctx: ExtensionContext, hasViews: () => boolean,
         local,
         token,
       }
-      connectState = { mode: 'searching', customUrl: custom || undefined }
+      connectState = { mode: 'searching', customUrl }
     }
     catch {
       endpoint = undefined
       connectState = {
         mode: 'offline',
-        customUrl: custom || undefined,
+        error: failure,
+        customUrl,
       }
     }
     finally {
@@ -70,6 +80,7 @@ export function createConnection(ctx: ExtensionContext, hasViews: () => boolean,
         throw new Error('服务地址已变更，请重新配对。')
       await ctx.secrets.store(server.key, token)
       endpoint = { ...server, token }
+      expired = false
       return token
     }
     finally {
@@ -88,6 +99,12 @@ export function createConnection(ctx: ExtensionContext, hasViews: () => boolean,
     exchangeAndStore,
     get endpoint() { return endpoint },
     get busy() { return busy },
+    get diagnostic() {
+      if (!endpoint)
+        return connectState.error ?? '正在查找 T3 服务，请稍后重试。'
+      const auth = endpoint.token ? '已配对' : expired ? '原配对已失效，请重新配对' : '等待配对'
+      return [endpoint.local ? '本机服务' : '远程服务', endpoint.origin, auth].join(' · ')
+    },
     get state() { return connectState },
     retry() {
       setConnectState({ mode: 'searching', customUrl: connectState.customUrl })

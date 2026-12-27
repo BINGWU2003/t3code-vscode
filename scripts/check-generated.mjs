@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { badge, buildInfo } from './build-info.mjs'
+import { generated, upstream } from './upstream.mjs'
 
 const trackedCopies = execFileSync('git', ['ls-files', '--', 't3-web/src', 't3-web/public', 't3-web/.cache'], { encoding: 'utf8' })
 if (trackedCopies)
   throw new Error('上游 Web 源码与静态资源应只保存在本地缓存，不能纳入 Git 索引')
 
-const changes = execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'packages/t3-sdk/package.json', 't3-web', 'upstream/t3code'], { encoding: 'utf8' })
+const changes = execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', ...generated, upstream], { encoding: 'utf8' })
   .split('\n')
   .filter(line => line && line[1] !== ' ')
 if (changes.length)

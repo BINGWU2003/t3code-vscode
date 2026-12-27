@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  workflow_call:
   pull_request:
     branches: [main]
 
@@ -33,4 +32,14 @@ jobs:
         run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+      - if: runner.os != 'Linux'
+        run: pnpm build
+      - if: runner.os == 'Linux'
+        run: pnpm ext:package
+      - name: Run isolated desktop integration with the pinned T3 CLI
+        if: runner.os == 'Linux'
+        run: |
+          version=$(node -p "require('./.t3code-release.json').tag.slice(1)")
+          npm install --prefix "$RUNNER_TEMP/t3-cli" "t3@$version"
+          export T3_TEST_CLI="$RUNNER_TEMP/t3-cli/node_modules/.bin/t3"
+          xvfb-run -a pnpm test:integration

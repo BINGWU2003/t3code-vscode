@@ -17,7 +17,7 @@ it('sends a single request on the current channel for a link routed externally',
   })
   await import('../t3-web/bridge.js')
   view.dispatchEvent(new MessageEvent('message', {
-    data: { channel, kind: 'event', type: 'start', origin: 'https://server.example', settings: { folders: [] }, local: false },
+    data: { channel, kind: 'event', type: 'start', origin: 'https://server.example', settings: { folders: [], autoOpenWorkspace: 'prompt', fileOpenMode: 'preview' }, local: false, environmentId: 'remote', token: null },
   }))
   postMessage.mockClear()
   const url = 'https://github.com/org/repo/pull/12#issuecomment-1'
@@ -39,15 +39,15 @@ it('opens only local chat targets and falls back to preview when the host fails'
   await import('../t3-web/bridge.js')
   const send = data => view.dispatchEvent(new MessageEvent('message', { data: { channel, kind: 'event', ...data } }))
   const settings = { folders: ['D:/repo'], fileOpenMode: 'preview', autoOpenWorkspace: 'never' }
-  send({ type: 'start', local: true, origin: 'http://localhost', settings, environmentId: 'one' })
+  send({ type: 'start', local: true, token: null, origin: 'http://localhost', settings, environmentId: 'one' })
   const resolve = async () => 'D:/repo/a.ts:2:3'
   expect(await view.t3Host.openChatFile('one', resolve, 'D:/repo')).toBe(false)
-  send({ type: 'settings', settings: { ...settings, fileOpenMode: 'auto' } })
+  send({ type: 'settings', settings: { ...settings, fileOpenMode: 'workspace' } })
   expect(await view.t3Host.openChatFile('two', resolve, 'D:/repo')).toBe(false)
   const opened = view.t3Host.openChatFile('one', resolve, 'D:/repo')
   await Promise.resolve()
   const request = postMessage.mock.lastCall[0]
   expect(request).toMatchObject({ method: 'openFile', args: { path: 'D:/repo/a.ts:2:3', workspaceOnly: true } })
-  send({ kind: 'response', id: request.id, error: 'missing' })
+  send({ kind: 'response', method: request.method, id: request.id, error: 'missing' })
   expect(await opened).toBe(false)
 })

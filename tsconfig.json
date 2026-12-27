@@ -17,6 +17,7 @@
   },
   "include": [
     "src",
+    "shared",
     "test",
     "*.ts",
     "*.mts"

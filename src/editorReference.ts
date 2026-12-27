@@ -59,9 +59,11 @@ export function buildFileUriPayload(
   resolveWorkspaceRoot: (uri: { readonly scheme: string, readonly fsPath: string }) => string | undefined,
 ): ComposerReferencePayload {
   const files: FileReferenceTarget[] = []
+  const seen = new Set<string>()
   for (const uri of uris) {
-    if (uri.scheme !== 'file')
+    if (uri.scheme !== 'file' || seen.has(uri.fsPath))
       continue
+    seen.add(uri.fsPath)
     files.push({
       fsPath: uri.fsPath,
       relativePath: toRelativePath(uri.fsPath, resolveWorkspaceRoot(uri)),

@@ -1,14 +1,16 @@
 import type { ViewColumn, Webview } from 'vscode'
+import type { HostClient } from '../shared/rpc'
 import type { createEditor } from './editor'
 import { commands, env, Uri, window } from 'vscode'
+import { parseMessage } from '../shared/protocol'
 import { openExternalLink } from './externalLink'
-import { parseMessage } from './protocol'
 import { addProject, settings } from './workspace'
 
-export function listen(view: Webview, state: { channel: string, ready: boolean, composerReady: boolean }, host: {
+export function listen(view: Webview, state: { client: HostClient, channel: string, ready: boolean, composerReady: boolean }, host: {
   local: () => boolean
   column: ViewColumn
   editor: ReturnType<typeof createEditor>
+  activity: () => void
   sync: () => void
   retry: () => void
   reload: () => Promise<void>
@@ -17,6 +19,8 @@ export function listen(view: Webview, state: { channel: string, ready: boolean, 
 }) {
   return view.onDidReceiveMessage(async (data) => {
     const channel = state.channel
+    if (state.client.receive(data))
+      return
     const m = parseMessage(data, channel)
     if (!m || (!state.ready && !(m.kind === 'event' && m.type === 'ready')))
       return
@@ -25,6 +29,9 @@ export function listen(view: Webview, state: { channel: string, ready: boolean, 
         case 'ready':
           state.ready = true
           host.sync()
+          break
+        case 'activity':
+          host.activity()
           break
         case 'composerReady':
           state.composerReady = m.ready
@@ -42,22 +49,18 @@ export function listen(view: Webview, state: { channel: string, ready: boolean, 
           if (!await openExternalLink(m.url, url => env.openExternal(Uri.parse(url, true))))
             void window.showErrorMessage('无法在外部浏览器打开链接，请检查网址或系统默认浏览器。')
           break
-        case 'noComposer':
-          void window.showInformationMessage('请先打开一个 T3 会话。')
-          break
-        case 'addProjectError':
-          void window.showErrorMessage(`添加项目失败：${m.message}`)
-          break
       }
       return
     }
-    const reply = { channel, kind: 'response', id: m.id }
+    const reply = { channel, kind: 'response', id: m.id, method: m.method }
     try {
       const dispatch = async () => {
         if (m.method === 'pair')
           return host.pair(m.args)
         if (!host.local())
-          return false
+          return m.method === 'chooseWorkspace' ? null : false
+        if (m.method === 'openDiff')
+          return host.editor.openDiff(m.args, host.column)
         if (m.method === 'openFile')
           return host.editor.openFile(m.args, host.column)
         if (m.method === 'openQuote')
@@ -75,7 +78,7 @@ export function listen(view: Webview, state: { channel: string, ready: boolean, 
           return picked?.id ?? null
         }
         if (await host.approve(folder) && state.channel === channel && host.local() && settings().folders.includes(folder))
-          await view.postMessage(addProject(channel, folder))
+          await addProject(state.client, folder)
         return null
       }
       const value = await dispatch()

@@ -1,5 +1,6 @@
 import process from 'node:process'
 import { afterEach, expect, it, vi } from 'vitest'
+import { createConnection } from '../src/connection'
 import { activate } from '../src/index'
 
 const { register, registerCommand, createWebviewPanel, getConfig, runtime } = vi.hoisted(() => ({
@@ -18,6 +19,8 @@ vi.mock('vscode', () => ({
   ViewColumn: { Active: -1, Beside: -2 },
   window: { registerWebviewViewProvider: register, createWebviewPanel },
   workspace: {
+    registerTextDocumentContentProvider: vi.fn(),
+    onDidCloseTextDocument: vi.fn(),
     getConfiguration: () => ({ get: getConfig }),
     onDidChangeWorkspaceFolders: vi.fn(),
     onDidChangeConfiguration: vi.fn(),
@@ -113,4 +116,25 @@ it.each([
     await ready()
     expect(view.postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'start', token: null }))
   }
+})
+
+it('distinguishes expired authorization from credential store errors without exposing credentials', async () => {
+  getConfig.mockReturnValue('https://server.example')
+  const get = vi.fn().mockResolvedValueOnce('saved-token').mockRejectedValueOnce(new Error('private-error'))
+  const connection = createConnection({ secrets: { get } } as any, () => true, vi.fn(), vi.fn())
+  vi.stubGlobal('fetch', async (url: string) => Response.json(url.endsWith('/session') ? { authenticated: false } : { environmentId: 'one' }))
+  await connection.refresh()
+  expect(connection.diagnostic).toContain('已失效')
+  expect(connection.diagnostic).not.toContain('saved-token')
+  await connection.refresh()
+  expect(connection.diagnostic).toContain('凭据存储')
+  expect(connection.diagnostic).not.toContain('private-error')
+})
+
+it('does not echo an invalid server address into Webview diagnostics', async () => {
+  getConfig.mockReturnValue('https://server.example/?secret=private-value')
+  const connection = createConnection({} as any, () => true, vi.fn(), vi.fn())
+  await connection.refresh()
+  expect(connection.diagnostic).toContain('地址格式')
+  expect(JSON.stringify(connection.state)).not.toContain('private-value')
 })

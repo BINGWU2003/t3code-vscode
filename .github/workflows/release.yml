@@ -32,7 +32,10 @@ jobs:
           create-github-releases: false
           push-git-tags: false
 
+  checks:
+    uses: ./.github/workflows/ci.yml
   release:
+    needs: checks
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.bump.outputs.version }}

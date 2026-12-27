@@ -1,9 +1,11 @@
+import type { HostEvent } from '../shared/protocol'
+import type { HostClient } from '../shared/rpc'
 import type { Endpoint } from './connection'
 import type { ComposerReferencePayload, InsertReferenceOptions } from './editorReference'
-import type { HostEvent } from './protocol'
 import { randomUUID } from 'node:crypto'
 import { readdirSync } from 'node:fs'
 import * as vscode from 'vscode'
+import { createHostClient } from '../shared/rpc'
 import { createConnection } from './connection'
 import { renderConnectPage } from './connectPage'
 import { createEditor } from './editor'
@@ -20,7 +22,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   const editor = createEditor(ctx)
   const views = new Map<
     vscode.Webview,
-    { server?: Endpoint, channel: string, ready: boolean, composerReady: boolean, visible: () => boolean }
+    { server?: Endpoint, client: HostClient, channel: string, ready: boolean, composerReady: boolean, visible: () => boolean }
   >()
   const connection = createConnection(ctx, () => views.size > 0, syncAll, () => {
     for (const view of views.keys()) render(view)
@@ -45,13 +47,17 @@ export function activate(ctx: vscode.ExtensionContext) {
   const command = (id: string, fn: (...args: any[]) => unknown) =>
     ctx.subscriptions.push(commands.registerCommand(`t3code.${id}`, fn))
 
-  function render(view: vscode.Webview) {
+  function render(view: vscode.Webview, initial = false) {
     const asset = (name: string) => view.asWebviewUri(Uri.joinPath(assets, name)).toString()
     const state = views.get(view)!
     state.ready = false
     state.composerReady = false
     state.server = connection.endpoint
-    state.channel = randomUUID()
+    if (!initial) {
+      state.client.dispose()
+      state.channel = randomUUID()
+      state.client = createHostClient(state.channel, message => view.postMessage(message))
+    }
     view.html = renderConnectPage({
       cspSource: view.cspSource,
       origin: connection.endpoint?.origin ?? '',
@@ -105,19 +111,23 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (owner !== panel)
       sidebar = v
     v.options = { enableScripts: true, localResourceRoots: [web] }
-    views.set(v, { channel: '', ready: false, composerReady: false, visible: () => owner.visible })
+    const channel = randomUUID()
+    views.set(v, { channel, client: createHostClient(channel, message => v.postMessage(message)), ready: false, composerReady: false, visible: () => owner.visible })
     const state = views.get(v)!
     const sub = listen(v, state, {
       editor,
       approve,
       local: () => !!connection.endpoint?.local && state.server?.key === connection.endpoint.key && views.has(v),
       column: owner === panel ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active,
+      activity: () => { active = v },
       sync: () => sync(v),
       reload: reloadViews,
       pair: exchangeAndStore,
       retry: connection.retry,
     })
     owner.onDidDispose(() => {
+      state.client.dispose()
+      state.channel = ''
       sub.dispose()
       views.delete(v)
       if (sidebar === v)
@@ -125,7 +135,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (active === v)
         active = undefined
     })
-    render(v)
+    render(v, true)
     void refresh()
   }
   ctx.subscriptions.push(
@@ -165,10 +175,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       void window.showWarningMessage('请选择本机文件夹。')
       return
     }
-    if (views.get(target)?.channel !== channel || connection.endpoint?.key !== server.key || !connection.endpoint.token
-      || !await target.postMessage(addProject(channel, folder.fsPath))) {
+    if (views.get(target)?.channel !== channel || connection.endpoint?.key !== server.key || !connection.endpoint.token) {
       void window.showWarningMessage('T3 连接已变化，请重新选择项目。')
+      return
     }
+    await addProject(state.client, folder.fsPath)
   })
   command('editor', () => {
     if (panel) {
@@ -188,6 +199,16 @@ export function activate(ctx: vscode.ExtensionContext) {
       panel = undefined
     })
     attach(panel)
+  })
+  command('status', async () => {
+    if (!views.size)
+      await open()
+    await refresh()
+    const action = await window.showInformationMessage(connection.diagnostic, '重新检测', '服务设置')
+    if (action === '重新检测')
+      connection.retry()
+    if (action === '服务设置')
+      await commands.executeCommand('workbench.action.openSettings', 't3code.serverUrl')
   })
   command('refresh', async () => {
     if (!views.size)
@@ -240,10 +261,17 @@ export function activate(ctx: vscode.ExtensionContext) {
     let id: string | undefined
     if (payload.kind === 'quote' && connection.endpoint.local) {
       id = `vscode-${randomUUID()}`
-      editor.remember(id, payload)
     }
-    if (!await target.postMessage({ channel: state.channel, kind: 'event', type: 'insert', payload: { ...payload, id } } satisfies HostEvent))
+    try {
+      const inserted = await state.client.request('insert', { ...payload, id })
+      if (!inserted)
+        void window.showInformationMessage('请先打开一个 T3 会话。')
+      else if (id && payload.kind === 'quote')
+        editor.remember(id, payload)
+    }
+    catch {
       void window.showWarningMessage('无法插入引用，请重新打开 T3 会话后重试。')
+    }
   })
   function updateSettings() {
     for (const [view, state] of views) {

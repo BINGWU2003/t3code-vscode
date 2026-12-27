@@ -86,6 +86,11 @@
         "icon": "$(new-folder)"
       },
       {
+        "command": "t3code.status",
+        "title": "Connection Status",
+        "category": "T3 Code"
+      },
+      {
         "command": "t3code.refresh",
         "title": "Refresh",
         "category": "T3 Code",
@@ -172,22 +177,25 @@
             "vscode",
             "auto"
           ],
-          "default": "preview",
-          "description": "Open chat file links in T3 preview, in VS Code for local files, or automatically in VS Code for workspace files. Remote files stay in T3."
+          "default": "auto",
+          "description": "Open local chat links, draft quotes and Git diffs in VS Code. By default only workspace files open there. Remote content stays in T3."
         }
       }
     }
   },
   "scripts": {
-    "build": "pnpm --filter t3-sdk build && tsdown && pnpm dev:web",
+    "build": "pnpm --filter t3-sdk build && pnpm build:extension && pnpm build:web",
+    "build:extension": "tsdown",
+    "build:web": "node t3-web/check-sdk.mjs && pnpm --filter t3-web build",
     "dev": "pnpm build && tsdown --watch --no-clean",
     "lint": "eslint .",
     "test": "node scripts/prepare-web.mjs && vitest run --dir test && node --test scripts/upstream-test.mjs && pnpm --filter t3-sdk test",
     "typecheck": "tsc --noEmit",
     "vscode:prepublish": "pnpm build",
-    "ext:package": "vsce package --no-dependencies --githubBranch main",
+    "ext:package": "vsce package --no-dependencies --githubBranch main && pnpm check:vsix",
+    "check:vsix": "node scripts/check-vsix.mjs",
     "ext:publish": "vsce publish --packagePath",
-    "dev:web": "node t3-web/check-sdk.mjs && pnpm --filter t3-web build",
+    "dev:web": "pnpm build:web",
     "format": "eslint . --fix",
     "sync": "node scripts/sync.mjs",
     "changeset": "changeset",
@@ -204,6 +212,7 @@
     "@vscode/test-electron": "^4.0.0",
     "@vscode/vsce": "^4.1.1",
     "eslint": "^9.39.2",
+    "fflate": "0.8.4",
     "playwright-core": "^1.66.1",
     "taze": "^19.9.2",
     "tsdown": "^0.19.0-beta.3",

@@ -35,7 +35,6 @@ const origin = `http://127.0.0.1:${port}`
 writeFileSync(join(user, 'User/settings.json'), JSON.stringify({
   't3code.serverUrl': origin,
   't3code.autoOpenWorkspace': 'always',
-  't3code.fileOpenMode': 'auto',
   'workbench.startupEditor': 'none',
 }))
 const env = { ...process.env, T3CODE_HOME: home, ...(useDesktop ? { ELECTRON_RUN_AS_NODE: '1', T3CODE_DESKTOP_CLI_LAUNCHER: '1' } : {}) }
