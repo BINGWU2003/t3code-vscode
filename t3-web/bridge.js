@@ -169,7 +169,7 @@ window.addEventListener('message', async (e) => {
   }
   connectRoot.hidden = true
   try {
-    await import('./src/bootstrap.ts')
+    await import('./.cache/src/bootstrap.ts')
   } catch (error) {
     renderState({
       mode: 'error',

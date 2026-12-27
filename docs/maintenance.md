@@ -7,7 +7,7 @@
 | 路径 | 职责 |
 | --- | --- |
 | `src/` | VS Code 扩展宿主源码（服务发现、配对鉴权、Webview 通信、编辑器与工作区操作） |
-| `t3-web/` | 独立 Web 适配外壳（`bridge.js`、Hook、`vite.config.mjs`）及同步生成的上游 Web 源码 |
+| `t3-web/` | 独立 Web 适配外壳（`bridge.js`、Hook、`vite.config.mjs`），上游源码和静态资源仅在本地 `t3-web/.cache/` 生成 |
 | `packages/t3-sdk/` | 从上游子模块构建的内部 SDK；手工维护的补丁位于 `packages/t3-sdk/patches/` |
 | `scripts/` | 上游同步、源码适配、生成一致性校验与集成测试脚本 |
 | `test/` | 宿主逻辑、桥接与 Web Hook 单元测试 |
@@ -22,7 +22,7 @@
 | `pnpm typecheck` | 运行 TypeScript 类型检查（`tsc --noEmit`） |
 | `pnpm test` | 运行 `test/` 单元测试、上游脚本测试与 `t3-sdk` 测试 |
 | `pnpm test:integration` | 运行真实 VS Code 与本地 T3 服务的端到端集成测试 |
-| `pnpm sync` | 从锁定的子模块重新同步 SDK 清单与 `t3-web` 源码并应用适配补丁 |
+| `pnpm sync` | 更新 SDK 和 Web 清单、配置及许可，并强制重建 Web 缓存和适配补丁 |
 | `pnpm update:upstream` | 查询、校验并交互式升级或回滚上游正式版基线 |
 | `pnpm ext:package` | 自动执行 `pnpm build` 并打包 VSIX（`--no-dependencies --githubBranch main`） |
 | `pnpm changeset` | 生成待发布的 `.changeset/*.md` 变更说明 |
@@ -40,6 +40,8 @@ pnpm test
 pnpm ext:package
 ```
 
+`pnpm test` 和 Web 构建会自动准备 `t3-web/.cache/`。锁定提交、生成脚本或适配脚本变化时自动重建。若缓存被手动修改或损坏，运行 `pnpm sync` 重新生成。
+
 `pnpm build` 会先生成并编译 `t3-sdk`、校验导出，再构建扩展宿主与 Web。`pnpm ext:package` 自动执行构建并输出 VSIX。在 VS Code 中按 `F5` 可启动扩展开发宿主调试。
 
 ## 测试与验收
@@ -48,7 +50,7 @@ pnpm ext:package
 
 [CI](../.github/workflows/ci.yml) 在 `ubuntu-latest`、`windows-latest` 和 `macos-latest` 上执行 `pnpm install --frozen-lockfile`、`pnpm sync`、`node scripts/check-generated.mjs`、`pnpm typecheck`、`pnpm test`、`pnpm build`（并在 Linux 上额外执行 `pnpm lint`）。
 
-其中 [check-generated.mjs](../scripts/check-generated.mjs) 会核对 `packages/t3-sdk/package.json`、`t3-web` 和 `upstream/t3code` 与 Git 索引完全一致，同时校验 [README.md](../README.md) 中的上游版本徽章与 [.t3code-release.json](../.t3code-release.json) 一致。
+其中 [check-generated.mjs](../scripts/check-generated.mjs) 会核对 `packages/t3-sdk/package.json`、`t3-web` 和 `upstream/t3code` 与 Git 索引一致，并禁止跟踪 `t3-web/src`、`t3-web/public` 和 `t3-web/.cache`，同时校验 [README.md](../README.md) 中的上游版本徽章与 [.t3code-release.json](../.t3code-release.json) 一致。
 
 ### VS Code 集成测试
 
@@ -78,7 +80,7 @@ pnpm ext:package
 
 更新前请先提交或 stash 本地修改。脚本会校验 GitHub Release、远端 tag 和本地锁定记录，拒绝草稿、预发布、非标准标签以及无法与 tag 提交核对的 `target_commitish`。手动升级需要可访问 GitHub 与 npm，可设置 `GITHUB_TOKEN` 提高 API 限额。
 
-脚本会自动同步 SDK 和 Web、更新 [README.md](../README.md) 的上游版本徽章（经由 [build-info.mjs](../scripts/build-info.mjs)）、安装依赖、构建并测试；失败时恢复子模块、版本记录、`README.md`、工作区依赖和生成目录。成功后请一起审查并提交子模块、`.t3code-release.json`、`README.md`、SDK 清单、Web 生成目录与 `pnpm-lock.yaml` 的变化。
+脚本会自动同步 SDK 和 Web、更新 [README.md](../README.md) 的上游版本徽章（经由 [build-info.mjs](../scripts/build-info.mjs)）、安装依赖、构建并测试；失败时恢复子模块、版本记录、`README.md`、工作区依赖和生成目录。成功后请一起审查并提交子模块、`.t3code-release.json`、`README.md`、SDK 和 Web 清单、翻译配置、许可证与 `pnpm-lock.yaml` 的变化。
 
 主要适配逻辑集中在 [scripts/adapt.mjs](../scripts/adapt.mjs)、[t3-web/bridge.js](../t3-web/bridge.js)、[t3-web/vite.config.mjs](../t3-web/vite.config.mjs) 和 `src/`，详见 [Web 差异说明](web-diff-summary.md)。
 

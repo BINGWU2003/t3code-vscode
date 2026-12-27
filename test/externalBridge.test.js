@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 
-vi.mock('../t3-web/src/bootstrap.ts', () => ({}))
+vi.mock('../t3-web/.cache/src/bootstrap.ts', () => ({}))
 
 afterEach(() => vi.unstubAllGlobals())
 

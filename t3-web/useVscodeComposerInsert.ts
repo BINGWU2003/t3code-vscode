@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, type RefObject } from "react";
 import { serializeComposerFileLink } from "./hostSdk";
-import { buildFileReviewComment, type ReviewCommentContext } from "./src/reviewCommentContext";
+import { buildFileReviewComment, type ReviewCommentContext } from "./.cache/src/reviewCommentContext";
 
 interface ComposerActions {
   composerMountedRef: RefObject<boolean>;

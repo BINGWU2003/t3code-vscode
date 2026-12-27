@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useOpenInPreferredEditor } from '../t3-web/src/editorPreferences'
+import { useOpenInPreferredEditor } from '../t3-web/.cache/src/editorPreferences'
 
 const { preferredEditor, openInEditor } = vi.hoisted(() => ({
   preferredEditor: vi.fn(),
@@ -20,11 +20,11 @@ vi.mock('t3-sdk/client-runtime/errors', () => ({}))
 vi.mock('t3-sdk/shared/fileLinks', () => ({}))
 vi.mock('t3-sdk/shared/markdownLinks', () => ({}))
 vi.mock('gt-react', () => ({ useMessages: vi.fn() }))
-vi.mock('../t3-web/src/hooks/useLocalStorage', () => ({ getLocalStorageItem: preferredEditor }))
-vi.mock('../t3-web/src/state/shell', () => ({ shellEnvironment: { openInEditor: {} } }))
-vi.mock('../t3-web/src/state/use-atom-command', () => ({ useAtomCommand: () => openInEditor }))
-vi.mock('../t3-web/src/state/session', () => ({ readEnvironmentScope: () => true }))
-vi.mock('../t3-web/src/state/clientHostEnvironment', () => ({ useIsClientHostEnvironment: id => id === 'local' }))
+vi.mock('../t3-web/.cache/src/hooks/useLocalStorage', () => ({ getLocalStorageItem: preferredEditor }))
+vi.mock('../t3-web/.cache/src/state/shell', () => ({ shellEnvironment: { openInEditor: {} } }))
+vi.mock('../t3-web/.cache/src/state/use-atom-command', () => ({ useAtomCommand: () => openInEditor }))
+vi.mock('../t3-web/.cache/src/state/session', () => ({ readEnvironmentScope: () => true }))
+vi.mock('../t3-web/.cache/src/state/clientHostEnvironment', () => ({ useIsClientHostEnvironment: id => id === 'local' }))
 
 beforeEach(() => {
   vi.clearAllMocks()

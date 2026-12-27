@@ -1,8 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { scopeProjectRef } from "t3-sdk/client-runtime/environment";
-import { readProjects, readVisibleThreadShells } from "./src/state/entities";
-import { useNewThreadHandler } from "./src/hooks/useHandleNewThread";
+import { readProjects, readVisibleThreadShells } from "./.cache/src/state/entities";
+import { useNewThreadHandler } from "./.cache/src/hooks/useHandleNewThread";
 import { latestRoot } from "./useWorkspaceLanding";
 import { workspaceChoices } from "./workspaceMatch.js";
 

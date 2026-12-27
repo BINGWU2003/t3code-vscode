@@ -4,7 +4,8 @@ import path from 'node:path'
 
 export const upstream = 'upstream/t3code'
 export const lock = '.t3code-release.json'
-const webOutputs = ['src', 'public', 'LICENSE.t3code', 'gt.config.json', 'package.json'].map(name => `t3-web/${name}`)
+export const webCache = 't3-web/.cache'
+const webOutputs = [webCache, 't3-web/LICENSE.t3code', 't3-web/gt.config.json', 't3-web/package.json']
 const sdkOutputs = ['package.json', 'src', 'vendor', 'dist', 'tsconfig.json', 'upstream.json', 'LICENSE.pierre-words', 'NOTICE.pierre-words']
 export const generated = [...webOutputs, ...sdkOutputs.map(name => `packages/t3-sdk/${name}`)]
 export const json = file => JSON.parse(fs.readFileSync(file, 'utf8'))
