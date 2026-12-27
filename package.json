@@ -182,7 +182,7 @@
     "build": "pnpm --filter t3-sdk build && tsdown && pnpm dev:web",
     "dev": "pnpm build && tsdown --watch --no-clean",
     "lint": "eslint .",
-    "test": "vitest run --dir test && node --test scripts/upstream-test.mjs && pnpm --filter t3-sdk test",
+    "test": "node scripts/prepare-web.mjs && vitest run --dir test && node --test scripts/upstream-test.mjs && pnpm --filter t3-sdk test",
     "typecheck": "tsc --noEmit",
     "vscode:prepublish": "pnpm build",
     "ext:package": "vsce package --no-dependencies --githubBranch main",

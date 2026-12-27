@@ -1,6 +1,6 @@
 import type { EnvironmentProject, EnvironmentThreadShell } from "t3-sdk/client-runtime/state/shell";
 import { sortThreads } from "./hostSdk";
-import { useConnectedEnvironmentIds } from "./src/state/environments";
+import { useConnectedEnvironmentIds } from "./.cache/src/state/environments";
 import { workspaceChoices } from "./workspaceMatch.js";
 
 export function latestRoot(threads: readonly EnvironmentThreadShell[]) {

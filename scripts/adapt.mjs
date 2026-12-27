@@ -1,7 +1,11 @@
 import fs from 'node:fs'
+import process from 'node:process'
+import { webCache } from './upstream.mjs'
+
+const output = process.argv[2] ?? webCache
 
 function patch(file, from, to) {
-  const path = `t3-web/src/${file}`
+  const path = `${output}/src/${file}`
   const src = fs.readFileSync(path, 'utf8')
   if (src.includes(to))
     return
@@ -12,8 +16,11 @@ function patch(file, from, to) {
     src.replace(from, () => to),
   )
 }
+patch('i18n/locales.ts', '"../../gt.config.json"', '"../../../gt.config.json"')
+// Tailwind skips ignored directories during automatic class detection.
+patch('index.css', '@import "tailwindcss";', '@import "tailwindcss";\n@source "./";')
 if (fs.existsSync('upstream/t3code/packages/terminal-ghostty/src'))
-  patch('index.css', '../../../packages/terminal-ghostty/src', '../../packages/t3-sdk/src/terminal-ghostty/src')
+  patch('index.css', '../../../packages/terminal-ghostty/src', '../../../packages/t3-sdk/src/terminal-ghostty/src')
 patch(
   'localApi.ts',
   '    openExternal: async (url) => {',
@@ -131,7 +138,7 @@ patch(
   'Enter the server address and one-time pairing token separately.',
 )
 const landing = 'routes/_chat.index.tsx'
-const landingSource = fs.readFileSync(`t3-web/src/${landing}`, 'utf8')
+const landingSource = fs.readFileSync(`${output}/src/${landing}`, 'utf8')
 // Older releases inline the sorted list; v0.1.18+ delegates to pickHomeProject. Preserve startup gates.
 const needsSidebarSort = !landingSource.includes('const recentProjects = sortScopedProjectsForSidebar(')
 if (needsSidebarSort && landingSource.includes('const homeProject = pickHomeProject(')) {
@@ -140,7 +147,7 @@ if (needsSidebarSort && landingSource.includes('const homeProject = pickHomeProj
     'import { useNewThreadHandler } from "../hooks/useHandleNewThread";',
     `import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
-import { useWorkspaceLanding } from "../../useWorkspaceLanding";`,
+import { useWorkspaceLanding } from "../../../useWorkspaceLanding";`,
   )
   patch(
     landing,
@@ -175,7 +182,7 @@ else {
     landing,
     'import { useNewThreadHandler } from "../hooks/useHandleNewThread";',
     `import { useNewThreadHandler } from "../hooks/useHandleNewThread";
-import { useWorkspaceLanding } from "../../useWorkspaceLanding";`,
+import { useWorkspaceLanding } from "../../../useWorkspaceLanding";`,
   )
   patch(landing, '  const mostRecentProject =', '  const defaultProject =')
 }
@@ -223,7 +230,7 @@ patch(
   composer,
   'import type { ReviewCommentContext } from "../../reviewCommentContext";',
   `import type { ReviewCommentContext } from "../../reviewCommentContext";
-import { useVscodeComposerInsert } from "../../../useVscodeComposerInsert";`,
+import { useVscodeComposerInsert } from "../../../../useVscodeComposerInsert";`,
 )
 patch(
   composer,
@@ -237,7 +244,7 @@ patch(
   const composerAttachmentMediaRow =`,
 )
 // Only composer quotes inserted by this extension opt into editor navigation.
-const registry = 't3-web/src/components/contextPresentationRegistry.ts'
+const registry = `${output}/src/components/contextPresentationRegistry.ts`
 if (!/kind:\s*"review-comment",\s*capabilities:\s*\{\s*details:\s*"popover"/.test(fs.readFileSync(registry, 'utf8')))
   throw new Error(`Review upstream quote preview in ${registry}`)
 const presentation = 'components/composerContextPresentation.tsx'
@@ -370,7 +377,7 @@ patch(
 patch(
   'components/desktop/DesktopAppActivationCoordinator.tsx',
   'import { useOpenLocalWorkspace }',
-  'import { useWorkspaceSync } from "../../../useWorkspaceSync";\nimport { useOpenLocalWorkspace }',
+  'import { useWorkspaceSync } from "../../../../useWorkspaceSync";\nimport { useOpenLocalWorkspace }',
 )
 patch(
   'components/desktop/DesktopAppActivationCoordinator.tsx',
@@ -390,5 +397,5 @@ patch(
 patch(
   'components/Sidebar.tsx',
   'import { useSearchQueryHistoryStore }',
-  'import { useWorkspaceRevision } from "../../useWorkspaceSync";\nimport { useVisibleThreadShells } from "../state/entities";\nimport { useSearchQueryHistoryStore }',
+  'import { useWorkspaceRevision } from "../../../useWorkspaceSync";\nimport { useVisibleThreadShells } from "../state/entities";\nimport { useSearchQueryHistoryStore }',
 )

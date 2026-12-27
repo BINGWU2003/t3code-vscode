@@ -10,6 +10,7 @@ const info = buildInfo(path.resolve(import.meta.dirname, '..'))
 
 export default defineConfig({
   base: './',
+  publicDir: '.cache/public',
   plugins: [
     {
       name: 't3-build-info',
@@ -24,7 +25,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@pierre/diffs/utils': fileURLToPath(new URL('./utils', import.meta.resolve('@pierre/diffs'))),
-      '~': path.resolve('src'),
+      '~': path.resolve('.cache/src'),
     },
     dedupe: ['react', 'react-dom', 'effect'],
   },

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useOpenPrLink } from '../t3-web/src/lib/openPullRequestLink'
-import { selectActiveRightPanelSurface, useRightPanelStore } from '../t3-web/src/rightPanelStore'
+import { useOpenPrLink } from '../t3-web/.cache/src/lib/openPullRequestLink'
+import { selectActiveRightPanelSurface, useRightPanelStore } from '../t3-web/.cache/src/rightPanelStore'
 
 const { settings, preview, external } = vi.hoisted(() => ({
   settings: { pullRequestLinksOpenInApp: true, browserLinkTarget: 'app' },
@@ -36,11 +36,11 @@ vi.mock('t3-sdk/client-runtime/state/runtime', () => ({ isAtomCommandInterrupted
 vi.mock('t3-sdk/client-runtime/errors', () => ({}))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: vi.fn(), useRouter: vi.fn() }))
 vi.mock('gt-react', () => ({ useMessages: vi.fn() }))
-vi.mock('../t3-web/src/closedViewStore', () => ({}))
-vi.mock('../t3-web/src/diffPanelStore', () => ({}))
-vi.mock('../t3-web/src/components/ui/toast', () => ({}))
-vi.mock('../t3-web/src/rpc/atomRegistry', () => ({ appAtomRegistry: { get: () => new Map([['local', {}]]) } }))
-vi.mock('../t3-web/src/state/entities', () => ({
+vi.mock('../t3-web/.cache/src/closedViewStore', () => ({}))
+vi.mock('../t3-web/.cache/src/diffPanelStore', () => ({}))
+vi.mock('../t3-web/.cache/src/components/ui/toast', () => ({}))
+vi.mock('../t3-web/.cache/src/rpc/atomRegistry', () => ({ appAtomRegistry: { get: () => new Map([['local', {}]]) } }))
+vi.mock('../t3-web/.cache/src/state/entities', () => ({
   readThreadShell: () => null,
   readProjects: () => [{
     id: 'project',
@@ -48,19 +48,19 @@ vi.mock('../t3-web/src/state/entities', () => ({
     repositoryIdentity: { provider: 'github', canonicalKey: 'github.com/org/repo', owner: 'org', name: 'repo' },
   }],
 }))
-vi.mock('../t3-web/src/state/server', () => ({ environmentServerConfigsAtom: {} }))
-vi.mock('../t3-web/src/state/review', () => ({ reviewEnvironment: { diffPreview: {} } }))
-vi.mock('../t3-web/src/state/environments', () => ({ usePrimaryEnvironmentId: () => 'local' }))
-vi.mock('../t3-web/src/state/use-atom-query-runner', () => ({ useAtomQueryRunner: vi.fn() }))
-vi.mock('../t3-web/src/hooks/useSettings', () => ({ useClientSettings: select => select(settings) }))
+vi.mock('../t3-web/.cache/src/state/server', () => ({ environmentServerConfigsAtom: {} }))
+vi.mock('../t3-web/.cache/src/state/review', () => ({ reviewEnvironment: { diffPreview: {} } }))
+vi.mock('../t3-web/.cache/src/state/environments', () => ({ usePrimaryEnvironmentId: () => 'local' }))
+vi.mock('../t3-web/.cache/src/state/use-atom-query-runner', () => ({ useAtomQueryRunner: vi.fn() }))
+vi.mock('../t3-web/.cache/src/hooks/useSettings', () => ({ useClientSettings: select => select(settings) }))
 vi.mock('~/hooks/useSettings', () => ({ ensureClientSettingsHydrated: vi.fn(), getClientSettings: () => settings }))
 vi.mock('~/state/session', () => ({ readEnvironmentScope: () => true }))
 vi.mock('~/state/preview', () => ({ previewEnvironment: { open: {} } }))
 vi.mock('~/state/use-atom-command', () => ({ useAtomCommand: vi.fn() }))
 vi.mock('~/browserHistoryStore', () => ({ recordVisitForThread: vi.fn() }))
-vi.mock('../t3-web/src/browser/previewRuntime', () => ({ isPreviewAvailableFor: () => true }))
-vi.mock('../t3-web/src/browser/openFileInPreview', () => ({ openUrlInPreview: preview }))
-vi.mock('../t3-web/src/browser/useOpenInSystemBrowser', () => ({ useOpenInSystemBrowser: () => external }))
+vi.mock('../t3-web/.cache/src/browser/previewRuntime', () => ({ isPreviewAvailableFor: () => true }))
+vi.mock('../t3-web/.cache/src/browser/openFileInPreview', () => ({ openUrlInPreview: preview }))
+vi.mock('../t3-web/.cache/src/browser/useOpenInSystemBrowser', () => ({ useOpenInSystemBrowser: () => external }))
 
 const ref = { environmentId: 'local', threadId: 'thread' }
 const url = 'https://github.com/org/repo/pull/12'

@@ -2,13 +2,13 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { useVscodeComposerInsert } from '../t3-web/useVscodeComposerInsert'
 import { useWorkspaceLanding } from '../t3-web/useWorkspaceLanding'
 
-vi.mock('../t3-web/src/state/environments', () => ({ useConnectedEnvironmentIds: () => ['local'] }))
+vi.mock('../t3-web/.cache/src/state/environments', () => ({ useConnectedEnvironmentIds: () => ['local'] }))
 vi.mock('../t3-web/hostSdk', () => ({
   serializeComposerFileLink: path => `@${path}`,
   sortThreads: threads => threads.toSorted((a, b) => b.updatedAt - a.updatedAt),
 }))
 vi.mock('react', () => ({ useEffectEvent: fn => fn, useEffect: fn => fn() }))
-vi.mock('../t3-web/src/reviewCommentContext', () => ({ buildFileReviewComment: input => input }))
+vi.mock('../t3-web/.cache/src/reviewCommentContext', () => ({ buildFileReviewComment: input => input }))
 
 afterEach(() => vi.unstubAllGlobals())
 
