@@ -36,7 +36,8 @@
 | `T3 Code: Open Sidebar` | 活动栏图标 | 打开并聚焦 T3 Code 侧边栏视图 |
 | `T3 Code: Open in Editor` | 侧边栏标题栏 | 在编辑器标签页中打开 T3 Code |
 | `T3 Code: Add Project` | 侧边栏标题栏 | 选择并添加本机目录到已配对的本机服务 |
-| `T3 Code: Connection Status` | 命令面板 | 检查服务发现、凭据和配对状态，可重新检测或进入服务设置 |
+| `T3 Code: Connection Status` | 状态栏或命令面板 | 查看连接、配对和版本信息，重新检测、进入设置或复制诊断信息 |
+| `T3 Code: Copy Diagnostics` | 命令面板 | 复制版本、服务类别、配对状态和视图数，不包含地址、凭据和路径 |
 | `T3 Code: Refresh` | 侧边栏标题栏 | 重新检测服务、验证会话并重载 T3 侧边栏和已打开的 T3 编辑器标签页，保留配对凭据 |
 | `Reference in T3 Code` | `Ctrl+Alt+L` / 编辑器与资源管理器右键（**Reference in T3 Code**） | 将当前文件、选区或资源管理器选中文件加入草稿 |
 | `T3 Code: Forget Pairing` | 命令面板 | 从 VS Code SecretStorage 删除当前已发现服务的本地令牌 |
@@ -60,4 +61,4 @@
 
 在插件内打开 **设置 → 关于（Settings → About）** 可查看扩展版本、内置 T3 Web 版本、上游提交与发布通道（锁定基线见 [`.t3code-release.json`](.t3code-release.json)）。
 
-[更新日志](CHANGELOG.md) · [开发与发布指南](docs/maintenance.md) · [Web 差异说明](docs/web-diff-summary.md) · [扩展许可证](LICENSE.md) · [T3 Code 许可证](t3-web/LICENSE.t3code)
+[更新日志](CHANGELOG.md) · [开发与发布指南](docs/maintenance.md) · [Web 差异说明](docs/web-diff-summary.md) · [扩展许可证](LICENSE.md) · [T3 Code 许可证](LICENSE.t3code)

@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest'
-import { createGitDiffFileContentsLoader } from '../t3-web/.cache/src/lib/diffFileContents'
-import { getRenderablePatch } from '../t3-web/.cache/src/lib/diffRendering'
-import { createNativeDiff } from '../t3-web/nativeDiff'
+import { createGitDiffFileContentsLoader } from '~/lib/diffFileContents'
+import { getRenderablePatch } from '~/lib/diffRendering'
+import { createNativeDiff } from '../web/nativeDiff'
 
-vi.mock('t3-sdk/client-runtime/state/runtime', () => ({ squashAtomCommandFailure: error => error }))
-vi.mock('../t3-web/.cache/src/themePalette', () => ({}))
+vi.mock('@t3tools/client-runtime/state/runtime', () => ({ squashAtomCommandFailure: error => error }))
+vi.mock('~/themePalette', () => ({}))
 
 it('hydrates a partial Git hunk with the pinned upstream loader before opening a native diff', async () => {
   const patch = [

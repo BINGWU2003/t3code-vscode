@@ -1,35 +1,63 @@
 interface InsertView {
   visible: () => boolean
-  composerReady: boolean
+  channel: string
+  targetId: string | null
 }
 
-export async function resolveInsertTarget<T>(
+export interface InsertTarget<T> {
+  view: T
+  channel: string
+  targetId: string
+}
+
+export function resolveInsertTarget<T>(
   views: ReadonlyMap<T, InsertView>,
-  active: T | undefined,
+  active: () => T | undefined,
   open: () => PromiseLike<unknown>,
   sidebar: () => T | undefined,
   connection: () => 'connecting' | 'offline' | 'unpaired' | 'paired',
-) {
+  listeners: Set<() => void>,
+): Promise<InsertTarget<T> | undefined> {
   const visible = [...views].filter(([, state]) => state.visible())
-  const recent = visible.find(([view]) => view === active)
-  let target: T | undefined = recent?.[1].composerReady
-    ? recent[0]
-    : (visible.find(([, state]) => state.composerReady) ?? recent ?? visible[0])?.[0]
-  if (!target)
-    await open()
-
-  // Focus can finish before VS Code attaches the sidebar or T3 mounts its composer.
-  const deadline = Date.now() + 10000
-  while (Date.now() < deadline) {
-    target ??= sidebar()
-    const state = target && views.get(target)
-    if (target && !state)
-      return
-    const status = connection()
-    if (status === 'offline' || status === 'unpaired')
-      return
-    if (status === 'paired' && state?.visible() && state.composerReady)
-      return target
-    await new Promise(resolve => setTimeout(resolve, 50))
-  }
+  const recent = visible.find(([view]) => view === active())
+  const selected = recent?.[1].targetId ? recent : visible.find(([, state]) => state.targetId) ?? recent ?? visible[0]
+  let view = selected?.[0] ?? sidebar()
+  let pinned: InsertTarget<T> | undefined
+  const initial = active()
+  return new Promise((resolve) => {
+    const timeout = setTimeout(finish, 10000)
+    function finish(target?: InsertTarget<T>) {
+      clearTimeout(timeout)
+      listeners.delete(check)
+      resolve(target)
+    }
+    function check() {
+      view ??= sidebar()
+      if (view === undefined)
+        return
+      const state = views.get(view)
+      const status = connection()
+      if (!state || status === 'offline' || status === 'unpaired'
+        || (active() !== initial && active() !== view)) {
+        return finish()
+      }
+      if (pinned && (pinned.channel !== state.channel || pinned.targetId !== state.targetId))
+        return finish()
+      if (state.targetId) {
+        pinned ??= { view, channel: state.channel, targetId: state.targetId }
+        if (state.visible() && status === 'paired')
+          finish(pinned)
+      }
+    }
+    listeners.add(check)
+    check()
+    if (!selected) {
+      try {
+        void Promise.resolve(open()).then(check, () => finish())
+      }
+      catch {
+        finish()
+      }
+    }
+  })
 }

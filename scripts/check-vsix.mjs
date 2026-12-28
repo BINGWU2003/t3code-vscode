@@ -18,6 +18,11 @@ for (const key of ['name', 'publisher', 'version', 'main', 'license'])
 assert.deepEqual(JSON.parse(strFromU8(entry('dist/web/upstream.json'))), buildInfo('.'))
 for (const path of ['dist/index.cjs', 'dist/web/assets/main.js', 'LICENSE.md', ...pkg.files.filter(name => /LICENSE|NOTICE/.test(name)), pkg.icon, 'res/tab.svg', 'res/activitybar.svg'])
   entry(path)
+for (const name of ['third-party-licenses.json', 'LICENSE.pierre-words', 'NOTICE.pierre-words', 'LICENSE.ghostty', 'LICENSE.nerd-fonts'])
+  entry(`dist/web/${name}`)
+const assets = Object.keys(zip).filter(name => name.startsWith('extension/dist/web/assets/'))
+for (const pattern of [/\/main-[^/]+\.css$/, /\/ghostty-vt-[^/]+\.wasm$/, /\/ghostty-write-pty-[^/]+\.wasm$/, /\/SymbolsNerdFontMono-Regular-[^/]+\.woff2$/])
+  assert(assets.some(name => pattern.test(name)), `Missing Webview asset: ${pattern}`)
 for (const name of readdirSync('dist/web', { recursive: true, withFileTypes: true })) {
   if (!name.isFile())
     continue
@@ -25,5 +30,5 @@ for (const name of readdirSync('dist/web', { recursive: true, withFileTypes: tru
   assert(zip[`extension/${path}`], path)
 }
 for (const path of Object.keys(zip))
-  assert(!/^extension\/(?:src|shared|test|upstream|node_modules|scripts|\.github|t3-web\/\.cache|packages\/t3-sdk\/src)\//.test(path), path)
+  assert(!/^extension\/(?:src|shared|test|upstream|node_modules|scripts|\.github|web|packages|\.cache)\//.test(path), path)
 console.log('Verified', file, buildInfo('.').tag)

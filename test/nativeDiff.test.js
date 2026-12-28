@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { parseMessage, validDiff } from '../shared/protocol'
-import { createNativeDiff } from '../t3-web/nativeDiff.js'
+import { createNativeDiff } from '../web/nativeDiff'
 
 const oldFile = { name: 'before.ts', contents: 'const a = 1\n' }
 const newFile = { name: 'after.ts', contents: 'const a = 2\n' }

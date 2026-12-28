@@ -1,14 +1,14 @@
 import fs from 'node:fs'
 
-export function workspace(patch, output) {
+export function workspace(patch, web) {
   const landing = 'routes/_chat.index.tsx'
-  const landingSource = fs.readFileSync(`${output}/src/${landing}`, 'utf8')
+  const landingSource = fs.readFileSync(`${web}/src/${landing}`, 'utf8')
   // Older releases inline the sorted list; v0.1.18+ delegates to pickHomeProject. Preserve startup gates.
   const needsSidebarSort = !landingSource.includes('const recentProjects = sortScopedProjectsForSidebar(')
   if (needsSidebarSort && landingSource.includes('const homeProject = pickHomeProject(')) {
     patch('homeImports', landing, 'import { useNewThreadHandler } from "../hooks/useHandleNewThread";', `import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
-import { useWorkspaceLanding } from "../../../useWorkspaceLanding";`)
+import { useWorkspaceLanding } from "@vscode/useWorkspaceLanding";`)
     patch('homeSelection', landing, '  const mostRecentProject =', `  const recentProjects = sortScopedProjectsForSidebar(
     projects.filter((project) => project.archivedAt == null),
     threads,
@@ -31,7 +31,7 @@ import { useWorkspaceLanding } from "../../../useWorkspaceLanding";`)
   const mostRecentProject = recentProjects[0] ?? null;`)
     }
     patch('legacyImports', landing, 'import { useNewThreadHandler } from "../hooks/useHandleNewThread";', `import { useNewThreadHandler } from "../hooks/useHandleNewThread";
-import { useWorkspaceLanding } from "../../../useWorkspaceLanding";`)
+import { useWorkspaceLanding } from "@vscode/useWorkspaceLanding";`)
     patch('legacySelection', landing, '  const mostRecentProject =', '  const defaultProject =')
   }
   patch('workspaceLanding', landing, '  const attempt = startState.retryRequest;', `  const { mostRecentProject, latestWorkspaceThread } = useWorkspaceLanding(defaultProject, recentProjects, threads);

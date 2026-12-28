@@ -26,8 +26,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm sync
-      - run: node scripts/check-generated.mjs
+      - run: pnpm setup:upstream
       - if: runner.os == 'Linux'
         run: pnpm lint
       - run: pnpm typecheck
@@ -42,4 +41,7 @@ jobs:
           version=$(node -p "require('./.t3code-release.json').tag.slice(1)")
           npm install --prefix "$RUNNER_TEMP/t3-cli" "t3@$version"
           export T3_TEST_CLI="$RUNNER_TEMP/t3-cli/node_modules/.bin/t3"
-          xvfb-run -a pnpm test:integration
+          unzip -q ./*.vsix 'extension/*' -d "$RUNNER_TEMP/packaged"
+          export T3_TEST_EXTENSION_PATH="$RUNNER_TEMP/packaged/extension"
+          T3_TEST_EDITOR_FIRST=1 xvfb-run -a pnpm test:integration
+          T3_TEST_EDITOR_FIRST=0 xvfb-run -a pnpm test:integration

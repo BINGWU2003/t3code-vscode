@@ -1,12 +1,12 @@
 import type { ExtensionContext, Uri as FileUri, ViewColumn } from 'vscode'
-import type { DiffPayload } from '../shared/protocol'
-import type { ComposerReferencePayload } from './editorReference'
+import type { ComposerReferencePayload, DiffPayload } from '../shared/protocol'
 import { isAbsolute, resolve } from 'node:path'
 import { commands, Position, Range, Uri, window, workspace } from 'vscode'
+import { t } from '../shared/i18n'
 import { createDiffProvider, diffPaths } from './diff'
 import { fileBoundary } from './fileAccess'
 import { locateQuote, quoteHash } from './quoteLocation'
-import { settings } from './workspace'
+import { settings } from './settings'
 
 type Quote = Extract<ComposerReferencePayload, { kind: 'quote' }>
 interface QuoteTarget {
@@ -21,7 +21,7 @@ async function confirmFile(file: FileUri, workspaceOnly = false, missing = false
   if (boundary === 'invalid')
     return false
   return boundary === 'workspace'
-    || (!workspaceOnly && (await window.showWarningMessage(`打开工作区外文件 ${file.fsPath}？`, '打开')) === '打开')
+    || (!workspaceOnly && (await window.showWarningMessage(t.outside(file.fsPath), t.open)) === t.open)
 }
 
 export function createEditor(ctx: ExtensionContext) {

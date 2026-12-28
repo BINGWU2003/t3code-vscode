@@ -1,26 +1,43 @@
 import { expect, it, vi } from 'vitest'
 import { normalizeFileMode, parseViewRequest } from '../shared/protocol'
 import { createHostClient } from '../shared/rpc'
-import { createViewRequests } from '../t3-web/viewRequests.js'
+import { createViewRequests } from '../web/viewRequests'
 
 const project = { version: 1, type: 'open-workspace', platform: 'linux', workspaceRoot: '/root' }
-const files = { kind: 'file', files: [{ fsPath: '/root/a', relativePath: 'a' }] }
+const files = { targetId: 'old', kind: 'file', files: [{ fsPath: '/root/a', relativePath: 'a' }] }
 
 function pair() {
   let view
   const host = createHostClient('view', message => view.receive(message))
-  view = createViewRequests('view', message => host.receive(message), vi.fn())
-  return { host, view }
+  const emit = vi.fn()
+  view = createViewRequests('view', message => host.receive(message), emit)
+  return { host, view, emit }
 }
 
-it('acknowledges only references accepted by a mounted composer', async () => {
-  const { host, view } = pair()
-  await expect(host.request('insert', files)).resolves.toBe(false)
-  const remove = view.registerComposerInsert(() => true)
-  view.registerComposerInsert(() => false)
-  await expect(host.request('insert', files)).resolves.toBe(true)
+it('never delivers an old insert to another draft in the same view', async () => {
+  const { host, view, emit } = pair()
+  const inspect = () => ({ available: true, focused: false, hasDraft: false })
+  const remove = view.registerComposerInsert(() => true, inspect)
+  const args = { ...files, targetId: emit.mock.lastCall[0].targetId }
+  await expect(host.request('insert', args)).resolves.toBe(true)
   remove()
-  await expect(host.request('insert', files)).resolves.toBe(false)
+  const next = vi.fn(() => true)
+  view.registerComposerInsert(next, inspect)
+  await expect(host.request('insert', args)).resolves.toBe(false)
+  expect(next).not.toHaveBeenCalled()
+  expect(parseViewRequest({ kind: 'request', channel: 'view', method: 'insert', id: '1', args: { ...args, targetId: undefined } }, 'view')).toBeNull()
+})
+
+it('protects drafts and cancels automatic work after navigation', async () => {
+  const { host, view } = pair()
+  const activate = vi.fn()
+  view.appActivation.onRequest(activate)
+  await view.appActivation.setReady(true)
+  view.runtime.navigated()
+  await expect(host.request('addProject', { ...project, navigation: 0 })).resolves.toBe(false)
+  view.registerComposerInsert(vi.fn(), () => ({ available: true, focused: true, hasDraft: true }))
+  await expect(host.request('addProject', { ...project, navigation: view.runtime.navigation })).resolves.toBe(false)
+  expect(activate).not.toHaveBeenCalled()
 })
 
 it('waits for upstream activation and correlates concurrent project replies', async () => {
@@ -75,4 +92,19 @@ it('defaults to workspace and respects saved file preferences', () => {
   expect(normalizeFileMode('preview')).toBe('preview')
   expect(normalizeFileMode('auto')).toBe('workspace')
   expect(normalizeFileMode('vscode')).toBe('vscode')
+})
+
+it('rechecks navigation after the upstream project creation resolves', async () => {
+  const { host, view } = pair()
+  const activate = vi.fn()
+  view.appActivation.onRequest(activate)
+  await view.appActivation.setReady(true)
+  const pending = host.request('addProject', { ...project, navigation: view.runtime.navigation })
+  const request = activate.mock.calls[0][0]
+  expect(view.runtime.canOpenThread(request)).toBe(true)
+  view.runtime.navigated()
+  expect(view.runtime.canOpenThread(request)).toBe(false)
+  expect(view.runtime.canOpenThread(project)).toBe(true)
+  await view.appActivation.complete({ requestId: request.requestId, ok: false, message: 'changed' })
+  await expect(pending).rejects.toThrow('changed')
 })

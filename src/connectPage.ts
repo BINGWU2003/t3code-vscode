@@ -1,10 +1,4 @@
-export type ConnectMode = 'searching' | 'offline' | 'error'
-
-export interface ConnectState {
-  mode: ConnectMode
-  customUrl?: string
-  error?: string
-}
+import { t } from '../shared/i18n'
 
 const T3_EMBLEM_PATH
   = 'M 55 84 H 115 Q 118 84 118 87 V 99 Q 118 102 115 102 H 94.5 V 171 Q 94.5 174 91.5 174 H 78.5 Q 75.5 174 75.5 171 V 102 H 55 Q 52 102 52 99 V 87 Q 52 84 55 84 Z M 139 84 H 197 Q 200 84 200 87 V 97 Q 200 100 198 102 L 179 120 C 195 121.5 204 131.5 204 146.5 C 204 163 190 174 169 174 C 153 174 141 168 134 160 Q 132 158 134 155 L 142 146 Q 144 144 146 146 C 152 153 159 156 169 156 C 179.5 156 185 152 185 146 C 185 140 179.5 136 168 136 H 156 Q 153 136 153 133 V 124 Q 153 121 155 119 L 173 102 H 139 Q 136 102 136 99 V 87 Q 136 84 139 84 Z'
@@ -31,7 +25,7 @@ export function renderConnectPage(options: {
   ].join('; ')
 
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="${t.language}">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="${csp}">
@@ -216,14 +210,14 @@ export function renderConnectPage(options: {
         </svg>
         <span class="t3c-brand-name">Code</span>
       </span>
-      <h1 id="t3c-title" class="t3c-title">正在连接 T3 Code</h1>
-      <p id="t3c-desc" class="t3c-desc">正在查找本机 T3 桌面端或已配置的服务地址…</p>
+      <h1 id="t3c-title" class="t3c-title">${t.connecting}</h1>
+      <p id="t3c-desc" class="t3c-desc">${t.looking}</p>
       <div id="t3c-alert" class="t3c-alert" role="alert" hidden></div>
       <div id="t3c-actions" class="t3c-actions" hidden>
-        <button id="t3c-retry" class="t3c-btn t3c-btn-primary" type="button">重试连接</button>
-        <button id="t3c-settings" class="t3c-btn t3c-btn-outline" type="button">配置服务地址</button>
+        <button id="t3c-retry" class="t3c-btn t3c-btn-primary" type="button">${t.reconnect}</button>
+        <button id="t3c-settings" class="t3c-btn t3c-btn-outline" type="button">${t.configure}</button>
       </div>
-      <div id="t3c-footnote" class="t3c-footnote">请启动本机 <code>T3 Code</code> 桌面端，或在设置中配置 <code>t3code.serverUrl</code>。</div>
+      <div id="t3c-footnote" class="t3c-footnote">${t.hint}</div>
     </section>
   </div>
   <script type="module" src="${mainScript}"></script>

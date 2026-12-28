@@ -36,7 +36,8 @@ Primarily built and verified on Windows (other platforms are not fully verified;
 | `T3 Code: Open Sidebar` | Activity Bar | Focus the T3 Code sidebar view |
 | `T3 Code: Open in Editor` | Sidebar title bar | Open T3 Code in an editor tab |
 | `T3 Code: Add Project` | Sidebar title bar | Pick and add a local folder to the paired local server |
-| `T3 Code: Connection Status` | Command Palette | Inspect server discovery, credential access and pairing. Retry or open server settings. |
+| `T3 Code: Connection Status` | Status bar or Command Palette | Check the server, pairing and build versions. Retry, open settings or copy diagnostics. |
+| `T3 Code: Copy Diagnostics` | Command Palette | Copy versions, server type, pairing status and view count. The report excludes URLs, credentials and paths. |
 | `T3 Code: Refresh` | Sidebar title bar | Reload the T3 Code sidebar and any open T3 Code editor tab, recheck the server and session, and keep the saved pairing |
 | `Reference in T3 Code` | `Ctrl+Alt+L` / Editor & Explorer context menu (**Reference in T3 Code**) | Add the active file, selection, or Explorer files to the draft |
 | `T3 Code: Forget Pairing` | Command Palette | Remove the currently detected server's token from VS Code SecretStorage |
@@ -60,4 +61,4 @@ Primarily built and verified on Windows (other platforms are not fully verified;
 
 Open **Settings → About** in T3 Code to view the Extension version, bundled T3 Web version, upstream commit, and release channel (pinned in [`.t3code-release.json`](https://github.com/BINGWU2003/t3code-vscode/blob/main/.t3code-release.json)).
 
-[Changelog](https://github.com/BINGWU2003/t3code-vscode/blob/main/CHANGELOG.md) · [Maintenance guide (Chinese)](https://github.com/BINGWU2003/t3code-vscode/blob/main/docs/maintenance.md) · [Web adaptations (Chinese)](https://github.com/BINGWU2003/t3code-vscode/blob/main/docs/web-diff-summary.md) · [Extension license](https://github.com/BINGWU2003/t3code-vscode/blob/main/LICENSE.md) · [T3 Code license](https://github.com/BINGWU2003/t3code-vscode/blob/main/t3-web/LICENSE.t3code)
+[Changelog](https://github.com/BINGWU2003/t3code-vscode/blob/main/CHANGELOG.md) · [Maintenance guide (Chinese)](https://github.com/BINGWU2003/t3code-vscode/blob/main/docs/maintenance.md) · [Web adaptations (Chinese)](https://github.com/BINGWU2003/t3code-vscode/blob/main/docs/web-diff-summary.md) · [Extension license](https://github.com/BINGWU2003/t3code-vscode/blob/main/LICENSE.md) · [T3 Code license](https://github.com/BINGWU2003/t3code-vscode/blob/main/LICENSE.t3code)

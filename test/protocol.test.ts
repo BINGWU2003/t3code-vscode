@@ -35,3 +35,29 @@ it('validates settings before replacing the active page configuration', () => {
   expect(validHostEvent({ ...msg, settings: { ...settings, folders: [1] } }, 'v')).toBe(false)
   expect(validHostEvent({ ...msg, type: 'start' }, 'v')).toBe(false)
 })
+
+it('ignores unbound legacy composer events and validates recovery signals', () => {
+  const event = { kind: 'event', channel: 'one', type: 'composerReady' }
+  expect(parseMessage({ ...event, ready: true }, 'one')).toBeNull()
+  expect(parseMessage({ ...event, targetId: 'draft' }, 'old')).toBeNull()
+  expect(parseMessage({ ...event, targetId: 'draft' }, 'one')).toMatchObject({ targetId: 'draft' })
+  expect(parseMessage({ ...event, type: 'link', connected: 'yes' }, 'one')).toBeNull()
+  expect(validHostEvent({ ...event, type: 'status', state: null }, 'one')).toBe(true)
+})
+
+it('keeps a workspace pick alive while a file RPC times out', async () => {
+  vi.useFakeTimers()
+  try {
+    const client = createClient('one', vi.fn())
+    const pick = client.request('chooseWorkspace', { folder: '/repo', candidates: [] })
+    const file = expect(client.request('openFile', { path: '/x' })).rejects.toThrow(/超时/)
+    await vi.advanceTimersByTimeAsync(10000)
+    await file
+    expect(vi.getTimerCount()).toBe(1)
+    client.dispose()
+    await expect(pick).rejects.toThrow(/关闭/)
+  }
+  finally {
+    vi.useRealTimers()
+  }
+})

@@ -1,24 +1,17 @@
-import type { Settings } from '../shared/protocol'
 import type { HostClient } from '../shared/rpc'
 import process from 'node:process'
-import { window, workspace } from 'vscode'
-import { normalizeFileMode } from '../shared/protocol'
+import { window } from 'vscode'
+import { t } from '../shared/i18n'
 
-export function settings(): Settings {
-  const config = workspace.getConfiguration('t3code')
-  return {
-    folders: workspace.workspaceFolders?.filter(f => f.uri.scheme === 'file').map(f => f.uri.fsPath) ?? [],
-    autoOpenWorkspace: config.get<Settings['autoOpenWorkspace']>('autoOpenWorkspace', 'prompt'),
-    fileOpenMode: normalizeFileMode(config.get('fileOpenMode', 'auto')),
-  }
-}
-
-export async function addProject(client: HostClient, workspaceRoot: string) {
+export async function addProject(client: HostClient, workspaceRoot: string, navigation?: number) {
   try {
-    if (!await client.request('addProject', { version: 1, type: 'open-workspace', platform: process.platform, workspaceRoot }))
-      throw new Error('无法打开项目')
+    const platform = process.platform
+    if (platform !== 'win32' && platform !== 'linux' && platform !== 'darwin')
+      throw new Error('Unsupported platform')
+    return await client.request('addProject', { version: 1, type: 'open-workspace', platform, workspaceRoot, ...(navigation === undefined ? {} : { navigation }) })
   }
   catch (error) {
-    void window.showErrorMessage(`添加项目失败：${error instanceof Error ? error.message : '操作失败'}`)
+    void window.showErrorMessage(`${t.addFailed} · ${error instanceof Error ? error.message : t.failed}`)
+    return false
   }
 }

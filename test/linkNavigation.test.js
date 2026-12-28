@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useOpenPrLink } from '../t3-web/.cache/src/lib/openPullRequestLink'
-import { selectActiveRightPanelSurface, useRightPanelStore } from '../t3-web/.cache/src/rightPanelStore'
+import { useOpenPrLink } from '~/lib/openPullRequestLink'
+import { selectActiveRightPanelSurface, useRightPanelStore } from '~/rightPanelStore'
 
 const { settings, preview, external } = vi.hoisted(() => ({
   settings: { pullRequestLinksOpenInApp: true, browserLinkTarget: 'app' },
@@ -8,39 +8,38 @@ const { settings, preview, external } = vi.hoisted(() => ({
   external: vi.fn(),
 }))
 
-// CI runs tests before building the SDK. Keep the same project available with a built SDK.
-vi.mock('t3-sdk/contracts/auth', () => ({
+vi.mock('@t3tools/contracts/auth', () => ({
   AuthPreviewOperateScope: 'preview',
 }))
-vi.mock('t3-sdk/contracts/baseSchemas', () => ({
+vi.mock('@t3tools/contracts/baseSchemas', () => ({
   EnvironmentId: { make: String },
   RunId: { make: String },
   ThreadId: { make: String },
 }))
-vi.mock('t3-sdk/shared/url', () => ({
+vi.mock('@t3tools/shared/url', () => ({
   isWebUrl: url => /^https?:\/\//i.test(url),
 }))
-vi.mock('t3-sdk/client-runtime/environment', () => ({
+vi.mock('@t3tools/client-runtime/environment', () => ({
   scopeThreadRef: (environmentId, threadId) => ({ environmentId, threadId }),
   scopedThreadKey: ref => `${ref.environmentId}:${ref.threadId}`,
   parseScopedThreadKey: () => null,
 }))
-vi.mock('t3-sdk/client-runtime/change-request-links', () => ({
+vi.mock('@t3tools/client-runtime/change-request-links', () => ({
   resolveChangeRequestLinkTarget: () => ({ project: { id: 'project', environmentId: 'local' }, repository: 'org/repo', number: 12 }),
 }))
-vi.mock('t3-sdk/client-runtime/source-control-clients', () => ({
+vi.mock('@t3tools/client-runtime/source-control-clients', () => ({
   sourceControlClients: { parseCommitUrl: () => null, parseChangeRequestUrl: () => ({ link: { host: 'github.com', number: 12 } }) },
 }))
-vi.mock('t3-sdk/shared/pullRequestAnchor', () => ({ parsePullRequestAnchor: () => null }))
-vi.mock('t3-sdk/client-runtime/state/runtime', () => ({ isAtomCommandInterrupted: () => false }))
-vi.mock('t3-sdk/client-runtime/errors', () => ({}))
+vi.mock('@t3tools/shared/pullRequestAnchor', () => ({ parsePullRequestAnchor: () => null }))
+vi.mock('@t3tools/client-runtime/state/runtime', () => ({ isAtomCommandInterrupted: () => false }))
+vi.mock('@t3tools/client-runtime/errors', () => ({}))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: vi.fn(), useRouter: vi.fn() }))
 vi.mock('gt-react', () => ({ useMessages: vi.fn() }))
-vi.mock('../t3-web/.cache/src/closedViewStore', () => ({}))
-vi.mock('../t3-web/.cache/src/diffPanelStore', () => ({}))
-vi.mock('../t3-web/.cache/src/components/ui/toast', () => ({}))
-vi.mock('../t3-web/.cache/src/rpc/atomRegistry', () => ({ appAtomRegistry: { get: () => new Map([['local', {}]]) } }))
-vi.mock('../t3-web/.cache/src/state/entities', () => ({
+vi.mock('~/closedViewStore', () => ({}))
+vi.mock('~/diffPanelStore', () => ({}))
+vi.mock('~/components/ui/toast', () => ({}))
+vi.mock('~/rpc/atomRegistry', () => ({ appAtomRegistry: { get: () => new Map([['local', {}]]) } }))
+vi.mock('~/state/entities', () => ({
   readThreadShell: () => null,
   readProjects: () => [{
     id: 'project',
@@ -48,19 +47,22 @@ vi.mock('../t3-web/.cache/src/state/entities', () => ({
     repositoryIdentity: { provider: 'github', canonicalKey: 'github.com/org/repo', owner: 'org', name: 'repo' },
   }],
 }))
-vi.mock('../t3-web/.cache/src/state/server', () => ({ environmentServerConfigsAtom: {} }))
-vi.mock('../t3-web/.cache/src/state/review', () => ({ reviewEnvironment: { diffPreview: {} } }))
-vi.mock('../t3-web/.cache/src/state/environments', () => ({ usePrimaryEnvironmentId: () => 'local' }))
-vi.mock('../t3-web/.cache/src/state/use-atom-query-runner', () => ({ useAtomQueryRunner: vi.fn() }))
-vi.mock('../t3-web/.cache/src/hooks/useSettings', () => ({ useClientSettings: select => select(settings) }))
-vi.mock('~/hooks/useSettings', () => ({ ensureClientSettingsHydrated: vi.fn(), getClientSettings: () => settings }))
+vi.mock('~/state/server', () => ({ environmentServerConfigsAtom: {} }))
+vi.mock('~/state/review', () => ({ reviewEnvironment: { diffPreview: {} } }))
+vi.mock('~/state/environments', () => ({ usePrimaryEnvironmentId: () => 'local' }))
+vi.mock('~/state/use-atom-query-runner', () => ({ useAtomQueryRunner: vi.fn() }))
+vi.mock('~/hooks/useSettings', () => ({
+  useClientSettings: select => select(settings),
+  ensureClientSettingsHydrated: vi.fn(),
+  getClientSettings: () => settings,
+}))
 vi.mock('~/state/session', () => ({ readEnvironmentScope: () => true }))
 vi.mock('~/state/preview', () => ({ previewEnvironment: { open: {} } }))
 vi.mock('~/state/use-atom-command', () => ({ useAtomCommand: vi.fn() }))
 vi.mock('~/browserHistoryStore', () => ({ recordVisitForThread: vi.fn() }))
-vi.mock('../t3-web/.cache/src/browser/previewRuntime', () => ({ isPreviewAvailableFor: () => true }))
-vi.mock('../t3-web/.cache/src/browser/openFileInPreview', () => ({ openUrlInPreview: preview }))
-vi.mock('../t3-web/.cache/src/browser/useOpenInSystemBrowser', () => ({ useOpenInSystemBrowser: () => external }))
+vi.mock('~/browser/previewRuntime', () => ({ isPreviewAvailableFor: () => true }))
+vi.mock('~/browser/openFileInPreview', () => ({ openUrlInPreview: preview }))
+vi.mock('~/browser/useOpenInSystemBrowser', () => ({ useOpenInSystemBrowser: () => external }))
 
 const ref = { environmentId: 'local', threadId: 'thread' }
 const url = 'https://github.com/org/repo/pull/12'

@@ -68,8 +68,7 @@ jobs:
         if: steps.bump.outputs.version
         run: |
           pnpm install --frozen-lockfile
-          pnpm sync
-          node scripts/check-generated.mjs
+          pnpm setup:upstream
           pnpm typecheck
           pnpm test
           pnpm ext:package

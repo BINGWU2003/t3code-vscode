@@ -20,7 +20,6 @@ import { useIsClientHostEnvironment } from "./state/clientHostEnvironment";`)
     if (editor === "vscode" && isClientHost && window.t3Host?.local && await window.t3Host.open(targetPath, projectRoot)) {
       return AsyncResult.success(editor);
     }`)
-  patch('icon', 'components/T3AppIcon.tsx', 'import appIconUrl from "../../../../assets/prod/t3-black-web-apple-touch-180.png";', 'const appIconUrl = new URL("../../public/apple-touch-icon.png",import.meta.url).href;')
 
   patch('themeInitial', 'hooks/useTheme.ts', 'window.matchMedia(MEDIA_QUERY).matches', 'document.body.matches(".vscode-dark, .vscode-high-contrast")')
   patch('themeSubscribe', 'hooks/useTheme.ts', 'mq?.addEventListener("change", handleSystemAppearanceChange);', 'const observer = new MutationObserver(handleSystemAppearanceChange); observer.observe(document.body, {attributes:true,attributeFilter:["class"]});')
@@ -44,7 +43,10 @@ import { useIsClientHostEnvironment } from "./state/clientHostEnvironment";`)
                 </span>
               }`)
 
-  patch('workspaceImport', 'components/desktop/DesktopAppActivationCoordinator.tsx', 'import { useOpenLocalWorkspace }', 'import { useWorkspaceSync } from "../../../../useWorkspaceSync";\nimport { useOpenLocalWorkspace }')
+  // Project creation may outlast a change of draft or route. Check again before opening the thread.
+  patch('workspaceNavigation', 'hooks/useOpenLocalWorkspace.ts', '        return openThread(projectRef);', `        if (window.t3Host && !window.t3Host.runtime.canOpenThread(request)) return Promise.resolve(null);
+        return openThread(projectRef);`)
+  patch('workspaceImport', 'components/desktop/DesktopAppActivationCoordinator.tsx', 'import { useOpenLocalWorkspace }', 'import { useWorkspaceSync } from "@vscode/useWorkspaceSync";\nimport { useOpenLocalWorkspace }')
   patch('workspaceActivation', 'components/desktop/DesktopAppActivationCoordinator.tsx', '  const processRequest = useEffectEvent(', '  useWorkspaceSync(ready);\n  const processRequest = useEffectEvent(')
   patch('chatFile', 'components/ChatMarkdown.tsx', '        onOpenInPanel={(path, isDirectory) => openFileInPanel(fileLinkMeta, path, isDirectory)}', `        onOpenInPanel={async (path, isDirectory) => {
           if (!isDirectory && isClientHost && await window.t3Host?.openChatFile(
@@ -52,5 +54,5 @@ import { useIsClientHostEnvironment } from "./state/clientHostEnvironment";`)
           )) return;
           openFileInPanel(fileLinkMeta, path, isDirectory);
         }}`)
-  patch('sidebarImport', 'components/Sidebar.tsx', 'import { useSearchQueryHistoryStore }', 'import { useWorkspaceRevision } from "../../../useWorkspaceSync";\nimport { useVisibleThreadShells } from "../state/entities";\nimport { useSearchQueryHistoryStore }')
+  patch('sidebarImport', 'components/Sidebar.tsx', 'import { useSearchQueryHistoryStore }', 'import { useWorkspaceRevision } from "@vscode/useWorkspaceSync";\nimport { useVisibleThreadShells } from "../state/entities";\nimport { useSearchQueryHistoryStore }')
 }

@@ -5,7 +5,7 @@ import process from 'node:process'
 import { parseArgs } from 'node:util'
 import { cancel, confirm, isCancel, select } from '@clack/prompts'
 import { refreshBadge } from './build-info.mjs'
-import { currentRelease, generated, git, lock, replaceOutputs, stable } from './upstream.mjs'
+import { currentRelease, git, lock, replaceOutputs, stable, upstream } from './upstream.mjs'
 
 const repo = 'pingdotgg/t3code'
 const remote = 'https://github.com/pingdotgg/t3code.git'
@@ -70,22 +70,20 @@ function run(command) {
 }
 
 export function update(current, next, execute = run) {
-  const files = [...generated, lock, 'README.md', 'pnpm-lock.yaml', 'dist']
+  const files = [lock, 'README.md', 'README.zh-CN.md', 'LICENSE.t3code', 'dist']
   const original = git('rev-parse', '--abbrev-ref', 'HEAD')
   try {
     git('checkout', '--detach', next.commit)
     replaceOutputs(files, (backup) => {
-      fs.copyFileSync(path.join(backup, 'README.md'), 'README.md')
-      fs.writeFileSync(lock, `${JSON.stringify(next, null, 2)}\n`)
-      for (const file of ['packages/t3-sdk/package.json', 't3-web/package.json', 'pnpm-lock.yaml'])
+      for (const file of ['README.md', 'README.zh-CN.md'])
         fs.copyFileSync(path.join(backup, file), file)
-      execute('pnpm sync')
-      replaceOutputs(['node_modules', 'packages/t3-sdk/node_modules', 't3-web/node_modules'], () => {
-        execute('pnpm install --no-frozen-lockfile')
-        execute('pnpm build')
-        execute('pnpm test')
-        refreshBadge()
-      })
+      fs.writeFileSync(lock, `${JSON.stringify(next, null, 2)}\n`)
+      fs.copyFileSync(path.join(upstream, 'LICENSE'), 'LICENSE.t3code')
+      refreshBadge()
+      execute('pnpm setup:upstream')
+      execute('pnpm typecheck')
+      execute('pnpm build')
+      execute('pnpm test')
     })
   }
   catch (error) {
@@ -93,6 +91,13 @@ export function update(current, next, execute = run) {
       git('checkout', '--detach', current.commit)
     else
       git('checkout', original)
+    // Recreate workspace links using the restored upstream lockfile.
+    try {
+      execute('pnpm setup:upstream')
+    }
+    catch (restoreError) {
+      throw new AggregateError([error, restoreError], '升级失败且原版依赖未能恢复，请执行 pnpm setup:upstream', { cause: error })
+    }
     throw error
   }
 }

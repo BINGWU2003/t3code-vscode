@@ -33,7 +33,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Sync, build and test the candidate
+      - name: Install upstream dependencies, build and test the candidate
         env:
           TAG: ${{ steps.release.outputs.tag }}
         run: pnpm update:upstream --tag "$TAG"

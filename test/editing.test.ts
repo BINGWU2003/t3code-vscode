@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { keepEditorShortcut } from '../t3-web/editing'
+import { keepEditorShortcut } from '../web/editing'
 
 it('keeps text editing shortcuts inside the webview without blocking native paste, IME, terminal or workbench keys', () => {
   const stopPropagation = vi.fn()

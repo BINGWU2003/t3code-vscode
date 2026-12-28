@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
+import { t } from '../shared/i18n'
 
 export function originOf(value: string) {
   const u = new URL(value)
@@ -16,7 +17,7 @@ export function originOf(value: string) {
       || (u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname))
     )
   ) {
-    throw new Error('请输入 HTTPS 服务地址或本机 HTTP 地址')
+    throw new Error(t.origin)
   }
   return u.origin
 }
@@ -33,7 +34,7 @@ export async function discover(custom: string) {
 export function credential(value: string) {
   const raw = value.trim()
   if (!raw || raw.includes('://') || /\s/.test(raw))
-    throw new Error('请输入一次性配对 Token，请勿粘贴链接。')
+    throw new Error(t.credential)
   return raw
 }
 class HttpError extends Error {
@@ -43,29 +44,32 @@ class HttpError extends Error {
 }
 
 export async function request(origin: string, path: string, init: RequestInit = {}) {
-  const res = await fetch(origin + path, { ...init, redirect: 'error', signal: AbortSignal.timeout(6000) })
+  const timeout = AbortSignal.timeout(6000)
+  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
+  const res = await fetch(origin + path, { ...init, redirect: 'error', signal })
   if (!res.ok)
     throw new HttpError(res.status)
   return res.json() as Promise<Record<string, any>>
 }
 
-export async function sessionToken(origin: string, token: string | undefined) {
+export async function sessionToken(origin: string, token: string | undefined, signal?: AbortSignal) {
   const path = '/api/auth/session'
   try {
-    const info = await request(origin, path, token ? { headers: { Authorization: `Bearer ${token}` } } : {})
+    const info = await request(origin, path, { signal, headers: token ? { Authorization: `Bearer ${token}` } : undefined })
     return info.authenticated ? token : undefined
   }
   catch (error) {
     if (!token || !(error instanceof HttpError) || error.status !== 401)
       throw error
     // Confirm the anonymous session endpoint is available before showing the pairing form.
-    await request(origin, path)
+    await request(origin, path, { signal })
     return undefined
   }
 }
 
-export async function pair(origin: string, raw: string) {
+export async function pair(origin: string, raw: string, signal?: AbortSignal) {
   const response = await request(origin, '/oauth/token', {
+    signal,
     method: 'POST',
     body: new URLSearchParams({
       grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
@@ -75,6 +79,6 @@ export async function pair(origin: string, raw: string) {
     }),
   })
   if (typeof response.access_token !== 'string' || !response.access_token)
-    throw new Error('未返回凭据')
+    throw new Error(t.noCredential)
   return response.access_token as string
 }

@@ -3,10 +3,9 @@ import { json, lock, stable } from './upstream.mjs'
 
 export function buildInfo(root) {
   const release = json(`${root}/${lock}`)
-  const web = json(`${root}/t3-web/package.json`)
-  if (!stable.test(release.tag) || release.tag !== `v${web.version}`
+  if (!stable.test(release.tag)
     || !/^[a-f0-9]{40}$/.test(release.commit) || !Number.isFinite(Date.parse(release.releasedAt))) {
-    throw new Error('Web 版本与正式版锁定记录不一致，请执行 pnpm sync')
+    throw new Error('无效的上游正式版锁定记录')
   }
   return {
     ...release,
@@ -21,11 +20,13 @@ export function badge({ tag }) {
 }
 
 export function refreshBadge() {
-  const text = fs.readFileSync('README.md', 'utf8')
   const line = badge(buildInfo('.'))
-  const next = text.replace(/^\[!\[T3 Code .*$/m, () => line)
-  if (!next.includes(line))
-    throw new Error('README 缺少版本徽章')
-  if (text !== next)
-    fs.writeFileSync('README.md', next)
+  for (const file of ['README.md', 'README.zh-CN.md']) {
+    const text = fs.readFileSync(file, 'utf8')
+    const next = text.replace(/^\[!\[T3 Code .*$/m, () => line)
+    if (!next.includes(line))
+      throw new Error(`${file} 缺少版本徽章`)
+    if (text !== next)
+      fs.writeFileSync(file, next)
+  }
 }

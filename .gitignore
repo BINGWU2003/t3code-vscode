@@ -12,5 +12,3 @@ node_modules
 temp
 src/generated
 .env
-
-t3-web/.tanstack/

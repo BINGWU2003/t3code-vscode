@@ -1,0 +1,18 @@
+{
+  "extends": "../upstream/t3code/apps/web/tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "ESNext.Disposable", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@pierre/words/core": ["../upstream/t3code/apps/web/node_modules/@pierre/words/dist/core"],
+      "@pierre/words/wasm": ["../upstream/t3code/apps/web/node_modules/@pierre/words/dist/words.wasm.mjs"],
+      "@vscode/*": ["./*"],
+      "~/*": ["../upstream/t3code/apps/web/src/*"],
+      "react": ["../upstream/t3code/apps/web/node_modules/@types/react"],
+      "@tanstack/react-router": ["../upstream/t3code/apps/web/node_modules/@tanstack/react-router"],
+      "@t3tools/client-runtime/state/thread-sort": ["../upstream/t3code/packages/client-runtime/src/state/threadSort.ts"],
+      "@t3tools/client-runtime/*": ["../upstream/t3code/packages/client-runtime/src/*"],
+      "@t3tools/shared/*": ["../upstream/t3code/packages/shared/src/*"]
+    }
+  },
+  "include": ["**/*.ts", "../upstream/t3code/apps/web/src/**/*.d.ts"]
+}
