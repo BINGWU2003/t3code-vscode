@@ -1,4 +1,21 @@
 import type { Methods, ViewEvent, ViewMethods } from './protocol'
+import { t } from './i18n'
+
+import { record } from './protocol'
+
+const timeouts = {
+  insert: 5000,
+  openFile: 10000,
+  openQuote: 10000,
+  openDiff: 15000,
+  pair: 30000,
+  addProject: 60000,
+  chooseWorkspace: 180000,
+} satisfies Record<keyof Contract, number>
+
+export function response(channel: string, method: keyof Contract, id: string, value: unknown, error?: string) {
+  return { channel, kind: 'response', method, id, value, error }
+}
 
 type Send = (message: unknown) => boolean | void | PromiseLike<boolean>
 type Contract = Methods & ViewMethods
@@ -12,23 +29,23 @@ function createRpc<T extends keyof Contract>(channel: string, send: Send, checks
   return {
     request<K extends T>(method: K, args: Contract[K][0]): Promise<Contract[K][1]> {
       if (closed)
-        return Promise.reject(new Error('页面已关闭'))
+        return Promise.reject(new Error(t.closed))
       const id = crypto.randomUUID()
       return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => finish(null, '请求超时'), 60000)
+        const timer = setTimeout(() => finish(null, t.timeout), timeouts[method])
         function finish(value: unknown, error?: string) {
           clearTimeout(timer)
           pending.delete(id)
           if (error !== undefined)
-            reject(new Error(error || '操作失败'))
+            reject(new Error(error || t.failed))
           else if (!checks[method](value))
-            reject(new Error('无效的响应'))
+            reject(new Error(t.invalid))
           else
             resolve(value as Contract[K][1])
         }
         pending.set(id, { method, finish })
         function failed() {
-          finish(null, '页面不可用')
+          finish(null, t.unavailable)
         }
         try {
           void Promise.resolve(send({ channel, kind: 'request', id, method, args })).then((ok) => {
@@ -41,18 +58,18 @@ function createRpc<T extends keyof Contract>(channel: string, send: Send, checks
         }
       })
     },
-    receive(data: any) {
-      if (data?.channel !== channel || data.kind !== 'response')
+    receive(data: unknown) {
+      if (!record(data) || typeof data.id !== 'string' || data.channel !== channel || data.kind !== 'response')
         return false
       const call = pending.get(data.id)
       if (!call || data.method !== call.method)
         return false
-      call.finish(data.value, data.error !== undefined && typeof data.error !== 'string' ? '无效的响应' : data.error)
+      call.finish(data.value, data.error !== undefined && typeof data.error !== 'string' ? t.invalid : data.error)
       return true
     },
     dispose() {
       closed = true
-      for (const call of pending.values()) call.finish(null, '页面已关闭')
+      for (const call of pending.values()) call.finish(null, t.closed)
     },
   }
 }

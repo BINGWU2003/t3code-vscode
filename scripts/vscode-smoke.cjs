@@ -24,7 +24,8 @@ exports.run = async function () {
   }
   try {
     assert.equal(vscode.workspace.getConfiguration('t3code').get('fileOpenMode'), 'auto')
-    await command('t3code.editor')
+    const editorFirst = process.env.T3_TEST_EDITOR_FIRST !== '0'
+    await command(editorFirst ? 't3code.editor' : 't3code.open')
     const token = await find('#pairing-token')
     const file = path.join(process.env.T3_TEST_DIR, 'pair')
     await token.fill(fs.readFileSync(file, 'utf8'))
@@ -86,8 +87,10 @@ exports.run = async function () {
     await command('t3code.refresh')
     await find(`html:has(meta[name="t3-channel"]:not([content="${channel}"])) ${composer}`)
     console.log('Refreshed the editor and restored the paired session')
-    await command('t3code.open')
-    await command('t3code.editor')
+    const firstChannel = await (await find(composer)).evaluate(() => document.querySelector('meta[name="t3-channel"]').content)
+    await command(editorFirst ? 't3code.open' : 't3code.editor')
+    await find(`html:has(meta[name="t3-channel"]:not([content="${firstChannel}"])) ${composer}`)
+    console.log('Verified both views with a single pairing')
     console.log('Passed composer editing, file and selection references, and file navigation')
   }
   finally {

@@ -8,53 +8,53 @@
 | --- | --- |
 | `src/` | VS Code 扩展宿主源码（服务发现、配对鉴权、Webview 通信、编辑器与工作区操作） |
 | `shared/` | 双端消息协议、运行时校验与请求生命周期 |
-| `t3-web/` | 独立 Web 适配外壳（`bridge.js`、Hook、`vite.config.mjs`），上游源码和静态资源仅在本地 `t3-web/.cache/` 生成 |
-| `packages/t3-sdk/` | 从上游子模块构建的内部 SDK；手工维护的补丁位于 `packages/t3-sdk/patches/` |
-| `scripts/` | 上游同步、源码适配、生成一致性校验与集成测试脚本 |
+| `web/` | VS Code 专属入口、桥接与 Web Hook |
+| `scripts/` | 上游安装、Vite+ 构建、补丁审计、升级、打包校验和集成测试 |
 | `test/` | 宿主逻辑、桥接与 Web Hook 单元测试 |
 | `upstream/t3code` | 锁定的上游 T3 Code Git 子模块 |
 | `.t3code-release.json` | 当前锁定的上游正式版标签、完整提交与发布时间 |
 
 | 命令 | 用途 |
 | --- | --- |
-| `pnpm build` | 构建 `t3-sdk`、打包扩展宿主（`tsdown`）、校验 SDK 并构建 `t3-web` |
+| `pnpm build` | 打包扩展宿主（`tsdown`）并构建 Webview |
 | `pnpm build:extension` | 单独编译宿主。tsdown 会清空 dist，随后需要构建 Web |
-| `pnpm build:web` | 复用已构建的 SDK，校验并构建页面，兼容命令为 `pnpm dev:web` |
+| `pnpm build:web` | 通过上游 Vite+ 配置构建页面，兼容命令为 `pnpm dev:web` |
 | `pnpm check:vsix` | 校验本地包的清单、上游记录、静态文件、许可证及打包范围 |
 | `pnpm dev` | 执行完整构建后开启扩展宿主 watch 模式 |
 | `pnpm lint` | 运行 ESLint 检查（`pnpm format` 可自动修复） |
-| `pnpm typecheck` | 运行 TypeScript 类型检查（`tsc --noEmit`） |
-| `pnpm test` | 运行 `test/` 单元测试、上游脚本测试与 `t3-sdk` 测试 |
+| `pnpm typecheck` | 用 `tsc --noEmit` 检查宿主、共享协议和测试，再用 [check-web.mjs](../scripts/check-web.mjs) 检查 Web 适配层和 Hook |
+| `pnpm test` | 运行 `test/` 单元测试和上游脚本测试 |
 | `pnpm test:integration` | 运行真实 VS Code 与本地 T3 服务的端到端集成测试 |
-| `pnpm sync` | 更新 SDK 和 Web 清单、配置及许可，并强制重建 Web 缓存和适配补丁 |
+| `pnpm setup:upstream` | 初始化缺失的子模块，校验锁定记录、徽章及许可，安装上游构建依赖。`pnpm sync` 为兼容入口 |
 | `pnpm update:upstream` | 查询、校验并交互式升级或回滚上游正式版基线 |
 | `pnpm ext:package` | 自动执行 `pnpm build` 并打包 VSIX（`--no-dependencies --githubBranch main`） |
 | `pnpm changeset` | 生成待发布的 `.changeset/*.md` 变更说明 |
 
 ## 本地开发与构建
 
-使用 Node.js 24 和 pnpm 10.27.0。扩展、Web 和内部包 `packages/t3-sdk` 共用一个 pnpm workspace 和锁文件，`t3-web` 通过 `workspace:*` 引用本地 SDK。SDK 与 Web 从同一个上游子模块生成，版本跟随正式版标签。
+扩展使用 Node.js 24、pnpm 10.27.0 和 Corepack。上游独立使用其 `packageManager` 指定的 pnpm 和自己的锁文件。当前上游声明 Node.js 26.15.1，在扩展的 Node.js 24 环境下安装时可能出现引擎版本提示。需要完整检出上游子模块。
 
 ```powershell
 git submodule update --init --recursive
 pnpm install --frozen-lockfile
+pnpm setup:upstream
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm ext:package
 ```
 
-`pnpm test` 和 Web 构建会自动准备 `t3-web/.cache/`。锁定提交、生成脚本或适配脚本变化时自动重建。若缓存被手动修改或损坏，运行 `pnpm sync` 重新生成。
-
-`pnpm build` 会先生成并编译 `t3-sdk`、校验导出，再构建扩展宿主与 Web。`pnpm ext:package` 自动执行构建并输出 VSIX。在 VS Code 中按 `F5` 可启动扩展开发宿主调试。
+首次检出或切换上游后运行 `pnpm setup:upstream`。它在子模块内使用冻结锁文件安装 Web 及其依赖、根工作区与构建脚本，跳过安装脚本。后续修改适配层直接运行 `pnpm test` 或 `pnpm build:web`。按 F5 启动扩展开发宿主。
 
 ## 测试与验收
 
 ### CI 检查
 
-[CI](../.github/workflows/ci.yml) 在 `ubuntu-latest`、`windows-latest` 和 `macos-latest` 上执行 `pnpm install --frozen-lockfile`、`pnpm sync`、`node scripts/check-generated.mjs`、`pnpm typecheck`、`pnpm test`、`pnpm build`（并在 Linux 上额外执行 `pnpm lint`）。
+[CI](../.github/workflows/ci.yml) 在 `ubuntu-latest`、`windows-latest` 和 `macos-latest` 上执行 `pnpm install --frozen-lockfile`、`pnpm setup:upstream`、`pnpm typecheck`、`pnpm test`、`pnpm build`（并在 Linux 上额外执行 `pnpm lint`）。
 
-其中 [check-generated.mjs](../scripts/check-generated.mjs) 会核对 `packages/t3-sdk/package.json`、`t3-web` 和 `upstream/t3code` 与 Git 索引一致，并禁止跟踪 `t3-web/src`、`t3-web/public` 和 `t3-web/.cache`，同时校验 [README.md](../README.md) 中的上游版本徽章与 [.t3code-release.json](../.t3code-release.json) 一致。
+Web 类型检查使用 [web/tsconfig.json](../web/tsconfig.json) 解析上游 Web 源码和工作区依赖，检查扩展适配层与应用内存补丁后的全部目标文件。其余上游源码由上游工具链检查。升级时需核对路径映射与上游各包的导出。
+
+构建前后都会核对子模块状态。Linux 额外生成并校验 VSIX，再解压成品包，使用锁定版本的 CLI 分别以编辑器和侧栏优先运行集成测试。
 
 ### VS Code 集成测试
 
@@ -62,6 +62,8 @@ pnpm ext:package
 
 - 可将 `VSCODE_TEST_EXE` 指向本机 VS Code 可执行文件；未设置时自动下载测试版 VS Code。
 - Windows 默认尝试使用桌面端内置的 T3 CLI，其他环境使用 `PATH` 中的 `t3`；也可通过 `T3_TEST_CLI` 指定与锁定版本匹配的可执行文件。
+- `T3_TEST_EXTENSION_PATH` 可指定从 VSIX 解压的 `extension` 目录。默认使用当前仓库的构建产物。
+- `T3_TEST_EDITOR_FIRST=1` 默认先打开编辑器，设为 `0` 先打开侧栏。两种顺序都检查第二个视图能否复用配对。
 - 测试需要图形界面环境。
 
 ### 手工验收
@@ -74,7 +76,7 @@ pnpm ext:package
 
 ## 同步上游
 
-使用稀疏检出的旧工作区需先执行 `git -C upstream/t3code sparse-checkout add packages`。`pnpm sync` 会从锁定的子模块同步 SDK 清单和 Web 源码；SDK 的源码、编译产物和 WASM 均在构建时生成，请在 [packages/t3-sdk/patches](../packages/t3-sdk/patches) 中维护 SDK 补丁。
+若此前使用稀疏检出，先运行 `git -C upstream/t3code sparse-checkout disable`。Web 和内部包都直接从子模块加载。
 
 | 命令 | 用途 |
 | --- | --- |
@@ -84,15 +86,15 @@ pnpm ext:package
 
 更新前请先提交或 stash 本地修改。脚本会校验 GitHub Release、远端 tag 和本地锁定记录，拒绝草稿、预发布、非标准标签以及无法与 tag 提交核对的 `target_commitish`。手动升级需要可访问 GitHub 与 npm，可设置 `GITHUB_TOKEN` 提高 API 限额。
 
-脚本会自动同步 SDK 和 Web、更新 [README.md](../README.md) 的上游版本徽章（经由 [build-info.mjs](../scripts/build-info.mjs)）、安装依赖、构建并测试；失败时恢复子模块、版本记录、`README.md`、工作区依赖和生成目录。成功后请一起审查并提交子模块、`.t3code-release.json`、`README.md`、SDK 和 Web 清单、翻译配置、许可证与 `pnpm-lock.yaml` 的变化。
+脚本更新中英文徽章和上游许可，按目标版本安装依赖并构建、测试。失败时恢复子模块、版本记录、文档、许可和原构建产物，按原锁文件重新安装上游依赖。成功后一起检查并提交子模块指针、`.t3code-release.json`、两份 README 与 `LICENSE.t3code` 的变化。
 
-主要适配逻辑集中在 [scripts/adapt.mjs](../scripts/adapt.mjs)、[t3-web/bridge.js](../t3-web/bridge.js)、[t3-web/vite.config.mjs](../t3-web/vite.config.mjs) 和 `src/`，详见 [Web 差异说明](web-diff-summary.md)。
+主要适配逻辑集中在 [scripts/adapt.mjs](../scripts/adapt.mjs)、[web/bridge.ts](../web/bridge.ts)、[scripts/build-web.mjs](../scripts/build-web.mjs) 和 `src/`，详见 [Web 差异说明](web-diff-summary.md)。
 
 ### 上游兼容性检查
 
-[Upstream compatibility](../.github/workflows/upstream.yml) 每天 UTC 06:23 查询 GitHub 标记的最新正式版，也可从 Actions 手动触发。版本与锁定记录相同时校验后退出；有新正式版时在临时运行器上校验标签与提交、同步 Web 与 SDK、安装依赖、构建并测试。该工作流仅具备只读权限（`contents: read`），不提交或发布升级结果。
+[Upstream compatibility](../.github/workflows/upstream.yml) 每天 UTC 06:23 查询 GitHub 标记的最新正式版，也可从 Actions 手动触发。版本与锁定记录相同时校验后退出；有新正式版时在临时运行器上校验标签与提交、安装依赖、构建并测试。该工作流仅具备只读权限（`contents: read`），不提交或发布升级结果。
 
-检查失败时优先查看日志中首个报错的文件：Web 补丁失配时对照上游变更调整 [补丁模块](../scripts/patches)，SDK 补丁失配时检查 [packages/t3-sdk/patches](../packages/t3-sdk/patches)。通过检查后仍需在 VS Code 中验证工作区切换、会话恢复和文件引用。
+检查失败时优先查看日志中首个报错的文件：Web 补丁失配时对照上游变更调整 [补丁模块](../scripts/patches)。通过检查后仍需在 VS Code 中验证工作区切换、会话恢复和文件引用。
 
 ## 自动发布
 
@@ -105,7 +107,7 @@ pnpm ext:package
 
 1. 运行 `pnpm changeset`，选择 `t3code-vscode` 和版本级别，写下用户可读的更新说明，并将生成的 `.changeset/*.md` 与代码改动一起提交。
 2. 推送到 `main` 后，Changesets 自动创建或更新版本 PR；检查 PR 中的版本号和 `CHANGELOG.md`，确认后合并（无需手动改版本号或推送标签）。
-3. `release` 任务检测到根包版本变化后，执行 `pnpm sync`、`node scripts/check-generated.mjs`、`pnpm typecheck`、`pnpm test` 和 `pnpm ext:package`，校验 VSIX 内的 `extension/dist/web/upstream.json`（匹配当前版本号与 `stable` 通道），随后创建 `vX.Y.Z` 标签并将 VSIX 与本版更新说明发布到 GitHub Releases。
+3. `release` 任务检测到根包版本变化后，执行 `pnpm setup:upstream`、`pnpm typecheck`、`pnpm test` 和 `pnpm ext:package`，校验 VSIX 内的 `extension/dist/web/upstream.json`（匹配当前版本号与 `stable` 通道），随后创建 `vX.Y.Z` 标签并将 VSIX 与本版更新说明发布到 GitHub Releases。
 4. `marketplace` 与 `open-vsx` 任务独立运行，分别从 GitHub Release 下载同一份 VSIX、校验 SHA-256 后使用 `--skip-duplicate` 发布。已发布版本会自动跳过；未配置 `OVSX_PAT` 时跳过 Open VSX 发布。
 
 如果某个市场发布失败，GitHub Release 会保留。修复凭据或策略后，在该次 Actions 运行中选择 **Re-run failed jobs**，无需重新打包或修改版本号。
@@ -126,6 +128,6 @@ pnpm ext:publish $vsix
 
 ## 升级与发版文档核对项
 
-- **升级上游版本后**：[README.md](../README.md) 的上游基线徽章由 `pnpm update:upstream` 自动更新并受 CI 校验，但 [README.zh-CN.md](../README.zh-CN.md) 顶部的同款徽章需手动同步。
+- **升级上游版本后**：两份 README 的上游基线徽章由 `pnpm update:upstream` 同步更新，CI 同时校验徽章和许可证。
 - **修改 Web 补丁或适配模块后**：同步更新 [Web 差异说明](web-diff-summary.md) 中的补丁清单、模块列表与升级不变量。
 - **增删命令、快捷键或设置项后**：同步更新 [README.md](../README.md) 与 [README.zh-CN.md](../README.zh-CN.md) 的对应表格与说明。

@@ -1,12 +1,9 @@
-import { relative } from 'node:path'
+import type { ComposerReferencePayload, EditorPositionLike, FileReferenceTarget } from '../shared/protocol'
+import { t } from '../shared/i18n'
+import { normalizePathKey, relativePosixIfInside } from '../shared/paths'
 
 export interface InsertReferenceOptions {
   omitCursorLine?: boolean
-}
-
-export interface EditorPositionLike {
-  readonly line: number
-  readonly character: number
 }
 
 export interface EditorSelectionLike {
@@ -24,34 +21,11 @@ export interface TextEditorLike<S extends EditorSelectionLike = EditorSelectionL
   readonly selection: S
 }
 
-export interface FileReferenceTarget {
-  readonly fsPath: string
-  readonly relativePath: string
-}
-
-export type ComposerReferencePayload
-  = | {
-    readonly kind: 'file'
-    readonly files: readonly FileReferenceTarget[]
-  }
-  | {
-    readonly kind: 'quote'
-    readonly range: { start: EditorPositionLike, end: EditorPositionLike }
-    readonly fsPath: string
-    readonly relativePath: string
-    readonly startLine: number
-    readonly endLine: number
-    readonly code: string
-  }
-
 function toRelativePath(fsPath: string, workspaceRoot?: string): string {
   const normalizedFull = fsPath.replaceAll('\\', '/')
   if (!workspaceRoot)
     return normalizedFull
-  const rel = relative(workspaceRoot, fsPath)
-  if (!rel || rel.startsWith('..') || /^[a-z]:[\\/]|^\//i.test(rel))
-    return normalizedFull
-  return rel.replaceAll('\\', '/')
+  return relativePosixIfInside(workspaceRoot, fsPath) || normalizedFull
 }
 
 export function buildFileUriPayload(
@@ -61,16 +35,16 @@ export function buildFileUriPayload(
   const files: FileReferenceTarget[] = []
   const seen = new Set<string>()
   for (const uri of uris) {
-    if (uri.scheme !== 'file' || seen.has(uri.fsPath))
+    if (uri.scheme !== 'file' || seen.has(normalizePathKey(uri.fsPath)))
       continue
-    seen.add(uri.fsPath)
+    seen.add(normalizePathKey(uri.fsPath))
     files.push({
       fsPath: uri.fsPath,
       relativePath: toRelativePath(uri.fsPath, resolveWorkspaceRoot(uri)),
     })
   }
   if (files.length === 0)
-    throw new Error('请先选择本地文件。')
+    throw new Error(t.localFile)
   return { kind: 'file', files }
 }
 
@@ -82,7 +56,7 @@ export function buildEditorReferencePayload<S extends EditorSelectionLike>(
 ): ComposerReferencePayload {
   const { document, selection } = editor
   if (document.uri.scheme !== 'file')
-    throw new Error('请先选择本地文件。')
+    throw new Error(t.localFile)
 
   const fsPath = document.uri.fsPath
   const relativePath = toRelativePath(fsPath, workspaceRoot)

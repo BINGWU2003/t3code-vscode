@@ -1,30 +1,30 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useOpenInPreferredEditor } from '../t3-web/.cache/src/editorPreferences'
+import { useOpenInPreferredEditor } from '~/editorPreferences'
 
 const { preferredEditor, openInEditor } = vi.hoisted(() => ({
   preferredEditor: vi.fn(),
   openInEditor: vi.fn(async () => ({ _tag: 'Success' })),
 }))
 
-vi.mock('t3-sdk/contracts/auth', () => ({ AuthOrchestrationOperateScope: 'operate' }))
-vi.mock('t3-sdk/contracts/baseSchemas', async () => {
+vi.mock('@t3tools/contracts/auth', () => ({ AuthOrchestrationOperateScope: 'operate' }))
+vi.mock('@t3tools/contracts/baseSchemas', async () => {
   const Schema = await import('effect/Schema')
   return { EnvironmentId: Schema.String }
 })
-vi.mock('t3-sdk/contracts/editor', async () => {
+vi.mock('@t3tools/contracts/editor', async () => {
   const Schema = await import('effect/Schema')
   return { EDITORS: [], EditorId: Schema.String }
 })
-vi.mock('t3-sdk/client-runtime/state/runtime', () => ({ mapAtomCommandResult: (_, select) => select() }))
-vi.mock('t3-sdk/client-runtime/errors', () => ({}))
-vi.mock('t3-sdk/shared/fileLinks', () => ({}))
-vi.mock('t3-sdk/shared/markdownLinks', () => ({}))
+vi.mock('@t3tools/client-runtime/state/runtime', () => ({ mapAtomCommandResult: (_, select) => select() }))
+vi.mock('@t3tools/client-runtime/errors', () => ({}))
+vi.mock('@t3tools/shared/fileLinks', () => ({}))
+vi.mock('@t3tools/shared/markdownLinks', () => ({}))
 vi.mock('gt-react', () => ({ useMessages: vi.fn() }))
-vi.mock('../t3-web/.cache/src/hooks/useLocalStorage', () => ({ getLocalStorageItem: preferredEditor }))
-vi.mock('../t3-web/.cache/src/state/shell', () => ({ shellEnvironment: { openInEditor: {} } }))
-vi.mock('../t3-web/.cache/src/state/use-atom-command', () => ({ useAtomCommand: () => openInEditor }))
-vi.mock('../t3-web/.cache/src/state/session', () => ({ readEnvironmentScope: () => true }))
-vi.mock('../t3-web/.cache/src/state/clientHostEnvironment', () => ({ useIsClientHostEnvironment: id => id === 'local' }))
+vi.mock('~/hooks/useLocalStorage', () => ({ getLocalStorageItem: preferredEditor }))
+vi.mock('~/state/shell', () => ({ shellEnvironment: { openInEditor: {} } }))
+vi.mock('~/state/use-atom-command', () => ({ useAtomCommand: () => openInEditor }))
+vi.mock('~/state/session', () => ({ readEnvironmentScope: () => true }))
+vi.mock('~/state/clientHostEnvironment', () => ({ useIsClientHostEnvironment: id => id === 'local' }))
 
 beforeEach(() => {
   vi.clearAllMocks()

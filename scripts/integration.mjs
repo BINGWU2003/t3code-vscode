@@ -59,9 +59,9 @@ try {
   delete process.env.ELECTRON_RUN_AS_NODE
   await runTests({
     vscodeExecutablePath: process.env.VSCODE_TEST_EXE,
-    extensionDevelopmentPath: root,
+    extensionDevelopmentPath: process.env.T3_TEST_EXTENSION_PATH || root,
     extensionTestsPath: join(root, 'scripts/vscode-smoke.cjs'),
-    extensionTestsEnv: { T3_TEST_DIR: temp, T3_TEST_PORT: String(debug), T3CODE_HOME: home },
+    extensionTestsEnv: { T3_TEST_EDITOR_FIRST: process.env.T3_TEST_EDITOR_FIRST ?? '1', T3_TEST_DIR: temp, T3_TEST_PORT: String(debug), T3CODE_HOME: home },
     launchArgs: [project, '--disable-extensions', '--disable-telemetry', `--user-data-dir=${user}`, `--extensions-dir=${join(temp, 'extensions')}`, `--remote-debugging-port=${debug}`],
   })
 }

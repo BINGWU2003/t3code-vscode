@@ -1,10 +1,14 @@
 import fs from 'node:fs'
 
-export function composer(patch, output) {
+export function composer(patch, web) {
   const composer = 'components/chat/ChatComposer.tsx'
   patch('composerImport', composer, 'import type { ReviewCommentContext } from "../../reviewCommentContext";', `import type { ReviewCommentContext } from "../../reviewCommentContext";
-import { useVscodeComposerInsert } from "../../../../useVscodeComposerInsert";`)
+import { useVscodeComposerInsert } from "@vscode/useVscodeComposerInsert";`)
   patch('composerInsert', composer, '  const composerAttachmentMediaRow =', `  useVscodeComposerInsert({
+    draftKey: composerDraftTargetKey,
+    hasDraft: Boolean(prompt.trim() || composerImages.length || composerFiles.length ||
+      composerDraft.persistedAttachments.length || composerTerminalContexts.length ||
+      composerPreviewAnnotations.length || composerReviewComments.length || composerEnvironmentContexts.length),
     composerMountedRef, composerFormRef, gitCwd, isComposerCollapsedMobile,
     expandMobileComposer, focusComposer, insertComposerTextAtEndStable,
     addComment: (comment) => addComposerDraftReviewComment(composerDraftTarget, comment),
@@ -12,7 +16,7 @@ import { useVscodeComposerInsert } from "../../../../useVscodeComposerInsert";`)
 
   const composerAttachmentMediaRow =`)
   // Only composer quotes inserted by this extension opt into editor navigation.
-  const registry = `${output}/src/components/contextPresentationRegistry.ts`
+  const registry = `${web}/src/components/contextPresentationRegistry.ts`
   if (!/kind:\s*"review-comment",\s*capabilities:\s*\{\s*details:\s*"popover"/.test(fs.readFileSync(registry, 'utf8')))
     throw new Error(`Review upstream quote preview in ${registry}`)
   const presentation = 'components/composerContextPresentation.tsx'
@@ -33,14 +37,15 @@ import { useVscodeComposerInsert } from "../../../../useVscodeComposerInsert";`)
       <PopoverTrigger`, `  const gt = useGT();
   const [showPreview, setShowPreview] = useState(false);
   const quote = props.editorQuote;
-  const navigation = quote ? {
+  const host = window.t3Host;
+  const navigation = quote && host ? {
     open: showPreview,
     onOpenChange: (open: boolean) => {
       if (!open) {
         setShowPreview(false);
         return;
       }
-      void window.t3Host.openQuote(quote).then((opened: boolean) => setShowPreview(!opened));
+      void host.openQuote(quote).then((opened: boolean) => setShowPreview(!opened));
     },
   } : {};
   return (

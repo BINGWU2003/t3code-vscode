@@ -1,14 +1,16 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { useVscodeComposerInsert } from '../t3-web/useVscodeComposerInsert'
-import { useWorkspaceLanding } from '../t3-web/useWorkspaceLanding'
+import { useVscodeComposerInsert } from '../web/useVscodeComposerInsert'
+import { useWorkspaceLanding } from '../web/useWorkspaceLanding'
 
-vi.mock('../t3-web/.cache/src/state/environments', () => ({ useConnectedEnvironmentIds: () => ['local'] }))
-vi.mock('../t3-web/hostSdk', () => ({
+vi.mock('~/state/environments', () => ({ useConnectedEnvironmentIds: () => ['local'] }))
+vi.mock('@t3tools/shared/composerTrigger', () => ({
   serializeComposerFileLink: path => `@${path}`,
+}))
+vi.mock('@t3tools/client-runtime/state/thread-sort', () => ({
   sortThreads: threads => threads.toSorted((a, b) => b.updatedAt - a.updatedAt),
 }))
 vi.mock('react', () => ({ useEffectEvent: fn => fn, useEffect: fn => fn() }))
-vi.mock('../t3-web/.cache/src/reviewCommentContext', () => ({ buildFileReviewComment: input => input }))
+vi.mock('~/reviewCommentContext', () => ({ buildFileReviewComment: input => input }))
 
 afterEach(() => vi.unstubAllGlobals())
 

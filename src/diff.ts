@@ -3,6 +3,7 @@ import type { DiffPayload } from '../shared/protocol'
 import { randomUUID } from 'node:crypto'
 import { basename, isAbsolute, resolve } from 'node:path'
 import { commands, Uri, workspace } from 'vscode'
+import { t } from '../shared/i18n'
 
 const scheme = 't3code-diff'
 
@@ -21,7 +22,7 @@ export function createDiffProvider(ctx: ExtensionContext) {
       provideTextDocumentContent(uri) {
         const content = snapshots.get(uri.toString())
         if (content === undefined)
-          throw new Error('此差异快照已过期，请在 T3 中重新打开。')
+          throw new Error(t.diffExpired)
         return content
       },
     }),

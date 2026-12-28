@@ -1,11 +1,4 @@
-import fs from 'node:fs'
-
 export function connection(patch) {
-  patch('translations', 'i18n/locales.ts', '"../../gt.config.json"', '"../../../gt.config.json"')
-  // Tailwind skips ignored directories during automatic class detection.
-  patch('tailwind', 'index.css', '@import "tailwindcss";', '@import "tailwindcss";\n@source "./";')
-  if (fs.existsSync('upstream/t3code/packages/terminal-ghostty/src'))
-    patch('ghostty', 'index.css', '../../../packages/terminal-ghostty/src', '../../../packages/t3-sdk/src/terminal-ghostty/src')
   patch('externalLink', 'localApi.ts', '    openExternal: async (url) => {', `    openExternal: async (url) => {
         if (window.t3Host) return window.t3Host.openExternal(url);`)
   // Webviews need the same external opener as buttons for modified anchor clicks.

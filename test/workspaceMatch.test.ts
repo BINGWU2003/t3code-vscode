@@ -3,7 +3,7 @@ import {
   matchPathScore,
   matchWorkspaceProjectGroups,
   pickWorkspaceProject,
-} from '../t3-web/workspaceMatch.js'
+} from '../web/workspaceMatch'
 
 describe('workspaceMatch', () => {
   it('matches exact and subdirectory paths without false prefix collisions', () => {
@@ -59,7 +59,7 @@ describe('workspaceMatch', () => {
 })
 
 it('selects the deepest worktree even outside the project, without mixing checkouts', async () => {
-  const { workspaceChoices } = await import('../t3-web/workspaceMatch.js')
+  const { workspaceChoices } = await import('../web/workspaceMatch')
   const project = { environmentId: 'local', id: 'main', workspaceRoot: 'D:/repo' }
   const thread = { environmentId: 'local', projectId: 'main', worktreePath: 'D:/work/feature' }
   const main = { ...thread, worktreePath: null }
@@ -78,4 +78,13 @@ it('keeps matching worktree projects visible for each folder and excludes other 
   const threads = [{ environmentId: 'local', projectId: 'main', worktreePath: 'D:/work/feature' }]
   expect(matchWorkspaceProjectGroups(groups, ['D:/work/feature/src'], threads, 'local')).toEqual(['local'])
   expect(matchWorkspaceProjectGroups(groups, ['D:/app'], threads, 'local')).toEqual(['local'])
+})
+
+it('preserves POSIX case and roots while normalizing drive and UNC paths', () => {
+  expect(matchPathScore('/src/Foo', ['/src/foo'])).toBe(0)
+  expect(matchPathScore('/', ['/'])).toBeGreaterThan(0)
+  expect(matchPathScore('/', ['/src'])).toBeGreaterThan(0)
+  expect(matchPathScore('D:/', ['d:/code'])).toBeGreaterThan(0)
+  expect(matchPathScore('//Host/Repo', ['//host/repo/sub'])).toBeGreaterThan(0)
+  expect(matchPathScore('/repo', ['/repo/../elsewhere'])).toBe(0)
 })

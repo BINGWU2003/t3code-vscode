@@ -36,6 +36,6 @@
     "yaml"
   ],
   "i18n-ally.localesPaths": [
-    "t3-web/.cache/src/i18n"
+    "upstream/t3code/apps/web/src/i18n"
   ]
 }
