@@ -1,31 +1,31 @@
 # T3 Code VS Code 架构
 
-## 连接和视图
+## 设计边界
 
-`src/connection.ts` 发现本机服务或显式配置的服务器，按环境 ID 和服务来源从 SecretStorage 读取令牌。`src/index.ts` 组装各模块，`src/view.ts` 管理侧栏与编辑器的独立页面。渲染时为每页分配通道，将启动数据传给 `web/bridge.ts`。页面复用上游配对界面和 HTTP、WebSocket 客户端。网络不可用时 `connectionView.ts` 显示引导。远程文件保持在上游预览。
+扩展只连接已有 T3 服务，不启动、安装或管理 Agent。宿主（`src/`）负责 VS Code 能力，共享协议（`shared/`）独立于 VS Code API；会话、草稿、审批与项目状态由上游维护，原生能力不可用时安全回退上游。扩展/视图/命令 ID、快捷键、设置旧值与 SecretStorage 键保持向后兼容。
 
-正在进行的探测由两个视图共享。切换配置、开始配对或关闭全部视图会取消过期任务。凭据写入和删除按键顺序执行，每个异步步骤完成后核对当前连接。主环境确认在线后每 60 秒检查一次，未确认时每 6 秒检查一次，离线后按 2、4、8、16、30 秒退避。服务地址、身份和凭据均未变化时保留页面，由上游恢复 WebSocket。
+## 连接与视图
 
-## 双向请求
+- `src/connection.ts` 发现本机或配置服务，按环境 ID 与来源在 SecretStorage 顺序读写令牌，每个异步步骤后核对当前连接。双视图共享探测；切换配置、开始配对或关闭全部视图会取消过期任务。
+- 探测周期：主环境确认在线 60s，未确认 6s，离线按 2/4/8/16/30s 退避。服务地址、身份与凭据均未变时保留页面，由上游恢复 WebSocket。
+- `src/view.ts` 管理侧栏与编辑器独立页面并分配单页通道；网络不可用时 `web/connectionView.ts` 显示引导；远程文件始终留在上游预览。
+- `src/statusBar.ts` 与 `src/diagnostics.ts` 复用探测流程，按发现、环境、凭据与会话阶段反馈状态，只复制允许字段，不输出原始凭据或配对链接。
 
-`shared/protocol.ts` 定义事件、方法和参数校验。`shared/rpc.ts` 通过通道、方法和随机请求 ID 关联回复并检查结果类型，发送失败、超时和页面销毁都会清理等待项。配置和就绪状态用单向事件。每次重建页面都换通道。
+## 双向协议与交互
 
-- 页面请求宿主配对、选项目或打开文件。`src/router.ts` 独立核对本机服务和目录，不把 Webview 输入当成授权。
-- `src/referenceCommand.ts` 捕获编辑器选区，`src/insertTarget.ts` 等待视图事件。`web/runtime.ts` 为当前草稿注册临时目标 ID，切换草稿时更换。发送和接收时都校验目标，成功后才保存定位快照。
-- 添加项目沿用上游 appActivation。请求 ID 传入上游，complete 返回结果后才回复宿主。页面未准备好时立即返回错误。
+- `shared/protocol.ts` 与 `shared/rpc.ts` 通过通道、方法与随机请求 ID 校验双向请求与结果；发送失败、超时与页面销毁会清理等待项，每次重建页面轮换通道。配置与就绪状态使用单向事件。
+- 页面向宿主请求配对、选项目、打开文件或外链；`src/router.ts` 独立核对本机服务与目录，不把 Webview 输入当成授权。
+- **代码引用与定位**：`src/referenceCommand.ts` 捕获选区，`src/insertTarget.ts` 等待视图就绪；`web/runtime.ts` 为当前草稿注册临时目标 ID（切换草稿即更换），收发均校验目标。扩展插入的本机片段以 `vscode-` 为 ID 前缀，宿主在 `workspaceState` 保留最近 256 条定位记录（路径、选区与摘要）；点击先校验原选区，失配时仅接受摘要一致且唯一的卡片原文，否则回退 T3 Popover 预览。
+- **工作区与项目**：`src/workspaceController.ts` 共享双视图项目选择，自动添加失败后允许重试；添加项目沿用上游 `appActivation`（`complete` 返回后才回复宿主）；`autoOpenWorkspace` 控制未匹配目录的添加策略。
+- **文件、外链与 Git 差异**：`fileOpenMode` 默认 `auto`（工作区内文件在 VS Code 打开，目录与远程文件留 T3 预览，`vscode` 允许确认后打开工作区外本机文件）。`src/fileAccess.ts` 核对工作区与实际路径（Git 删除文件回溯到最近存在父目录）。`src/diff.ts` 仅比较上游快照（不读工作树代替历史版本，不执行审批），上限 2,000,000 UTF-16 代码单元、最多 32 份虚拟文档，关闭即释放。PR 与外部网页链接交由宿主打开，避免 Webview 依赖原生新标签页。
 
-`src/workspaceController.ts` 共享双视图的项目选择请求，自动添加失败后允许再次尝试。`shared/paths.ts` 仅做路径匹配，文件访问授权留在宿主。
+## Web 构建与升级不变量
 
-`auto` 在配置入口转换为 workspace，默认值为 auto。显式 preview 由上游处理，vscode 允许在确认后打开工作区外文件。`autoOpenWorkspace` 控制未匹配目录是否添加，自动匹配本身由上游页面与工作区 Hook 协作完成。
-
-## Web 构建边界
-
-[构建脚本](../scripts/build-web.mjs) 从锁定子模块的 `apps/web` 加载 Vite+ 和上游配置。静态资源、路由分包、翻译编译、Tailwind、Worker 和第三方许可证沿用上游实现。扩展提供 Webview 入口、相对资源路径、运行时服务地址和版本信息。Webview 由宿主生成 HTML，只加载 `assets/main.js` 和主样式表。
-
-[适配插件](../scripts/adapt.mjs) 让外部 Hook 从上游工作区解析依赖，按文件在内存中应用补丁。Vitest 共用相同的源码入口和插件。构建前后校验子模块提交和工作区，打包时检查所有补丁目标均已加载。升级与回滚见 [升级说明](upstream.md)。
-
-## 文件与连接
-
-`src/fileAccess.ts` 核对工作区与实际路径。Git 删除文件会回溯到最近存在的父目录。`src/diff.ts` 只负责比较上游加载的快照，不读工作树代替历史版本，也不执行审批。两个文本合计最多 2,000,000 个 UTF-16 代码单元，最多同时保留 32 份虚拟文档。关闭文档后移除对应内容。
-
-草稿定位先校验已有选区摘要，失配时用上游卡片文字核对摘要并搜索唯一匹配。工作区存储只保留原有定位元数据。视图焦点和指针事件更新最近使用的输入目标。`shared/i18n.ts` 根据 VS Code 界面语言选择中文或英文提示。`src/statusBar.ts` 提供状态入口，`src/diagnostics.ts` 只复制允许的状态字段。`t3code.status` 复用现有探测流程，按服务发现、环境读取、凭据读取和会话验证阶段提供提示，不展示原始凭据。
+- [build-web.mjs](../scripts/build-web.mjs) 从锁定的 `upstream/t3code/apps/web` 加载上游 Vite+ 配置，将入口替换为 `web/bridge.ts`，输出相对资源与 `dist/web/upstream.json`。宿主生成的 Webview HTML 只加载 `assets/main.js` 和主样式表。
+- [adapt.mjs](../scripts/adapt.mjs) 将 `~` 指向上游源码、`@vscode` 指向本地 `web/`，并通过 [audit.mjs](../scripts/patches/audit.mjs) 在内存中按顺序应用 [scripts/patches/](../scripts/patches/) 补丁（登记文件、唯一名称与匹配次数，失配或未进入构建即失败，用途见各补丁模块注释）。TanStack Router 对 `?tsr-split=` / `?tsr-shared=` 的二次请求复用原文件补丁，保留 Vite 对 `?raw` 与 `?url` 的处理。
+- 升级上游时需保持以下不变量：
+  - `upstream/t3code` 保持干净，版本基线以 [.t3code-release.json](../.t3code-release.json) 为准；
+  - [composer.mjs](../scripts/patches/composer.mjs) 强校验 `contextPresentationRegistry.ts` 中 `review-comment` 的 `details` 能力仍为 `popover`；
+  - `vscode-` 前缀与 `workspaceState` 256 条定位记录由 `src/editor.ts` 与卡片补丁两侧共同维护；
+  - [check-vsix.mjs](../scripts/check-vsix.mjs) 强校验入口、懒加载路由分包（`_chat.index` 与 `pair`）、两个 Ghostty WASM、Nerd Fonts 符号字体及第三方许可。
+- 升级与回滚流程见 [开发与发布指南](maintenance.md#同步上游)。

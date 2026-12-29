@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 
 export function composer(patch, web) {
+  // Bind host file/selection inserts to the active draft and reject stale targets.
   const composer = 'components/chat/ChatComposer.tsx'
   patch('composerImport', composer, 'import type { ReviewCommentContext } from "../../reviewCommentContext";', `import type { ReviewCommentContext } from "../../reviewCommentContext";
 import { useVscodeComposerInsert } from "@vscode/useVscodeComposerInsert";`)
@@ -28,6 +29,7 @@ import { useVscodeComposerInsert } from "@vscode/useVscodeComposerInsert";`)
           : undefined
       }
       details={<ComposerReviewCommentDetails comment={props.record} />}`)
+  // Let VS Code jump to local quote chips first and fall back to the popover preview on failure.
   const chipParts = 'components/contextChipParts.tsx'
   patch('chipImport', chipParts, 'import { useGT } from "gt-react";', 'import { useState } from "react";\nimport { useGT } from "gt-react";')
   patch('chipSignature', chipParts, 'export function ContextChipPopover(props: {', 'export function ContextChipPopover(props: {\n  editorQuote?: { id: string; snippet: string } | undefined;')

@@ -12,6 +12,7 @@ export function integration(patch) {
                         openDiffFile(path);
                       }
                     }`)
+  // Open local files in the current VS Code window when preferred editor is VS Code.
   patch('editorImport', 'editorPreferences.ts', 'import { readEnvironmentScope } from "./state/session";', `import { readEnvironmentScope } from "./state/session";
 import { useIsClientHostEnvironment } from "./state/clientHostEnvironment";`)
   patch('editorPreference', 'editorPreferences.ts', '  const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {', `  const isClientHost = useIsClientHostEnvironment(environmentId);
@@ -21,10 +22,12 @@ import { useIsClientHostEnvironment } from "./state/clientHostEnvironment";`)
       return AsyncResult.success(editor);
     }`)
 
+  // Sync upstream theme with VS Code body classes instead of system media queries.
   patch('themeInitial', 'hooks/useTheme.ts', 'window.matchMedia(MEDIA_QUERY).matches', 'document.body.matches(".vscode-dark, .vscode-high-contrast")')
   patch('themeSubscribe', 'hooks/useTheme.ts', 'mq?.addEventListener("change", handleSystemAppearanceChange);', 'const observer = new MutationObserver(handleSystemAppearanceChange); observer.observe(document.body, {attributes:true,attributeFilter:["class"]});')
   patch('themeCleanup', 'hooks/useTheme.ts', 'mq?.removeEventListener("change", handleSystemAppearanceChange);', 'observer.disconnect();')
 
+  // Display extension, bundled T3 Web, commit, and channel info on the About settings page.
   patch('versionInfo', 'components/settings/AboutVersionTitle.tsx', '  const gt = useGT();', `  const gt = useGT();
   const info = import.meta.env.T3_BUILD;
   const details = [
@@ -46,13 +49,16 @@ import { useIsClientHostEnvironment } from "./state/clientHostEnvironment";`)
   // Project creation may outlast a change of draft or route. Check again before opening the thread.
   patch('workspaceNavigation', 'hooks/useOpenLocalWorkspace.ts', '        return openThread(projectRef);', `        if (window.t3Host && !window.t3Host.runtime.canOpenThread(request)) return Promise.resolve(null);
         return openThread(projectRef);`)
+  // Mount workspace sync alongside upstream desktop app activation.
   patch('workspaceImport', 'components/desktop/DesktopAppActivationCoordinator.tsx', 'import { useOpenLocalWorkspace }', 'import { useWorkspaceSync } from "@vscode/useWorkspaceSync";\nimport { useOpenLocalWorkspace }')
   patch('workspaceActivation', 'components/desktop/DesktopAppActivationCoordinator.tsx', '  const processRequest = useEffectEvent(', '  useWorkspaceSync(ready);\n  const processRequest = useEffectEvent(')
+  // Route local chat file links (excluding directories) through fileOpenMode, falling back to T3 preview.
   patch('chatFile', 'components/ChatMarkdown.tsx', '        onOpenInPanel={(path, isDirectory) => openFileInPanel(fileLinkMeta, path, isDirectory)}', `        onOpenInPanel={async (path, isDirectory) => {
           if (!isDirectory && isClientHost && await window.t3Host?.openChatFile(
             environmentId, async () => markdownFileEditorTarget(fileLinkMeta, await resolveHostPath()), cwd,
           )) return;
           openFileInPanel(fileLinkMeta, path, isDirectory);
         }}`)
+  // Expose workspace revision and visible threads for sidebar scope filtering in workspace.mjs.
   patch('sidebarImport', 'components/Sidebar.tsx', 'import { useSearchQueryHistoryStore }', 'import { useWorkspaceRevision } from "@vscode/useWorkspaceSync";\nimport { useVisibleThreadShells } from "../state/entities";\nimport { useSearchQueryHistoryStore }')
 }

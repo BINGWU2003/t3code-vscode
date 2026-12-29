@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 
 export function workspace(patch, web) {
+  // Prioritize resuming an unsettled top-level thread for the active VS Code workspace on landing.
   const landing = 'routes/_chat.index.tsx'
   const landingSource = fs.readFileSync(`${web}/src/${landing}`, 'utf8')
   // Older releases inline the sorted list; v0.1.18+ delegates to pickHomeProject. Preserve startup gates.
@@ -46,6 +47,7 @@ import { useWorkspaceLanding } from "@vscode/useWorkspaceLanding";`)
       return;
     }`)
   patch('workspaceDependencies', landing, '  }, [attempt, handleNewThread, mostRecentProject]);', '  }, [attempt, handleNewThread, latestWorkspaceThread, mostRecentProject, router]);')
+  // Sync sidebar project scope to VS Code workspace folders unless manually overridden.
   patch('scopeKeys', 'components/Sidebar.tsx', `  const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);`, `  const storeProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setStoreProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);

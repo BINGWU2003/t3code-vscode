@@ -1,4 +1,5 @@
 export function connection(patch) {
+  // Route external URLs, PR links, and markdown web links through the VS Code host.
   patch('externalLink', 'localApi.ts', '    openExternal: async (url) => {', `    openExternal: async (url) => {
         if (window.t3Host) return window.t3Host.openExternal(url);`)
   // Webviews need the same external opener as buttons for modified anchor clicks.
@@ -10,8 +11,10 @@ export function connection(patch) {
               )`)
   patch('markdownClick', 'components/ChatMarkdown.tsx', '                (isElectron && (event.altKey || isLocalEditorFileHref(href))) ||', `                (window.t3Host && faviconHost !== null) ||
                 (isElectron && (event.altKey || isLocalEditorFileHref(href))) ||`)
+  // Wire host app activation and force hash routing inside the VS Code webview.
   patch('activation', 'components/desktop/DesktopAppActivationCoordinator.tsx', '  const activation = window.desktopBridge?.appActivation;', '  const activation = window.t3Host?.appActivation ?? window.desktopBridge?.appActivation;')
   patch('router', 'appInit.tsx', 'getRouter(isElectron ? createHashHistory() : createBrowserHistory())', 'getRouter(createHashHistory())')
+  // Supply bearer auth and host-managed pairing, reloading via host instead of window.location.
   patch('environment', 'environments/primary/desktopAuth.ts', 'const bridge = typeof window === "undefined" ? undefined : window.desktopBridge;', 'if (typeof window !== "undefined" && window.t3Host) return Promise.resolve(window.t3Host.token);\n  const bridge = typeof window === "undefined" ? undefined : window.desktopBridge;')
   patch('httpAuth', 'environments/primary/httpLayer.ts', 'window.desktopBridge !== undefined ||', 'window.t3Host || window.desktopBridge !== undefined ||')
   patch('authGate', 'environments/primary/auth.ts', `  resolvedAuthenticatedGateState = null;
@@ -24,6 +27,7 @@ export function connection(patch) {
   }
   await waitForAuthenticatedSessionAfterBootstrap();`)
   patch('pairReload', 'routes/pair.tsx', '        window.location.reload();', '        if (window.t3Host) window.t3Host.reload();\n        else window.location.reload();')
+  // Mask token input and reject full pairing URLs so server origin and token stay separate.
   patch('pairToken', 'environments/primary/auth.ts', '  return getPairingTokenFromUrl(new URL(window.location.href));', '  if (window.t3Host) return null;\n  return getPairingTokenFromUrl(new URL(window.location.href));')
   patch('hostedPairing', 'hostedPairing.ts', '  const host = url.searchParams.get("host")?.trim() ?? "";', '  if (window.t3Host) return null;\n  const host = url.searchParams.get("host")?.trim() ?? "";')
   const pairingSurface = 'components/auth/PairingRouteSurface.tsx'
