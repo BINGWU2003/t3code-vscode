@@ -9,7 +9,8 @@
 1. [setup-upstream.mjs](../scripts/setup-upstream.mjs) 校验上游版本、两份 README 徽章和许可证，使用 Corepack 在子模块安装构建依赖。
 2. [build-web.mjs](../scripts/build-web.mjs) 加载上游 `apps/web/vite.config.ts`，将浏览器 HTML 入口替换为 `web/bridge.ts`，固定主脚本名称，使用相对资源路径和宿主动态提供的服务地址。
 3. [adapt.mjs](../scripts/adapt.mjs) 将 `~` 指向上游 Web 源码，`@vscode` 指向本地适配层。桥接和测试共用上游工作区的依赖解析规则。[补丁审计](../scripts/patches/audit.mjs) 在内存中按顺序应用替换，检查名称、目标文件、匹配次数与构建中的模块加载记录。
-4. 上游插件生成第三方许可证清单。扩展额外收集 Ghostty、Nerd Fonts 和 Pierre Words 许可及声明，并生成 `dist/web/upstream.json`。
+4. TanStack Router 会再次请求带 `?tsr-split=` 或 `?tsr-shared=` 的路由源码。补丁加载器为这些请求复用原文件的补丁，保留 Vite 对 `?raw` 和 `?url` 的处理。升级时检查路由查询参数和分包名称，[VSIX 校验](../scripts/check-vsix.mjs) 会检查首页分包的工作区线程选择和配对分包的宿主重载逻辑。
+5. 上游插件生成第三方许可证清单。扩展额外收集 Ghostty、Nerd Fonts 和 Pierre Words 许可及声明，并生成 `dist/web/upstream.json`。
 
 ## 上游补丁清单
 

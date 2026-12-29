@@ -19,7 +19,9 @@ export function createAudit(web) {
   }
 
   function load(id) {
-    const key = id.replaceAll('\\', '/')
+    // TanStack Router compiles lazy routes from a second request for the same source.
+    // Leave other Vite requests (e.g. ?raw and ?url) to their own loaders.
+    const key = id.replaceAll('\\', '/').replace(/\?tsr-(?:split|shared)=[^&?]+$/, '')
     if (files.has(key)) {
       loaded.add(key)
       return files.get(key)
