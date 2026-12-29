@@ -23,6 +23,13 @@ for (const name of ['third-party-licenses.json', 'LICENSE.pierre-words', 'NOTICE
 const assets = Object.keys(zip).filter(name => name.startsWith('extension/dist/web/assets/'))
 for (const pattern of [/\/main-[^/]+\.css$/, /\/ghostty-vt-[^/]+\.wasm$/, /\/ghostty-write-pty-[^/]+\.wasm$/, /\/SymbolsNerdFontMono-Regular-[^/]+\.woff2$/])
   assert(assets.some(name => pattern.test(name)), `Missing Webview asset: ${pattern}`)
+// The eager route can pass patch auditing while the lazy component uses upstream code.
+const chunks = JSON.parse(strFromU8(entry('dist/web/.vite/manifest.json')))
+for (const [route, marker] of [['_chat.index', 'latestWorkspaceThread'], ['pair', 'window.t3Host.reload(']]) {
+  const chunk = chunks[`src/routes/${route}.tsx?tsr-split=component`]?.file
+  assert(chunk, `Missing route component: ${route}`)
+  assert(strFromU8(entry(`dist/web/${chunk}`)).includes(marker), `Missing route patch in ${chunk}: ${marker}`)
+}
 for (const name of readdirSync('dist/web', { recursive: true, withFileTypes: true })) {
   if (!name.isFile())
     continue
