@@ -6,7 +6,7 @@ import path from 'node:path'
 import process from 'node:process'
 import test from 'node:test'
 import { badge, buildInfo } from './build-info.mjs'
-import { recent, update, validateRelease } from './update-upstream.mjs'
+import { checkCandidate, probe, recent, tagCommit, update, validateRelease } from './update-upstream.mjs'
 import { currentRelease, git, lock, upstream } from './upstream.mjs'
 
 const sha = 'a'.repeat(40)
@@ -113,4 +113,29 @@ test('build metadata follows the packaged versions and rejects malformed release
   assert.ok(badge(info).includes('/releases/tag/v0.1.16'))
   write(lock, { ...info, commit: 'invalid' })
   assert.throws(() => buildInfo(temp), /锁定记录/)
+})
+
+test('probe peels annotated tags and verifies lock before checking latest', async () => {
+  const pin = validateRelease(release, release.tag_name, sha)
+  const ref = `refs/tags/${pin.tag}`
+  const other = 'b'.repeat(40)
+  assert.equal(tagCommit(`${other}\t${ref}\n${sha}\t${ref}^{}\n`, pin.tag), sha)
+  assert.equal(tagCommit(`${sha}\t${ref}`, pin.tag), sha)
+  assert.throws(() => tagCommit(`${sha}\t${ref}^{}`, pin.tag))
+  let calls = 0
+  const latest = () => {
+    calls++
+    return release
+  }
+  await assert.rejects(probe(pin, other, () => pin, latest))
+  await assert.rejects(probe(pin, sha, () => ({ ...pin, commit: other }), latest))
+  await assert.rejects(probe(pin, sha, () => ({ ...pin, releasedAt: 'changed' }), latest))
+  assert.equal(calls, 0)
+  assert.deepEqual(await probe(pin, sha, () => pin, latest), { tag: pin.tag, changed: false })
+  await assert.rejects(probe(pin, sha, () => pin, () => ({ ...release, target_commitish: other })))
+  await assert.rejects(probe(pin, sha, () => pin, () => ({ ...release, prerelease: true })))
+  assert.deepEqual(await probe(pin, sha, () => pin, () => ({ ...release, tag_name: 'v0.1.19' })), { tag: 'v0.1.19', changed: true })
+  const checks = []
+  checkCandidate(cmd => checks.push(cmd))
+  assert.deepEqual(checks, ['pnpm setup:upstream', 'pnpm typecheck', 'pnpm build', 'pnpm test'])
 })

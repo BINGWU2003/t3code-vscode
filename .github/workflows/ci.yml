@@ -2,46 +2,116 @@ name: CI
 
 on:
   workflow_call:
+    inputs:
+      commit:
+        type: string
+      original:
+        type: string
+    outputs:
+      artifact-id:
+        value: ${{ jobs.linux.outputs.artifact-id }}
+      sha256:
+        value: ${{ jobs.linux.outputs.sha256 }}
   pull_request:
     branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 4 * * 1'
 
 permissions:
   contents: read
+
+concurrency:
+  group: t3-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'schedule' && '["macos-15"]' || '["windows-latest","macos-15-intel"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          submodules: recursive
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm setup:upstream
-      - if: runner.os == 'Linux'
-        run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - if: runner.os != 'Linux'
-        run: pnpm build
-      - if: runner.os == 'Linux'
+      - &checkout
+          uses: actions/checkout@v5
+          with:
+            ref: ${{ inputs.commit || github.sha }}
+            fetch-depth: 1
+            submodules: recursive
+            persist-credentials: false
+      - &pnpm
+          uses: pnpm/action-setup@v6
+      - &node
+          uses: actions/setup-node@v5
+          with:
+            node-version: 24
+            cache: pnpm
+            cache-dependency-path: |
+              pnpm-lock.yaml
+              upstream/t3code/pnpm-lock.yaml
+      - &install
+          run: pnpm install --frozen-lockfile
+      - &setup
+          run: pnpm setup:upstream
+      - &types
+          run: pnpm typecheck
+      - &tests
+          run: pnpm test
+      - run: pnpm build
+
+  linux:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *setup
+      - run: pnpm lint
+      - *types
+      - *tests
+      - if: inputs.original == ''
         run: pnpm ext:package
+      - name: Fetch the previously published VSIX for retry
+        if: inputs.original != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGINAL: ${{ inputs.original }}
+        run: |
+          version=$(jq -er .version package.json)
+          vsix="t3code-vscode-$version.vsix"
+          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern "$vsix"
+          echo "$ORIGINAL  $vsix" | sha256sum --check
+      - if: inputs.original != ''
+        run: pnpm build && pnpm check:vsix
+      - name: Fingerprint the VSIX
+        id: package
+        run: |
+          vsix="t3code-vscode-$(jq -er .version package.json).vsix"
+          sha256sum "$vsix" > "$RUNNER_TEMP/vsix.sha256"
+          echo "sha256=$(cut -d ' ' -f 1 "$RUNNER_TEMP/vsix.sha256")" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/vsix.sha256" >> "$GITHUB_STEP_SUMMARY"
+          echo "VSIX=$vsix" >> "$GITHUB_ENV"
       - name: Run isolated desktop integration with the pinned T3 CLI
-        if: runner.os == 'Linux'
         run: |
           version=$(node -p "require('./.t3code-release.json').tag.slice(1)")
           npm install --prefix "$RUNNER_TEMP/t3-cli" "t3@$version"
           export T3_TEST_CLI="$RUNNER_TEMP/t3-cli/node_modules/.bin/t3"
-          unzip -q ./*.vsix 'extension/*' -d "$RUNNER_TEMP/packaged"
+          unzip -q "$VSIX" 'extension/*' -d "$RUNNER_TEMP/packaged"
           export T3_TEST_EXTENSION_PATH="$RUNNER_TEMP/packaged/extension"
           T3_TEST_EDITOR_FIRST=1 xvfb-run -a pnpm test:integration
           T3_TEST_EDITOR_FIRST=0 xvfb-run -a pnpm test:integration
+          sha256sum --check "$RUNNER_TEMP/vsix.sha256"
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: t3-vsix-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.VSIX }}
+          if-no-files-found: error

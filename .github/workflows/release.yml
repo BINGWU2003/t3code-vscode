@@ -3,13 +3,56 @@ name: GitHub Release and extension marketplaces
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full merge SHA of an already released Changesets PR (run from main)
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  version:
+  detect:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.detect.outputs.version }}
+      commit: ${{ steps.detect.outputs.commit }}
+      original: ${{ steps.detect.outputs.original }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - &node
+          uses: actions/setup-node@v5
+          with:
+            node-version: 24
+            package-manager-cache: false
+      - id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          RELEASE_COMMIT: ${{ inputs.commit }}
+        run: node scripts/release.mjs detect
+
+  checks:
+    needs: detect
+    uses: ./.github/workflows/ci.yml
+    with:
+      commit: ${{ needs.detect.outputs.commit }}
+      original: ${{ needs.detect.outputs.original }}
+
+  version:
+    needs: [detect, checks]
+    if: github.event_name == 'push' && needs.detect.outputs.version == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       pull-requests: write
@@ -23,8 +66,16 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Check main immediately before updating the version PR
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "sha=$current" >> "$GITHUB_OUTPUT"
       - uses: changesets/action@v2
+        if: steps.head.outputs.sha == github.sha
         with:
           version-script: pnpm version:packages
           pr-title: 'chore: release VS Code extension'
@@ -32,103 +83,79 @@ jobs:
           create-github-releases: false
           push-git-tags: false
 
-  checks:
-    uses: ./.github/workflows/ci.yml
   release:
-    needs: checks
+    needs: [detect, checks]
+    if: needs.detect.outputs.version != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: release-${{ needs.detect.outputs.version }}
     outputs:
-      version: ${{ steps.bump.outputs.version }}
+      version: ${{ needs.detect.outputs.version }}
+      commit: ${{ needs.detect.outputs.commit }}
       sha256: ${{ steps.publish.outputs.sha256 }}
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
-          submodules: recursive
-      - name: Detect version bump
-        id: bump
+          # Manual retries read metadata from the earlier merge, using today's validation code.
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
+          persist-credentials: false
+      - *node
+      - name: Require the exact Linux artifact
         env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          previous=$(git show "$BEFORE:package.json" | jq -r .version)
-          version=$(jq -r .version package.json)
-          if [[ "$version" != "$previous" ]]; then
-            echo "version=$version" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: pnpm/action-setup@v6
-        if: steps.bump.outputs.version
-      - uses: actions/setup-node@v5
-        if: steps.bump.outputs.version
+          ID: ${{ needs.checks.outputs.artifact-id }}
+        run: '[[ "$ID" =~ ^[1-9][0-9]*$ ]]'
+      - uses: actions/download-artifact@v8
         with:
-          node-version: 24
-          cache: pnpm
-      - name: Verify and package VSIX
-        if: steps.bump.outputs.version
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm setup:upstream
-          pnpm typecheck
-          pnpm test
-          pnpm ext:package
-      - name: Publish VSIX to GitHub Releases
-        id: publish
-        if: steps.bump.outputs.version
+          artifact-ids: ${{ needs.checks.outputs.artifact-id }}
+          merge-multiple: true
+          path: tested
+      - id: publish
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.bump.outputs.version }}
-        run: |
-          awk -v heading="## $VERSION" '/^## / { show = ($0 == heading) } show' CHANGELOG.md > notes.md
-          test -s notes.md
-          unzip -p "t3code-vscode-$VERSION.vsix" extension/dist/web/upstream.json > upstream.json
-          jq -e --arg version "$VERSION" '.extensionVersion == $version and .channel == "stable"' upstream.json
-          jq -r '"\nExtension v\(.extensionVersion) · [T3 Web \(.tag)](https://github.com/\(.repository)/releases/tag/\(.tag)) · [\(.commit[:8])](https://github.com/\(.repository)/commit/\(.commit)) · Stable"' upstream.json >> notes.md
-          vsix="t3code-vscode-$VERSION.vsix"
-          echo "sha256=$(sha256sum "$vsix" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          gh release create "v$VERSION" "$vsix" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md
+          COMMIT: ${{ needs.detect.outputs.commit }}
+          VERSION: ${{ needs.detect.outputs.version }}
+          ORIGINAL: ${{ needs.detect.outputs.original }}
+          SHA256: ${{ needs.checks.outputs.sha256 }}
+        run: node scripts/release.mjs publish
 
   marketplace:
     name: Publish to VS Code Marketplace
     needs: release
-    if: needs.release.outputs.version != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: marketplace-${{ needs.release.outputs.version }}
     permissions:
       contents: read
       id-token: write
-    env:
+    env: &package
       VSIX: t3code-vscode-${{ needs.release.outputs.version }}.vsix
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --filter t3code-vscode --frozen-lockfile --ignore-scripts
-      - &download-vsix
-          name: Download and verify the GitHub Release asset
-          env:
-            GH_TOKEN: ${{ github.token }}
-            VERSION: ${{ needs.release.outputs.version }}
-            SHA256: ${{ needs.release.outputs.sha256 }}
-          run: |
-            gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$VSIX"
-            echo "$SHA256  $VSIX" | sha256sum --check
+      - *node
+      - name: Verify release tag, commit and original VSIX
+        env: &original
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.release.outputs.commit }}
+          VERSION: ${{ needs.release.outputs.version }}
+          SHA256: ${{ needs.release.outputs.sha256 }}
+        run: node scripts/release.mjs download
       - name: Publish VSIX with Trusted Publishing
-        run: pnpm ext:publish "$VSIX" --oidc --skip-duplicate
+        run: |
+          npm install --prefix "$RUNNER_TEMP/market" --ignore-scripts --no-audit --no-fund @vscode/vsce@4.1.1
+          "$RUNNER_TEMP/market/node_modules/.bin/vsce" publish --packagePath "$VSIX" --oidc --skip-duplicate
 
   open-vsx:
     name: Publish to Open VSX
     needs: release
-    if: needs.release.outputs.version != ''
     runs-on: ubuntu-latest
-    env:
-      VSIX: t3code-vscode-${{ needs.release.outputs.version }}.vsix
+    timeout-minutes: 10
+    concurrency: open-vsx-${{ needs.release.outputs.version }}
+    env: *package
     steps:
-      - *download-vsix
       - name: Check publishing credentials
         id: auth
         env:
@@ -139,14 +166,22 @@ jobs:
           else
             echo "::notice::OVSX_PAT is not configured. Skipping publication."
           fi
+      - uses: actions/checkout@v5
+        if: steps.auth.outputs.enabled
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v5
         if: steps.auth.outputs.enabled
         with:
           node-version: 24
           package-manager-cache: false
+      - name: Verify release tag, commit and original VSIX
+        if: steps.auth.outputs.enabled
+        env: *original
+        run: node scripts/release.mjs download
       - name: Install Open VSX CLI
         if: steps.auth.outputs.enabled
-        run: npm install --ignore-scripts --no-audit --no-fund ovsx@1.5.0
+        run: npm install --prefix "$RUNNER_TEMP/open" --ignore-scripts --no-audit --no-fund ovsx@1.5.0
       - name: Publish VSIX to Open VSX
         if: steps.auth.outputs.enabled
         env:
@@ -156,7 +191,7 @@ jobs:
           status=$(curl -sS -o /dev/null -w '%{http_code}' "https://open-vsx.org/api/$publisher")
           case "$status" in
             200) ;;
-            404) ./node_modules/.bin/ovsx create-namespace "$publisher" ;;
+            404) "$RUNNER_TEMP/open/node_modules/.bin/ovsx" create-namespace "$publisher" ;;
             *) echo "::error::Open VSX namespace lookup failed (HTTP $status)"; exit 1 ;;
           esac
-          ./node_modules/.bin/ovsx publish "$VSIX" --skip-duplicate
+          "$RUNNER_TEMP/open/node_modules/.bin/ovsx" publish "$VSIX" --skip-duplicate

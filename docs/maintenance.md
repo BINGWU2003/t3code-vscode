@@ -50,7 +50,13 @@ pnpm ext:package
 - 脚本校验 GitHub Release/tag 与锁定记录，自动切换子模块、更新两份 README 徽章与 `LICENSE.t3code`，并执行安装、构建和测试；失败时自动还原。可设 `GITHUB_TOKEN` 提高 API 限额。
 - 适配失配时对照 [架构说明 — Web 构建与升级不变量](architecture.md#web-构建与升级不变量) 检查上游 Vite+ 配置、路由分包与 [scripts/patches/](../scripts/patches/)。
 - 升级后一起核对并提交子模块指针、`.t3code-release.json`、两份 README 与 `LICENSE.t3code`，与发布提交分开。回滚已提交升级使用同一命令选回原正式版并重新验证。
-- [upstream.yml](../.github/workflows/upstream.yml) 每日只读检查最新上游正式版兼容性，不自动提交。
+- [upstream.yml](../.github/workflows/upstream.yml) 每日先核对 gitlink、锁文件、远端 tag 解引用后的提交、正式 Release 的目标和发布时间。锁定记录漂移时直接失败。最新稳定版未变时跳过子模块、依赖与构建。手动运行选中 `force` 可在版本相同时执行安装、类型检查、构建和测试。检查只读访问远端，变更仅在临时运行器内生效。
+
+## 持续集成
+
+[ci.yml](../.github/workflows/ci.yml) 响应面向 main 的 PR 和手动检查。main 推送由发布流程调用一次。只有同一 PR 的旧运行会被取消。日常门禁覆盖 Ubuntu、Windows 和 macos-15-intel，每周另在 macos-15 ARM64 上检查锁定版。浅检出保留完整子模块文件，按需取锁定 tag。Corepack 按上游锁定的 pnpm 版本过滤安装，保留许可与徽章检查。
+
+Windows 和 macOS 跑类型检查、单测及完整构建。Linux 另跑 lint，首次只打一次 VSIX。记录 SHA-256 后解压，用锁定的 T3 CLI 依次跑编辑器优先、侧栏优先两轮桌测。再次核对摘要后按运行和尝试编号上传。工作流只传递产物 ID 和 VSIX 文件摘要。可在本地执行 `actionlint` 和 `pnpm test` 检查 YAML 与发布脚本的回归用例。
 
 ## 发布
 
@@ -64,21 +70,17 @@ pnpm ext:package
 
 ### 常规发版
 
-1. 运行 `pnpm changeset`，选择 `t3code-vscode` 与版本级别，提交生成的 `.changeset/*.md`；
-2. 合并自动创建的版本 PR 后，`release.yml` 自动打包并发布到 GitHub Releases、VS Code Marketplace 与 Open VSX；
-3. 若单个市场失败，修复凭据后在对应 Actions 运行点击 **Re-run failed jobs**，无需重新打包或改版本号。
+发布检查递归读取合并提交的 `.changeset`，以 NUL 分隔路径，含中文或换行符的文件名也参与检查。
 
-### 手动兜底发布
+1. 运行 `pnpm changeset`，提交生成的 `.changeset/*.md`。三平台 CI 通过后，Changesets 在更新版本 PR 前再次确认 main 仍指向本次推送。
+2. 合并同仓 `changeset-release/main` 到 main。[release.mjs](../scripts/release.mjs) 核对合并提交、稳定版本严格递增、无遗留 changeset、更新日志首节和上游锁定信息。
+3. 三平台通过后，发布任务按版本串行，按产物 ID 下载已桌测的包，复核 SHA-256、扩展清单和完整的 `dist/web/upstream.json`。GitHub Release 指向原提交，说明中记录 `SHA256`。两个市场并行下载并复核原包，跳过已发布版本。仅 Marketplace 获得 OIDC 权限。Open VSX 未配置令牌时提示跳过，命名空间仅在查询返回 404 时创建。
 
-每个版本号只能发布一次。先执行 `pnpm ext:package` 并完成手工验收，再发布同一份 VSIX：
+### 失败重试与手动补发
 
-```powershell
-$manifest = Get-Content -Raw package.json | ConvertFrom-Json
-$vsix = "./$($manifest.name)-$($manifest.version).vsix"
-pnpm ext:publish $vsix
-# 可选：手动发布到 Open VSX（需先设置 $env:OVSX_PAT）
-# npx ovsx publish $vsix -p $env:OVSX_PAT
-```
+- 市场失败后修复凭据或服务问题，在原运行选择 **Re-run failed jobs**。失败的市场会重新核对标签、Release、原提交和摘要。
+- 已有正式 Release 时，也可在 main 上手动运行 `release.yml`，在 `commit` 填写原版本 PR 的完整 40 位合并 SHA。流程再次验证 PR 和版本，按原提交跑三平台检查，Linux 对原 Release 包校验并桌测，不重打包。
+- 首次发布尚未创建 Release 时，重试原推送流程。标签冲突、草稿、预发布、缺失或无效的正式发布时间、缺包、缺少原始摘要或摘要不一致均会阻止补发。不要移动标签、覆盖资产或用本地新包补发。旧版 Release 缺少摘要时需走新的版本 PR。
 
 ## 文档同步项
 

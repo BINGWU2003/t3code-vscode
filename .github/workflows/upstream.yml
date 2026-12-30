@@ -4,36 +4,56 @@ on:
   schedule:
     - cron: '23 6 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Build even when the latest stable release matches the pin
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      changed: ${{ steps.release.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/update-upstream.mjs --probe
+
   compatibility:
+    needs: probe
+    if: needs.probe.outputs.changed == 'true' || inputs.force
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           submodules: recursive
           persist-credentials: false
-      - name: Find latest stable release
-        id: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag=$(gh api repos/pingdotgg/t3code/releases/latest --jq '.tag_name')
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Checking $tag against $(jq -r .tag .t3code-release.json)" >> "$GITHUB_STEP_SUMMARY"
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            upstream/t3code/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - name: Install upstream dependencies, build and test the candidate
         env:
-          TAG: ${{ steps.release.outputs.tag }}
-        run: pnpm update:upstream --tag "$TAG"
+          TAG: ${{ needs.probe.outputs.tag }}
+        run: pnpm update:upstream --tag "$TAG" --force
