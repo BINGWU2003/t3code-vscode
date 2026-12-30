@@ -2,7 +2,10 @@ import fs from 'node:fs'
 import { json, lock, stable } from './upstream.mjs'
 
 export function buildInfo(root) {
-  const release = json(`${root}/${lock}`)
+  return releaseInfo(json(`${root}/${lock}`), json(`${root}/package.json`).version)
+}
+
+export function releaseInfo(release, extensionVersion) {
   if (!stable.test(release.tag)
     || !/^[a-f0-9]{40}$/.test(release.commit) || !Number.isFinite(Date.parse(release.releasedAt))) {
     throw new Error('无效的上游正式版锁定记录')
@@ -11,7 +14,7 @@ export function buildInfo(root) {
     ...release,
     repository: 'pingdotgg/t3code',
     channel: 'stable',
-    extensionVersion: json(`${root}/package.json`).version,
+    extensionVersion,
   }
 }
 

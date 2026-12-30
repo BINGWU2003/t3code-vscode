@@ -3,9 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
-import { cancel, confirm, isCancel, select } from '@clack/prompts'
 import { refreshBadge } from './build-info.mjs'
-import { currentRelease, git, lock, replaceOutputs, stable, upstream } from './upstream.mjs'
+import { currentRelease, git, json, lock, replaceOutputs, stable, upstream } from './upstream.mjs'
 
 const repo = 'pingdotgg/t3code'
 const remote = 'https://github.com/pingdotgg/t3code.git'
@@ -54,9 +53,34 @@ async function resolveRelease(tag) {
     throw new Error('只支持稳定版 vX.Y.Z')
   const release = await github(`/releases/tags/${tag}`)
   const ref = `refs/tags/${tag}`
-  const refs = git('ls-remote', '--exit-code', remote, ref, `${ref}^{}`).split('\n')
-  const commit = (refs.find(line => line.endsWith('^{}')) ?? refs[0]).split('\t')[0]
-  return validateRelease(release, tag, commit)
+  const refs = execFileSync('git', ['ls-remote', '--exit-code', remote, ref, `${ref}^{}`], { encoding: 'utf8' })
+  return validateRelease(release, tag, tagCommit(refs, tag))
+}
+
+export function tagCommit(refs, tag) {
+  const ref = `refs/tags/${tag}`
+  const entries = new Map(refs.trim().split(/\r?\n/).map(line => line.split('\t').reverse()))
+  if (!entries.has(ref))
+    throw new Error('Missing upstream tag')
+  return entries.get(`${ref}^{}`) ?? entries.get(ref)
+}
+
+async function verifyPin(current, resolve) {
+  const verified = await resolve(current.tag)
+  if (verified.commit !== current.commit || verified.releasedAt !== current.releasedAt)
+    throw new Error('远端 Release 与本地锁定记录不一致')
+}
+
+export async function probe(current, gitlink, resolve = resolveRelease, request = github) {
+  if (gitlink !== current.commit)
+    throw new Error('Upstream gitlink does not match lock')
+  await verifyPin(current, resolve)
+  const latest = await request('/releases/latest')
+  if (!isStable(latest))
+    throw new Error('Invalid latest release')
+  if (latest.tag_name === current.tag)
+    validateRelease(latest, current.tag, current.commit)
+  return { tag: latest.tag_name, changed: latest.tag_name !== current.tag }
 }
 
 function clean() {
@@ -80,10 +104,7 @@ export function update(current, next, execute = run) {
       fs.writeFileSync(lock, `${JSON.stringify(next, null, 2)}\n`)
       fs.copyFileSync(path.join(upstream, 'LICENSE'), 'LICENSE.t3code')
       refreshBadge()
-      execute('pnpm setup:upstream')
-      execute('pnpm typecheck')
-      execute('pnpm build')
-      execute('pnpm test')
+      checkCandidate(execute)
     })
   }
   catch (error) {
@@ -102,18 +123,32 @@ export function update(current, next, execute = run) {
   }
 }
 
+export function checkCandidate(execute = run) {
+  execute('pnpm setup:upstream')
+  execute('pnpm typecheck')
+  execute('pnpm build')
+  execute('pnpm test')
+}
+
 async function main() {
-  const { values: { tag, check } } = parseArgs({
+  const { values: { tag, check, probe: probing, force } } = parseArgs({
     args: process.argv.slice(2).filter(arg => arg !== '--'),
-    options: { tag: { type: 'string' }, check: { type: 'boolean' } },
+    options: { tag: { type: 'string' }, check: { type: 'boolean' }, probe: { type: 'boolean' }, force: { type: 'boolean' } },
   })
+  if (probing) {
+    const pin = json(lock)
+    const gitlink = execFileSync('git', ['rev-parse', `HEAD:${upstream}`], { encoding: 'utf8' }).trim()
+    const result = await probe(pin, gitlink)
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag=${result.tag}\nchanged=${result.changed}\n`)
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Verified ${pin.tag} (${pin.commit}), latest ${result.tag}\n`)
+    return
+  }
+  const { cancel, confirm, isCancel, select } = await import('@clack/prompts')
   const current = currentRelease()
   console.log('当前版本', current.tag, current.commit)
   if (!check)
     clean()
-  const verified = await resolveRelease(current.tag)
-  if (verified.commit !== current.commit || verified.releasedAt !== current.releasedAt)
-    throw new Error('远端 Release 与本地锁定记录不一致')
+  await verifyPin(current, resolveRelease)
 
   let choice = tag
   if (!tag) {
@@ -132,6 +167,8 @@ async function main() {
   }
   if (choice === current.tag) {
     console.log('已经是所选版本')
+    if (force && !check)
+      checkCandidate()
     return
   }
   const next = await resolveRelease(choice)

@@ -192,7 +192,7 @@
     "build:web": "node scripts/build-web.mjs",
     "dev": "pnpm build && tsdown --watch --no-clean",
     "lint": "eslint .",
-    "test": "vitest run --dir test && node --test scripts/upstream-test.mjs",
+    "test": "vitest run --dir test && node --test scripts/upstream-test.mjs scripts/release-test.mjs scripts/workflows-test.mjs",
     "typecheck": "tsc --noEmit && node scripts/check-web.mjs",
     "vscode:prepublish": "pnpm build",
     "ext:package": "vsce package --no-dependencies --githubBranch main && pnpm check:vsix",
@@ -221,7 +221,8 @@
     "taze": "^19.9.2",
     "tsdown": "^0.19.0-beta.3",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.16"
+    "vitest": "^4.0.16",
+    "yaml": "2.9.1"
   },
   "extensionKind": [
     "ui"
