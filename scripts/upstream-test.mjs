@@ -135,6 +135,12 @@ test('probe peels annotated tags and verifies lock before checking latest', asyn
   await assert.rejects(probe(pin, sha, () => pin, () => ({ ...release, target_commitish: other })))
   await assert.rejects(probe(pin, sha, () => pin, () => ({ ...release, prerelease: true })))
   assert.deepEqual(await probe(pin, sha, () => pin, () => ({ ...release, tag_name: 'v0.1.19' })), { tag: 'v0.1.19', changed: true })
+  const selected = 'v0.1.20'
+  const resolve = tag => tag === pin.tag ? pin : { ...pin, tag }
+  assert.deepEqual(await probe(pin, sha, resolve, () => assert.fail(), selected), { tag: selected, changed: true })
+  const packaged = []
+  checkCandidate(cmd => packaged.push(cmd), true)
+  assert.deepEqual(packaged, ['pnpm setup:upstream', 'pnpm typecheck', 'pnpm ext:package', 'pnpm test'])
   const checks = []
   checkCandidate(cmd => checks.push(cmd))
   assert.deepEqual(checks, ['pnpm setup:upstream', 'pnpm typecheck', 'pnpm build', 'pnpm test'])

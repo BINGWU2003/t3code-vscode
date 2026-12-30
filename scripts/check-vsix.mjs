@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import process from 'node:process'
 import { strFromU8, unzipSync } from 'fflate'
 import { buildInfo } from './build-info.mjs'
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
-const file = `${pkg.name}-${pkg.version}.vsix`
+const file = process.argv[2] ?? `${pkg.name}-${pkg.version}.vsix`
 const zip = unzipSync(readFileSync(file))
 function entry(path) {
   const data = zip[`extension/${path}`]

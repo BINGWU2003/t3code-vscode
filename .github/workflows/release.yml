@@ -1,4 +1,4 @@
-name: GitHub Release and extension marketplaces
+name: Publish Extension
 
 on:
   push:
@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   detect:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -25,12 +26,12 @@ jobs:
       commit: ${{ steps.detect.outputs.commit }}
       original: ${{ steps.detect.outputs.original }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
       - &node
-          uses: actions/setup-node@v5
+          uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
           with:
             node-version: 24
             package-manager-cache: false
@@ -58,11 +59,11 @@ jobs:
       pull-requests: write
     concurrency: changesets-main
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v5
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
@@ -74,20 +75,33 @@ jobs:
         run: |
           current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           echo "sha=$current" >> "$GITHUB_OUTPUT"
-      - uses: changesets/action@v2
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2
+        id: changesets
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         if: steps.head.outputs.sha == github.sha
         with:
           version-script: pnpm version:packages
-          pr-title: 'chore: release VS Code extension'
-          commit-message: 'chore: version VS Code extension'
+          pr-title: 'chore: 发布新版本'
+          commit-message: 'chore: 发布新版本'
           create-github-releases: false
           push-git-tags: false
+      - name: Summarize version PR
+        if: steps.head.outputs.sha == github.sha
+        env:
+          PR: ${{ steps.changesets.outputs.pr-number }}
+        run: |
+          if [[ -n "$PR" ]]; then
+            echo "Version PR [#$PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$PR)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No pending version changes." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   release:
     needs: [detect, checks]
-    if: needs.detect.outputs.version != ''
+    if: github.ref == 'refs/heads/main' && needs.detect.outputs.version != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     concurrency: release-${{ needs.detect.outputs.version }}
     outputs:
       version: ${{ needs.detect.outputs.version }}
@@ -96,7 +110,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Manual retries read metadata from the earlier merge, using today's validation code.
           fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
@@ -104,9 +118,9 @@ jobs:
       - *node
       - name: Require the exact Linux artifact
         env:
-          ID: ${{ needs.checks.outputs.artifact-id }}
-        run: '[[ "$ID" =~ ^[1-9][0-9]*$ ]]'
-      - uses: actions/download-artifact@v8
+          ARTIFACT_ID: ${{ needs.checks.outputs.artifact-id }}
+        run: '[[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ needs.checks.outputs.artifact-id }}
           merge-multiple: true
@@ -119,12 +133,20 @@ jobs:
           ORIGINAL: ${{ needs.detect.outputs.original }}
           SHA256: ${{ needs.checks.outputs.sha256 }}
         run: node scripts/release.mjs publish
+      - name: Summarize verified release
+        env:
+          VERSION: ${{ needs.detect.outputs.version }}
+          COMMIT: ${{ needs.detect.outputs.commit }}
+          SHA256: ${{ needs.checks.outputs.sha256 }}
+        run: |
+          echo "[v$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION) · $COMMIT" >> "$GITHUB_STEP_SUMMARY"
+          echo "VSIX SHA256: $SHA256" >> "$GITHUB_STEP_SUMMARY"
 
   marketplace:
     name: Publish to VS Code Marketplace
     needs: release
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     concurrency: marketplace-${{ needs.release.outputs.version }}
     permissions:
       contents: read
@@ -132,7 +154,7 @@ jobs:
     env: &package
       VSIX: t3code-vscode-${{ needs.release.outputs.version }}.vsix
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - *node
@@ -152,7 +174,7 @@ jobs:
     name: Publish to Open VSX
     needs: release
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     concurrency: open-vsx-${{ needs.release.outputs.version }}
     env: *package
     steps:
@@ -166,11 +188,11 @@ jobs:
           else
             echo "::notice::OVSX_PAT is not configured. Skipping publication."
           fi
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: steps.auth.outputs.enabled
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.auth.outputs.enabled
         with:
           node-version: 24

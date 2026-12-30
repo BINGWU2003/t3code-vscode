@@ -43,20 +43,22 @@ pnpm ext:package
 
 | 命令 | 用途 |
 | --- | --- |
-| `pnpm update:upstream --check` | 只读查询当前版本与最近 20 个正式版（允许工作区有改动） |
-| `pnpm update:upstream` | 交互选择升级或回滚目标（需干净工作区） |
-| `pnpm update:upstream --tag vX.Y.Z` | 非交互指定正式版（可加 `--check` 仅校验） |
+| `pnpm upstream:check` | 只读查询当前版本与最近 20 个正式版（允许工作区有改动） |
+| `pnpm upstream:update` | 交互选择升级或回滚目标（需干净工作区） |
+| `pnpm upstream:update --tag vX.Y.Z` | 非交互指定正式版（可加 `--check` 仅校验） |
 
 - 脚本校验 GitHub Release/tag 与锁定记录，自动切换子模块、更新两份 README 徽章与 `LICENSE.t3code`，并执行安装、构建和测试；失败时自动还原。可设 `GITHUB_TOKEN` 提高 API 限额。
 - 适配失配时对照 [架构说明 — Web 构建与升级不变量](architecture.md#web-构建与升级不变量) 检查上游 Vite+ 配置、路由分包与 [scripts/patches/](../scripts/patches/)。
 - 升级后一起核对并提交子模块指针、`.t3code-release.json`、两份 README 与 `LICENSE.t3code`，与发布提交分开。回滚已提交升级使用同一命令选回原正式版并重新验证。
-- [upstream.yml](../.github/workflows/upstream.yml) 每日先核对 gitlink、锁文件、远端 tag 解引用后的提交、正式 Release 的目标和发布时间。锁定记录漂移时直接失败。最新稳定版未变时跳过子模块、依赖与构建。手动运行选中 `force` 可在版本相同时执行安装、类型检查、构建和测试。检查只读访问远端，变更仅在临时运行器内生效。
+- [upstream.yml](../.github/workflows/upstream.yml) 每日先核对 gitlink、锁文件、远端 tag 解引用后的提交、正式 Release 的目标和发布时间。锁定记录漂移时直接失败。最新稳定版未变时跳过子模块、依赖与构建。手动可指定 `tag`，勾选 `force` 可重检锁定版。兼容性任务运行类型检查、单测、lint 和 VSIX 打包校验，通过后上传成品包。检查只读访问远端，变更仅在临时运行器内生效。
+
+打包时，`pnpm ext:package` 执行一次 `vscode:prepublish`，再按 `package.json` 的 `files` 清单复制到临时目录，移除开发依赖和脚本后交给 VSCE。可用 `--out <路径>` 指定输出文件，打包后自动检查该文件。
 
 ## 持续集成
 
 [ci.yml](../.github/workflows/ci.yml) 响应面向 main 的 PR 和手动检查。main 推送由发布流程调用一次。只有同一 PR 的旧运行会被取消。日常门禁覆盖 Ubuntu、Windows 和 macos-15-intel，每周另在 macos-15 ARM64 上检查锁定版。浅检出保留完整子模块文件，按需取锁定 tag。Corepack 按上游锁定的 pnpm 版本过滤安装，保留许可与徽章检查。
 
-Windows 和 macOS 跑类型检查、单测及完整构建。Linux 另跑 lint，首次只打一次 VSIX。记录 SHA-256 后解压，用锁定的 T3 CLI 依次跑编辑器优先、侧栏优先两轮桌测。再次核对摘要后按运行和尝试编号上传。工作流只传递产物 ID 和 VSIX 文件摘要。可在本地执行 `actionlint` 和 `pnpm test` 检查 YAML 与发布脚本的回归用例。
+Windows 和 macOS 运行 `pnpm verify:host`，检查宿主类型、独立单测、维护脚本和宿主构建，无需安装上游工作区。Linux 运行 `pnpm verify`，覆盖完整 Web 类型检查、上游适配测试和 lint，首次只打一次 VSIX。记录 SHA-256 后解压，用锁定的 T3 CLI 依次跑编辑器优先、侧栏优先两轮桌测。再次核对摘要后按运行和尝试编号上传。工作流只传递产物 ID 和 VSIX 文件摘要。普通 CI 和上游检查的 VSIX 产物保留 7 天。外部 Actions 固定到提交 SHA，Dependabot 每周分组检查更新。可在本地执行 `actionlint` 和 `pnpm test` 检查 YAML 与发布脚本的回归用例。
 
 ## 发布
 
@@ -84,5 +86,5 @@ Windows 和 macOS 跑类型检查、单测及完整构建。Linux 另跑 lint，
 
 ## 文档同步项
 
-- 升级上游版本时，两份 README 的版本徽章由 `pnpm update:upstream` 自动同步并由 CI 校验。
+- 升级上游版本时，两份 README 的版本徽章由 `pnpm upstream:update` 自动同步并由 CI 校验。
 - 增删命令、快捷键或设置项后，同步更新 [README.md](../README.md) 与 [README.zh-CN.md](../README.zh-CN.md)。

@@ -5,8 +5,11 @@ on:
     - cron: '23 6 * * *'
   workflow_dispatch:
     inputs:
+      tag:
+        description: Optional stable tag (vX.Y.Z), defaults to the latest release
+        type: string
       force:
-        description: Build even when the latest stable release matches the pin
+        description: Test the selected release even if it matches the pin
         type: boolean
         default: false
 
@@ -18,20 +21,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      tag: ${{ steps.release.outputs.tag }}
-      changed: ${{ steps.release.outputs.changed }}
+      tag: ${{ steps.check.outputs.tag }}
+      changed: ${{ steps.check.outputs.changed }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           package-manager-cache: false
-      - id: release
+      - name: Verify gitlink, remote tag and selected stable release
+        id: check
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/update-upstream.mjs --probe
+          TAG: ${{ inputs.tag }}
+        run: |
+          args=()
+          if [[ -n "$TAG" ]]; then
+            args+=(--tag "$TAG")
+          fi
+          node scripts/update-upstream.mjs --probe "${args[@]}"
 
   compatibility:
     needs: probe
@@ -39,13 +49,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 1
           submodules: recursive
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v5
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
@@ -53,7 +62,24 @@ jobs:
             pnpm-lock.yaml
             upstream/t3code/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - name: Install upstream dependencies, build and test the candidate
+      - name: Check and package the selected release
+        if: needs.probe.outputs.changed == 'true'
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           TAG: ${{ needs.probe.outputs.tag }}
-        run: pnpm update:upstream --tag "$TAG" --force
+        run: pnpm upstream:update --tag "$TAG" --package
+      - name: Check and package the pinned release
+        if: needs.probe.outputs.changed == 'false'
+        run: |
+          pnpm setup:upstream
+          pnpm typecheck
+          pnpm test
+          pnpm ext:package
+      - run: pnpm lint
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: upstream-${{ needs.probe.outputs.tag }}-${{ github.run_attempt }}
+          path: '*.vsix'
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

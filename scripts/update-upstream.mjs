@@ -71,10 +71,15 @@ async function verifyPin(current, resolve) {
     throw new Error('远端 Release 与本地锁定记录不一致')
 }
 
-export async function probe(current, gitlink, resolve = resolveRelease, request = github) {
+export async function probe(current, gitlink, resolve = resolveRelease, request = github, tag) {
   if (gitlink !== current.commit)
     throw new Error('Upstream gitlink does not match lock')
   await verifyPin(current, resolve)
+  if (tag) {
+    if (tag !== current.tag)
+      await resolve(tag)
+    return { tag, changed: tag !== current.tag }
+  }
   const latest = await request('/releases/latest')
   if (!isStable(latest))
     throw new Error('Invalid latest release')
@@ -90,10 +95,12 @@ function clean() {
 }
 
 function run(command) {
-  execFileSync(process.platform === 'win32' ? 'cmd.exe' : 'sh', process.platform === 'win32' ? ['/d', '/s', '/c', command] : ['-c', command], { stdio: 'inherit' })
+  const env = { ...process.env }
+  delete env.GITHUB_TOKEN
+  execFileSync(process.platform === 'win32' ? 'cmd.exe' : 'sh', process.platform === 'win32' ? ['/d', '/s', '/c', command] : ['-c', command], { stdio: 'inherit', env })
 }
 
-export function update(current, next, execute = run) {
+export function update(current, next, execute = run, packageVsix = false) {
   const files = [lock, 'README.md', 'README.zh-CN.md', 'LICENSE.t3code', 'dist']
   const original = git('rev-parse', '--abbrev-ref', 'HEAD')
   try {
@@ -104,7 +111,7 @@ export function update(current, next, execute = run) {
       fs.writeFileSync(lock, `${JSON.stringify(next, null, 2)}\n`)
       fs.copyFileSync(path.join(upstream, 'LICENSE'), 'LICENSE.t3code')
       refreshBadge()
-      checkCandidate(execute)
+      checkCandidate(execute, packageVsix)
     })
   }
   catch (error) {
@@ -123,24 +130,24 @@ export function update(current, next, execute = run) {
   }
 }
 
-export function checkCandidate(execute = run) {
+export function checkCandidate(execute = run, packageVsix = false) {
   execute('pnpm setup:upstream')
   execute('pnpm typecheck')
-  execute('pnpm build')
+  execute(packageVsix ? 'pnpm ext:package' : 'pnpm build')
   execute('pnpm test')
 }
 
 async function main() {
-  const { values: { tag, check, probe: probing, force } } = parseArgs({
+  const { values: { tag, check, probe: probing, package: packageVsix, force } } = parseArgs({
     args: process.argv.slice(2).filter(arg => arg !== '--'),
-    options: { tag: { type: 'string' }, check: { type: 'boolean' }, probe: { type: 'boolean' }, force: { type: 'boolean' } },
+    options: { package: { type: 'boolean' }, tag: { type: 'string' }, check: { type: 'boolean' }, probe: { type: 'boolean' }, force: { type: 'boolean' } },
   })
   if (probing) {
     const pin = json(lock)
     const gitlink = execFileSync('git', ['rev-parse', `HEAD:${upstream}`], { encoding: 'utf8' }).trim()
-    const result = await probe(pin, gitlink)
+    const result = await probe(pin, gitlink, resolveRelease, github, tag)
     fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag=${result.tag}\nchanged=${result.changed}\n`)
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Verified ${pin.tag} (${pin.commit}), latest ${result.tag}\n`)
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Verified ${pin.tag} (${pin.commit}), selected ${result.tag}\n`)
     return
   }
   const { cancel, confirm, isCancel, select } = await import('@clack/prompts')
@@ -168,7 +175,7 @@ async function main() {
   if (choice === current.tag) {
     console.log('已经是所选版本')
     if (force && !check)
-      checkCandidate()
+      checkCandidate(run, packageVsix)
     return
   }
   const next = await resolveRelease(choice)
@@ -186,7 +193,7 @@ async function main() {
   if (git('rev-parse', `${ref}^{commit}`) !== next.commit)
     throw new Error('下载期间 tag 发生变化')
   clean()
-  update(current, next)
+  update(current, next, run, packageVsix)
   execFileSync('git', ['diff', '--shortstat'], { stdio: 'inherit' })
   console.log('请检查 git status 并手动提交')
 }
